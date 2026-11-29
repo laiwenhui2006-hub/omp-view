@@ -54,7 +54,7 @@ export default function piView(pi: ExtensionAPI): void {
 
   async function showPreview(ctx: ExtensionContext, path: string, initial?: "help" | "diagnostics"): Promise<void> {
     if (closePreview && !closePreview()) {
-      ctx.ui.notify("Neovim session active — finish with :q or :wq (or :q! to discard), then try again", "warning");
+      ctx.ui.notify("Emacs is running — exit it with C-x C-c, then try again", "warning");
       return;
     }
     let viewer: PreviewViewer | undefined;
@@ -128,8 +128,8 @@ export default function piView(pi: ExtensionAPI): void {
     // registration is redundant and rejects reserved chords such as Ctrl+P.
     detachShortcut = ctx.ui.onTerminalInput(data => {
       if (!matchesKey(data, shortcut)) return;
-      // While an embedded editor session owns the preview it owns this
-      // shortcut too (nvim insert-mode Ctrl+P): pass the key through.
+      // While Emacs owns the terminal the key is its own (Ctrl+P moves up a
+      // line): pass it through.
       if (activeViewer?.editing) return;
       if (!isKeyRelease(data)) void showQuick(ctx).catch(error => ctx.ui.notify(safeText((error as Error).message), "error"));
       return { consume: true };

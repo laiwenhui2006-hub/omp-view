@@ -42,7 +42,8 @@ async function setup(t: { after(fn: () => void | Promise<void>): void }, filenam
   } as unknown as ProcessTerminalDriver;
   sinks.add(writes);
   claimTerminal(driver, async () => {});
-  const tui: UiHost = { size: () => terminal, requestRender() {}, suspend: async run => run() };
+  let suspends = 0;
+  const tui: UiHost = { size: () => terminal, requestRender() {}, suspend: async run => { suspends++; return run(); } };
   const path = filename ? join(dir, filename) : dir;
   if (filename) await writeFile(path, content ?? "");
   let closes = 0;
@@ -56,7 +57,7 @@ async function setup(t: { after(fn: () => void | Promise<void>): void }, filenam
     releaseTerminal(driver);
     await rm(dir, { recursive: true, force: true });
   });
-  return { dir, path, viewer, terminal, writes, closes: () => closes };
+  return { dir, path, viewer, terminal, writes, closes: () => closes, suspends: () => suspends };
 }
 
 async function screen(viewer: PreviewViewer, predicate: (text: string) => boolean, width = 72): Promise<string> {
@@ -108,6 +109,24 @@ test("x opens the mind map of a Markdown preview only", async t => {
   await screen(code.viewer, text => text.includes("alpha"));
   code.viewer.handleInput("x");
   assert.deepEqual(maps, [md.path, md.path]);
+});
+
+test("e hands the terminal to the editor, then reloads what it saved", async t => {
+  const { viewer, path, suspends } = await setup(t, "notes.txt", "before\n");
+  await screen(viewer, text => text.includes("before"));
+  const edited: string[] = [];
+  const exit = Promise.withResolvers<string | undefined>();
+  Object.assign(viewer, { runEditor: (file: string) => { edited.push(file); return exit.promise; } });
+  viewer.handleInput("e");
+  assert.deepEqual(edited, [path]);
+  assert.equal(suspends(), 1);
+  assert.equal(viewer.editing, true);
+  assert.equal(viewer.requestClose(), false);
+  await writeFile(path, "after\n");
+  exit.resolve("Emacs exited with code 1");
+  await screen(viewer, text => text.includes("after") && text.includes("Emacs exited with code 1"));
+  assert.equal(viewer.editing, false);
+  assert.equal(viewer.requestClose(), true);
 });
 
 test("Search highlights every literal occurrence, not surrounding text or line numbers", async t => {

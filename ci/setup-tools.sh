@@ -2,13 +2,11 @@
 # CI tool setup for the pi-view test suite (ubuntu-latest, macos-latest, windows-latest).
 #
 # Installs, into $RUNNER_TEMP (never into the worktree):
-#   - Neovim v0.12.5 from the official neovim/neovim release archive (no published
-#     checksums exist, so the exact release tag is the pin)
 #   - Oh My Pi (OMP) v18.2.4 from the official can1357/oh-my-pi release, verified
 #     against the release's published SHA256SUMS.txt
 #   - Poppler (pdfinfo/pdftoppm/pdftotext) via the OS package manager, only when missing
 #
-# The suite silently skips OMP/Poppler/editor-backed tests when these binaries are
+# The suite silently skips OMP/Poppler-backed tests when these binaries are
 # absent, so every step here either succeeds or fails the job; nothing is optional.
 # ci/preflight.sh independently re-asserts the versions afterwards.
 #
@@ -19,7 +17,6 @@ set -euo pipefail
 : "${GITHUB_ENV:?GITHUB_ENV must be set (run inside GitHub Actions)}"
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set (run inside GitHub Actions)}"
 
-readonly NVIM_VERSION=0.12.5
 readonly OMP_REPO=can1357/oh-my-pi
 readonly OMP_VERSION=v18.2.4
 
@@ -56,27 +53,6 @@ fi
 fetch() { # fetch <url> <outfile>
 	curl -fsSL --retry 3 --retry-delay 2 -o "$2" "$1"
 }
-
-# --- Neovim (editor integration tests) --------------------------------------
-case "$os" in
-	linux) nvim_asset="nvim-linux-${machine}.tar.gz" ;;
-	darwin) nvim_asset="nvim-macos-${machine}.tar.gz" ;;
-	windows)
-		if [ "$machine" = arm64 ]; then nvim_asset="nvim-win-arm64.zip"; else nvim_asset="nvim-win64.zip"; fi
-		;;
-esac
-nvim_dir="$TOOLS_DIR/neovim"
-mkdir -p "$nvim_dir"
-echo "Downloading Neovim v${NVIM_VERSION} (${nvim_asset})..."
-fetch "https://github.com/neovim/neovim/releases/download/v${NVIM_VERSION}/${nvim_asset}" "$nvim_dir/$nvim_asset"
-case "$nvim_asset" in
-	*.zip) /c/Windows/System32/tar.exe -xf "$nvim_dir/$nvim_asset" -C "$nvim_dir" ;; # bsdtar reads zip
-	*) tar -xzf "$nvim_dir/$nvim_asset" -C "$nvim_dir" ;;
-esac
-rm -f "$nvim_dir/$nvim_asset"
-nvim_bin_dir="$nvim_dir/${nvim_asset%.zip}"
-nvim_bin_dir="${nvim_bin_dir%.tar.gz}"
-echo "$(host_path "$nvim_bin_dir/bin")" >> "$GITHUB_PATH"
 
 # --- Oh My Pi (extension host integration tests) -----------------------------
 case "$machine" in
@@ -162,6 +138,5 @@ case "$os" in
 esac
 
 echo "Tool setup complete:"
-echo "  nvim: $(host_path "$nvim_bin_dir/bin") (on PATH)"
 echo "  omp:  $omp_env (on PATH and in PI_VIEW_OMP)"
 echo "  poppler: ${poppler_bindir:-via system PATH}${poppler_bindir:+ (front of PATH in later steps via PI_VIEW_POPPLER_BIN)}"

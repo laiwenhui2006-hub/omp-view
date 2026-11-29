@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: "22.22.0"
           cache: npm
-      - name: Install pinned Neovim, OMP, and Poppler
+      - name: Install pinned OMP and Poppler
         run: bash ci/setup-tools.sh
       - name: Assert tool versions (missing prerequisites fail the job)
         run: bash ci/preflight.sh

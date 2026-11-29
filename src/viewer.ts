@@ -8,7 +8,7 @@ import { LineInput } from "./line-input.ts";
 import { listDirectory, MAX_LIST_ENTRIES, type FileEntry } from "./paths.ts";
 import { loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
 import { capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
-import { NvimEditor, type NvimEditingSession } from "./nvim.ts";
+import { runEmacs } from "./emacs.ts";
 import { flushLineNumbersSave, queueLineNumbersSave, readLineNumbers } from "./settings.ts";
 
 type TextUnit = { content: string; spans: { row: number; start: number; end: number; offset: number }[] };
@@ -82,7 +82,7 @@ n / N                      Next / previous search match
 w                          Toggle line wrapping
 l                          Toggle source line numbers (remembered)
 s                          Markdown source / PDF extracted text
-e                          Edit with Neovim (:w saves, :q! discards, :q returns)
+e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
 x                          Mind map of a Markdown file (q / Esc returns)
 Enter or i                 Focus the first visible Markdown image
 b                          Return from an image/help/diagnostics
@@ -147,7 +147,7 @@ export class PreviewViewer {
   private query = "";
   private filter = "";
   private picker?: { directory: string; entries: FileEntry[]; selected: number };
-  private editor?: NvimEditingSession;
+  private editorRunning = false;
   private _focused = true;
 
   constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void, private isFocused?: () => boolean, private onMindmap?: (path: string) => void) {
@@ -163,9 +163,9 @@ export class PreviewViewer {
     this._focused = value; this.input.focused = value && !!this.inputMode;
   }
 
-  // True while an embedded editor session is starting or running: it owns
-  // every preview key, including the host's global shortcut.
-  get editing(): boolean { return !!this.editor; }
+  // True while Emacs owns the terminal; the host's global shortcut must not
+  // open overlays underneath it.
+  get editing(): boolean { return this.editorRunning; }
 
   private redraw(clearLayout = false): void {
     if (clearLayout) { this.layout = undefined; this.matchRow = undefined; }
@@ -178,7 +178,6 @@ export class PreviewViewer {
   }
 
   dispose(): void {
-    this.editor?.dispose(); this.editor = undefined;
     if (this.closed) return;
     this.closed = true;
     this.abort.abort();
@@ -281,30 +280,27 @@ export class PreviewViewer {
   private editable(): boolean { return !this.loading && !this.panel && !this.picker && !this.imageMode() && (this.document?.kind === "text" || this.document?.kind === "markdown"); }
   private mindmappable(): boolean { return this.onMindmap !== undefined && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown"; }
 
-  protected createEditor(): NvimEditingSession {
-    return new NvimEditor(this.path, {
-      cols: this.width || 80, rows: this.bodyHeight || 20,
-      onReady: () => { if (this.closed) return; this.message = ""; this.redraw(); },
-      onFlush: () => this.redraw(),
-      onError: message => { if (this.closed) return; this.editor = undefined; if (!this.watcher) this.watchPath(this.path); this.message = message; this.redraw(true); },
-      onExit: (reason, detail) => { if (this.closed) return; this.editor = undefined; this.matchRow = undefined; this.matchHit = undefined; void this.open(this.path, true).then(() => { if (!this.closed && !this.editor && reason === "crashed" && detail && !this.message) { this.message = detail; this.redraw(); } }); },
-      onDirty: () => this.redraw(),
-    });
-  }
+  /** Runs the editor on the handed-over terminal; resolves with an error message, if any. */
+  protected runEditor(path: string): Promise<string | undefined> { return runEmacs(path); }
 
-  private startEditing(): void {
-    if (this.closed || this.editor || !this.editable()) return;
+  private async startEditing(): Promise<void> {
+    if (this.closed || this.editorRunning || !this.editable()) return;
+    this.editorRunning = true;
     this.stopWatching(); this.clearFrames();
     clearTimeout(this.reloadTimer);
     this.matchRow = undefined; this.matchHit = undefined;
-    this.message = "Starting Neovim…";
-    this.editor = this.createEditor(); this.editor.start();
-    this.redraw(true);
+    let message: string | undefined;
+    try { message = await this.ui.suspend(() => this.runEditor(this.path)); }
+    catch (error) { message = `Emacs failed: ${(error as Error).message}`; }
+    finally { this.editorRunning = false; }
+    if (this.closed) return;
+    await this.open(this.path, true);
+    if (message && !this.closed) { this.message = message; this.redraw(); }
   }
 
   requestClose(): boolean {
-    if (!this.editor) return true;
-    this.message = "Neovim session active — finish with :q or :wq (or :q! to discard)";
+    if (!this.editorRunning) return true;
+    this.message = "Emacs is running — exit it with C-x C-c first";
     this.redraw(); return false;
   }
 
@@ -336,7 +332,6 @@ export class PreviewViewer {
 
   handleInput(data: string): void {
     if (this.closed || isKeyRelease(data)) return;
-    if (this.editor) { this.editor.input(data); return; }
     const raw = data;
     const key = keyOf(data);
     if (key?.text) data = key.text;
@@ -371,7 +366,7 @@ export class PreviewViewer {
       else if (matchesKey(data, "pageDown")) this.picker.selected = Math.min(entries.length - 1, this.picker.selected + this.bodyHeight);
       this.redraw(); return;
     }
-    if (data === "e" && this.editable()) { this.startEditing(); return; }
+    if (data === "e" && this.editable()) { void this.startEditing(); return; }
     if (data === "x" && this.mindmappable()) { this.onMindmap!(this.path); return; }
     if (data === "s" && !this.panel && (this.document?.kind === "markdown" || this.document?.kind === "pdf")) {
       this.source = !this.source; this.focusImage = undefined; this.visibleImages = []; this.offset = 0; this.clearFrames();
@@ -768,7 +763,7 @@ export class PreviewViewer {
 
   render(width: number): string[] {
     width = Math.max(1, width);
-    if (this.ui.size().rows < 6) return [truncateToWidth(this.editor ? "pi-view · enlarge terminal · Neovim active — finish with :q or :wq" : "pi-view · enlarge terminal · Esc: close", width)];
+    if (this.ui.size().rows < 6) return [truncateToWidth("pi-view · enlarge terminal · Esc: close", width)];
     this.requestedImages.clear();
     this.width = Math.max(1, width);
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
@@ -779,12 +774,6 @@ export class PreviewViewer {
     let title = this.picker ? this.picker.directory : this.path;
     if (this.panel) title = "pi-view";
     if (this.loading) body = ["Loading…"];
-    else if (this.editor) {
-      this.editor.resize(width, this.bodyHeight);
-      const view = this.editor.render(this.focused);
-      body = view.rows.map(line => truncateToWidth(line, width, ""));
-      title += ` · nvim${this.editor.dirty ? " · modified" : ""}${view.mode && view.mode !== "normal" ? ` · ${view.mode}` : ""}`;
-    }
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
       const start = Math.max(0, this.picker.selected - this.bodyHeight + 1);
@@ -831,7 +820,6 @@ export class PreviewViewer {
       if (source.promise && !this.requestedImages.has(target)) { source.abort?.abort(); this.images.delete(target); }
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
-    if (this.editor) return this.frame(title, body, this.message || ":w save · :wq/:q return · :q! discard · keys go to Neovim", width);
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
       : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · b: back · Esc: close`
       : this.picker && !this.panel ? "↑↓: choose · Enter: open · Backspace: parent · /: filter · Esc: close"

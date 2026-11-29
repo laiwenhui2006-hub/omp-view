@@ -12,11 +12,11 @@ Preview Markdown, code, images, and PDFs inside [Pi](https://pi.dev) and [Oh My 
 
 </div>
 
-> **OMP 19.3 port (`omp-19.3` branch, `1.1.0-omp.0`).** This fork runs only on Oh My Pi 19.3.x; upstream Pi and older OMP releases are not supported. OMP 19.3 does not deliver mouse events to extensions, so the wheel does nothing in previews, Quick Open, or Neovim; use the keyboard. Neovim's cursor is drawn as reverse video instead of the terminal cursor, and Kitty images use Unicode placeholders where the host supports them.
+> **OMP 19.3 port (`omp-19.3` branch, `1.1.0-omp.0`).** This fork runs only on Oh My Pi 19.3.x; upstream Pi and older OMP releases are not supported. OMP 19.3 does not deliver mouse events to extensions, so the wheel does nothing in previews or Quick Open; use the keyboard. Kitty images use Unicode placeholders where the host supports them.
 
 Press **Cmd+P on macOS, Ctrl+P on Windows, or Super+P on Linux** to open Quick Open.
 
-Use Quick Open to find session files, search text, and inspect images without leaving your agent. Previews refresh when files change. Optional Neovim support lets you edit text and Markdown in place.
+Use Quick Open to find session files, search text, and inspect images without leaving your agent. Previews refresh when files change. Optional Emacs support lets you edit text and Markdown files.
 
 [![Animated pi-view tour showing file navigation, Markdown, search, code editing, image controls, PDFs and text](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)
 
@@ -73,7 +73,7 @@ Restart your agent, then open a file:
 
 The file opens in a full-screen preview. Press `/` to search, `s` to switch between rendered Markdown and source, and `Esc` to close. Use `/view` without a path for Quick Open; `/v` is an alias.
 
-Text, Markdown, and image decoding need no extra tools. PDF previews require Poppler, editing requires Neovim 0.9+, and inline images require a graphics-capable terminal supported by your host. See [optional support](#optional-support) for setup and fallbacks.
+Text, Markdown, and image decoding need no extra tools. PDF previews require Poppler, editing requires Emacs, and inline images require a graphics-capable terminal supported by your host. See [optional support](#optional-support) for setup and fallbacks.
 
 <details>
 <summary>Install from Git instead</summary>
@@ -127,7 +127,7 @@ Previews reload when the file changes; press `r` to reload manually. Press `o` t
 
 ## Keyboard controls
 
-Press `?` in a preview for help. These controls apply to previews, not an active Neovim editor.
+Press `?` in a preview for help. These controls apply to previews, not to Emacs while you edit.
 
 | Action | Keys |
 | --- | --- |
@@ -135,7 +135,7 @@ Press `?` in a preview for help. These controls apply to previews, not an active
 | Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn` |
 | Search text or filter a directory; next / previous match | `/`, then `n` / `N` for search matches |
 | Markdown source / PDF text view | `s` |
-| Edit the file with embedded Neovim | `e` (text / Markdown previews) |
+| Edit the file in Emacs (`C-x C-c` returns) | `e` (text / Markdown previews) |
 | Mind map of the Markdown file (`q` / `Esc` returns) | `x` (Markdown previews) |
 | Toggle source line numbers (remembered) | `l` |
 | Focus a Markdown image / return | `Enter` or `i` / `b` |
@@ -177,26 +177,21 @@ pdftotext -v
 
 The output should identify Poppler, not similarly named Xpdf tools. Without Poppler, PDFs cannot be previewed; text, Markdown, and image previews still work.
 
-### Editing with Neovim
+### Editing with Emacs
 
-Editing requires Neovim 0.9 or newer, with `nvim` on `PATH`. No Neovim plugins, Python provider, or language server are required.
+Editing requires terminal Emacs, with `emacs` on `PATH`.
 
 | Platform | Install |
 | --- | --- |
-| macOS (Homebrew) | `brew install neovim` |
-| Debian / Ubuntu | `sudo apt install neovim` |
-| Windows (Chocolatey) | `choco install neovim` |
+| macOS (Homebrew) | `brew install emacs` |
+| Debian / Ubuntu | `sudo apt install emacs-nox` |
+| Windows (Chocolatey) | `choco install emacs` |
 
-Check `nvim --version`. Some distribution packages are older than 0.9; use the [official installation instructions](https://github.com/neovim/neovim/blob/master/INSTALL.md) if needed.
+Press `e` in a text, code, or Markdown preview to edit the actual file on disk. The host hands the whole terminal to `emacs -nw <file>`; pi-view does not edit a rendered or sanitised preview copy. Files must first pass the viewer's format and size checks.
 
-Press `e` in a text, code, or Markdown preview to edit the actual file on disk. Neovim is embedded over pipes without taking over the terminal; it does not edit a rendered or sanitised preview copy. Files must first pass the viewer's format and size checks.
-
-- `:w` saves. `:q` returns to the preview, `:wq` saves and returns, and `:q!` discards unsaved changes and returns. Neovim still refuses a dirty `:q` and warns about changes on disk.
-- While editing, keys (including `Esc`, `Ctrl+C`, and Quick Open) go to Neovim. Exit the editor before opening another preview.
-- User startup files, user plugins, ShaDa, and modelines are disabled. Built-in filetype and syntax support remains available. Neovim is not a sandbox: commands you enter can run programs.
-- Forced shutdown attempts to preserve Neovim's swap file. If one survives, use Neovim's recovery prompt or `nvim -r <file>`. Recovery is not a substitute for saving.
-
-Missing or too-old Neovim leaves the preview usable. After fixing the installation, press `e` again to retry.
+- `C-x C-s` saves and `C-x C-c` returns to the preview, which reloads the file. Emacs asks about unsaved buffers before it exits.
+- Emacs loads your init file and packages as usual. It is not a sandbox: commands you run can run programs.
+- An Emacs that cannot start or exits with an error leaves the preview usable and shows why in the status line. After fixing the installation, press `e` again to retry.
 
 ### Inline graphics
 
@@ -258,7 +253,7 @@ keybind = super+p=csi:112;9u
 
 ## Files, network, and saved state
 
-Previewing does not modify the source file or submit its contents to the model. Editing with `e` is separate: Neovim reads the real file, and `:w` writes it. Your agent can still read files through its own tools independently of pi-view.
+Previewing does not modify the source file or submit its contents to the model. Editing with `e` is separate: Emacs reads the real file, and `C-x C-s` writes it. Your agent can still read files through its own tools independently of pi-view.
 
 Remote Markdown images stay blocked until you press `f`, then `y` to approve fetching. Only approve URLs you trust. Pressing `r` reloads the preview; it does not grant network permission. SVG external resources are rejected, and previews do not execute scripts.
 
@@ -275,9 +270,8 @@ The source line-number preference is shared across files and sessions in `pi-vie
 | A remote Markdown image remains blocked | Press `f`, then `y` if you trust the URL. Reloading with `r` is not approval. |
 | PDFs will not open | Verify all three Poppler tools on `PATH`, then restart the host. |
 | A scanned PDF has no searchable text | Text extraction does not perform OCR; use page images in a graphics-capable terminal. |
-| `e` cannot start the editor | Check `nvim --version` is 0.9+ and the host can find it on `PATH`. |
+| `e` cannot start the editor | Check `emacs --version` works and the host can find it on `PATH`. |
 | Quick Open's shortcut does nothing | Use `/view`, change the binding, or configure the terminal to forward it. |
-| Preview keys stop working during editing | Exit Neovim with `:q`, `:wq`, or `:q!`; keys belong to the editor while it is active. |
 
 If the issue persists, [open an issue](https://github.com/boonlai/pi-view/issues) with your host/version, operating system, terminal/version, file type, steps, and expected versus actual result. Include relevant `/view --diagnostics` output and a minimal sample file where possible. Redact personal paths, private content, and credentials from samples, diagnostics, and screenshots.
 
@@ -329,7 +323,7 @@ pi -e ./dist/index.js
 omp -e ./dist/index.js
 ```
 
-`npm run watch` rebuilds on edits. Restart the host to load a changed bundle, and commit updated `dist/` files with source changes. Full integration coverage needs OMP, Poppler, and Neovim; tool-dependent tests can skip when those prerequisites are absent. CI installs its pinned tools before running the suite and checks that committed bundles match the build.
+`npm run watch` rebuilds on edits. Restart the host to load a changed bundle, and commit updated `dist/` files with source changes. Full integration coverage needs OMP and Poppler; tool-dependent tests can skip when those prerequisites are absent. CI installs its pinned tools before running the suite and checks that committed bundles match the build.
 
 Dependency updates that change bundled code also need rebuilt `dist/` files committed before merging; Dependabot does not generate them. Update the Pi SDK packages together and review their peer dependency ranges. Node.js type definitions stay on major 22 to match the minimum supported runtime.
 
