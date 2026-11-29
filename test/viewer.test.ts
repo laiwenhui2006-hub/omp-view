@@ -25,7 +25,7 @@ after(() => {
   if (priorPlaceholders === undefined) delete process.env.PI_NO_KITTY_PLACEHOLDERS;
   else process.env.PI_NO_KITTY_PLACEHOLDERS = priorPlaceholders;
 });
-async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean }) {
+async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean; onMindmap?: (path: string) => void }) {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-ui-test-"));
   setStateFile(join(dir, "settings.json"));
   const previous = process.env.PI_VIEW_IMAGES;
@@ -46,7 +46,7 @@ async function setup(t: { after(fn: () => void | Promise<void>): void }, filenam
   const path = filename ? join(dir, filename) : dir;
   if (filename) await writeFile(path, content ?? "");
   let closes = 0;
-  const viewer = new PreviewViewer(tui, theme, () => { closes++; }, path);
+  const viewer = new PreviewViewer(tui, theme, () => { closes++; }, path, undefined, undefined, undefined, options?.onMindmap);
   viewer.focused = true;
   t.after(async () => {
     viewer.dispose();
@@ -91,6 +91,24 @@ function highlightedText(viewer: PreviewViewer, width = 72): string[] {
     return text;
   }).filter(Boolean);
 }
+
+test("x opens the mind map of a Markdown preview only", async t => {
+  const maps: string[] = [];
+  const md = await setup(t, "notes.md", "# Title\n\n- alpha\n- beta\n", { onMindmap: path => maps.push(path) });
+  await screen(md.viewer, text => text.includes("alpha"));
+  md.viewer.handleInput("x");
+  md.viewer.handleInput("s");
+  await screen(md.viewer, text => text.includes("- alpha"));
+  md.viewer.handleInput("x");
+  md.viewer.handleInput("?");
+  md.viewer.handleInput("x");
+  assert.deepEqual(maps, [md.path, md.path]);
+
+  const code = await setup(t, "code.ts", "const alpha = 1;\n", { onMindmap: path => maps.push(path) });
+  await screen(code.viewer, text => text.includes("alpha"));
+  code.viewer.handleInput("x");
+  assert.deepEqual(maps, [md.path, md.path]);
+});
 
 test("Search highlights every literal occurrence, not surrounding text or line numbers", async t => {
   const { viewer } = await setup(t, "matches.txt", "before Needle between needle after\nother needle row\n");

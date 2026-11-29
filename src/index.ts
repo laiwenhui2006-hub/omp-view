@@ -6,6 +6,7 @@ import { PreviewViewer } from "./viewer.ts";
 import { QuickOpen } from "./quick-open.ts";
 import { recentFiles } from "./recents.ts";
 import { stopImageWorker } from "./image-client.ts";
+import { showMindmap } from "./mindmap/view.ts";
 
 export default function piView(pi: ExtensionAPI): void {
   const configured = process.env.PI_VIEW_SHORTCUT?.trim().toLowerCase() || (process.platform === "win32" ? "ctrl+p" : "super+p");
@@ -31,6 +32,13 @@ export default function piView(pi: ExtensionAPI): void {
   let closePreview: ((force?: boolean) => boolean) | undefined;
   let closeQuick: (() => void) | undefined;
   let activeViewer: PreviewViewer | undefined;
+  let closeMindmap: (() => void) | undefined;
+
+  async function openMindmap(ctx: ExtensionContext, path: string): Promise<void> {
+    if (closeMindmap) return;
+    try { await showMindmap(ctx, path, close => { closeMindmap = close; }); }
+    catch (error) { ctx.ui.notify(safeText((error as Error).message), "error"); }
+  }
 
   const completions = (args: string): { value: string; label: string }[] | null => args.startsWith("--")
     ? ["--help", "--diagnostics"].filter(value => value.startsWith(args)).map(value => ({ value, label: value }))
@@ -63,7 +71,8 @@ export default function piView(pi: ExtensionAPI): void {
           handle?.close(); done();
           return true;
         };
-        viewer = new PreviewViewer(tui, theme, localClose, path, initial, recordOpen, () => handle?.isFocused() ?? true);
+        viewer = new PreviewViewer(tui, theme, localClose, path, initial, recordOpen, () => handle?.isFocused() ?? true,
+          file => void openMindmap(ctx, file));
         closePreview = localClose;
         activeViewer = viewer;
         return viewer;
@@ -112,6 +121,7 @@ export default function piView(pi: ExtensionAPI): void {
     // A new session must not inherit the previous session's overlays.
     closePreview?.(true);
     closeQuick?.();
+    closeMindmap?.();
     detachShortcut?.();
     if (!ctx.hasUI) return;
     // One global hook covers the editor and overlays. Editor-only shortcut
@@ -153,7 +163,17 @@ export default function piView(pi: ExtensionAPI): void {
       }));
     }
   });
-  pi.on("session_shutdown", () => { lifetime++; detachShortcut?.(); closeQuick?.(); closePreview?.(true); stopImageWorker(); });
+  pi.on("session_shutdown", () => { lifetime++; detachShortcut?.(); closeQuick?.(); closeMindmap?.(); closePreview?.(true); stopImageWorker(); });
+  pi.registerCommand("mindmap", {
+    description: "以思维导图显示 Markdown 文件：/mindmap <file.md>",
+    getArgumentCompletions: args => completePath(args, cwd),
+    handler: async (args, ctx) => {
+      cwd = ctx.cwd;
+      if (!ctx.hasUI) { ctx.ui.notify("/mindmap 需要交互式终端界面", "warning"); return; }
+      const arg = args.trim() || (await ctx.ui.input("Markdown 文件路径", "notes.md"))?.trim() || "";
+      if (arg) await openMindmap(ctx, resolvePath(arg, ctx.cwd));
+    },
+  });
   for (const name of ["view", "v"]) {
     pi.registerCommand(name, {
       description: "Preview a file or leave blank to trigger Quick Open",

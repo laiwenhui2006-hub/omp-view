@@ -33,6 +33,8 @@ Quick Open completes paths and opens files without leaving your session. Select 
 
 [![Rendered Markdown preview with headings, links, code blocks, and keyboard controls](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/markdown.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/markdown.png)
 
+Press `x` in a Markdown preview (rendered or source) for a mind map of the document; `/mindmap <file.md>` opens one directly. The map holds headings, list items, code blocks, tables and images, following [markmap](https://markmap.js.org/) rules and front-matter options. Terminals with an image protocol get a rasterized picture; others, or `v`, get a box-drawing text map. In the map: arrows or `h`/`j`/`k`/`l` move, `Space` folds, `1`–`9` expand to a depth, `0` expands all, `+` / `-` zoom, `/` and `n` / `N` search, `r` reloads, and `q` / `Esc` return to the preview. The map follows edits to the file.
+
 ### Code
 
 [![TypeScript preview with syntax highlighting and source line numbers](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/code.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/code.png)
@@ -117,6 +119,7 @@ Without terminal graphics, images appear as labels and PDFs use extracted text. 
 | Open a path containing spaces | `/view "design files/mockup.png"` |
 | Read a PDF after installing Poppler | `/view reports/summary.pdf` |
 | Inspect terminal and tool support | `/view --diagnostics` |
+| Show a Markdown file as a mind map | `/mindmap notes.md`, or `x` in its preview |
 
 Quick Open and command Tab completion match filename prefixes case-insensitively, preserving their original spelling. In Quick Open, use arrows to select, `Tab` to complete, and `Enter` to open. The default Quick Open shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` on other platforms. If your terminal intercepts it, use `/view` or [choose another shortcut](#configuration).
 
@@ -133,6 +136,7 @@ Press `?` in a preview for help. These controls apply to previews, not an active
 | Search text or filter a directory; next / previous match | `/`, then `n` / `N` for search matches |
 | Markdown source / PDF text view | `s` |
 | Edit the file with embedded Neovim | `e` (text / Markdown previews) |
+| Mind map of the Markdown file (`q` / `Esc` returns) | `x` (Markdown previews) |
 | Toggle source line numbers (remembered) | `l` |
 | Focus a Markdown image / return | `Enter` or `i` / `b` |
 | Fetch remote Markdown images | `f`, then `y` to confirm |

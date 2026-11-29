@@ -83,6 +83,7 @@ w                          Toggle line wrapping
 l                          Toggle source line numbers (remembered)
 s                          Markdown source / PDF extracted text
 e                          Edit with Neovim (:w saves, :q! discards, :q returns)
+x                          Mind map of a Markdown file (q / Esc returns)
 Enter or i                 Focus the first visible Markdown image
 b                          Return from an image/help/diagnostics
 + / -                      Zoom a focused image or PDF page
@@ -149,7 +150,7 @@ export class PreviewViewer {
   private editor?: NvimEditingSession;
   private _focused = true;
 
-  constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void, private isFocused?: () => boolean) {
+  constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void, private isFocused?: () => boolean, private onMindmap?: (path: string) => void) {
     this.path = path;
     this.input.onSubmit = value => this.submitInput(value);
     if (initial === "help") this.panel = HELP;
@@ -278,6 +279,7 @@ export class PreviewViewer {
   }
 
   private editable(): boolean { return !this.loading && !this.panel && !this.picker && !this.imageMode() && (this.document?.kind === "text" || this.document?.kind === "markdown"); }
+  private mindmappable(): boolean { return this.onMindmap !== undefined && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown"; }
 
   protected createEditor(): NvimEditingSession {
     return new NvimEditor(this.path, {
@@ -370,6 +372,7 @@ export class PreviewViewer {
       this.redraw(); return;
     }
     if (data === "e" && this.editable()) { this.startEditing(); return; }
+    if (data === "x" && this.mindmappable()) { this.onMindmap!(this.path); return; }
     if (data === "s" && !this.panel && (this.document?.kind === "markdown" || this.document?.kind === "pdf")) {
       this.source = !this.source; this.focusImage = undefined; this.visibleImages = []; this.offset = 0; this.clearFrames();
       if (this.source && this.document.kind === "pdf" && this.pdfSource === undefined) void this.loadPdfText();
@@ -832,7 +835,7 @@ export class PreviewViewer {
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
       : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · b: back · Esc: close`
       : this.picker && !this.panel ? "↑↓: choose · Enter: open · Backspace: parent · /: filter · Esc: close"
-      : `${this.editable() ? "e: edit · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · Esc: close`);
+      : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · Esc: close`);
     if (this.inputMode) {
       this.input.focused = this.focused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
