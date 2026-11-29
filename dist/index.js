@@ -8314,6 +8314,25 @@ function matchesKey(data, id) {
 function isKeyRelease(data) {
   return keyOf(data)?.kind === "release";
 }
+var EMACS_MOTION = {
+  "ctrl+p": "up",
+  "ctrl+n": "down",
+  "ctrl+b": "left",
+  "ctrl+f": "right",
+  "alt+v": "pageUp",
+  "ctrl+v": "pageDown",
+  // Kitty reports M-< / M-> as their unshifted keys (US layout: , and .).
+  "alt+<": "home",
+  "alt+shift+,": "home",
+  "alt+>": "end",
+  "alt+shift+.": "end"
+};
+function motionId(id) {
+  return Object.hasOwn(EMACS_MOTION, id) ? EMACS_MOTION[id] : id;
+}
+function isViewChord(id) {
+  return Object.hasOwn(EMACS_MOTION, id) || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
+}
 function truncateToWidth(text2, width, ellipsis = "\u2026", pad = false) {
   return truncate(text2, width, ellipsis, pad);
 }
@@ -10263,7 +10282,11 @@ var LineInput = class {
     const boundaries = this.boundaries();
     const previous = boundaries.filter((index) => index < this.cursor).at(-1) ?? 0;
     const next = boundaries.find((index) => index > this.cursor) ?? this.value.length;
-    switch (key.id) {
+    const before = this.value.slice(0, this.cursor);
+    const after = this.value.slice(this.cursor);
+    const wordBack = before.replace(/[\p{L}\p{N}]*[^\p{L}\p{N}]*$/u, "").length;
+    const wordForward = this.cursor + /^[^\p{L}\p{N}]*[\p{L}\p{N}]*/u.exec(after)[0].length;
+    switch (motionId(key.id)) {
       case "enter":
         this.onSubmit?.(this.value);
         return;
@@ -10281,23 +10304,37 @@ var LineInput = class {
       case "ctrl+e":
         this.cursor = this.value.length;
         return;
+      case "alt+b":
+        this.cursor = wordBack;
+        return;
+      case "alt+f":
+        this.cursor = wordForward;
+        return;
       case "backspace":
-        this.value = this.value.slice(0, previous) + this.value.slice(this.cursor);
+        this.value = this.value.slice(0, previous) + after;
         this.cursor = previous;
         return;
       case "delete":
-        this.value = this.value.slice(0, this.cursor) + this.value.slice(next);
+      case "ctrl+d":
+        this.value = before + this.value.slice(next);
         return;
       case "ctrl+u":
-        this.value = this.value.slice(this.cursor);
+        this.value = after;
         this.cursor = 0;
         return;
       case "ctrl+k":
-        this.value = this.value.slice(0, this.cursor);
+        this.value = before;
+        return;
+      case "alt+d":
+        this.value = before + this.value.slice(wordForward);
+        return;
+      case "alt+backspace":
+        this.value = this.value.slice(0, wordBack) + after;
+        this.cursor = wordBack;
         return;
       case "ctrl+w": {
-        const start = this.value.slice(0, this.cursor).replace(/\s*\S+\s*$/u, "").length;
-        this.value = this.value.slice(0, start) + this.value.slice(this.cursor);
+        const start = before.replace(/\s*\S+\s*$/u, "").length;
+        this.value = this.value.slice(0, start) + after;
         this.cursor = start;
         return;
       }
@@ -10602,16 +10639,22 @@ var HELP = `pi-view \u2014 local previews; nothing is sent to the model
 
 /view <path> or /v <path>    Tab completes files and directories
 /view or /v                Quick Open: recent session files and paths
-Cmd+P / Ctrl+P on Windows   Quick Open above any dialog (if forwarded)
+Cmd+P / Ctrl+P on Windows   Quick Open (inside pi-view, Ctrl+P moves up)
 /view --diagnostics        Terminal capabilities and PDF dependencies
 
-Esc / Ctrl+C               Close and restore the agent UI
-Up/Down, j/k, PgUp/PgDn     Scroll text; arrows pan an image
+Emacs chords act as the keys they name on every pi-view screen:
+C-p C-n C-b C-f = Up Down Left Right \xB7 M-v C-v = PgUp PgDn \xB7 M-< M-> = Home End
+(Alt/Meta chords need Option sent as Alt in macOS terminals.)
+
+Esc / Ctrl+C               Close (Esc or C-g first cancels a prompt)
+q                          Close, or leave help/diagnostics/a focused image
+Up/Down, j/k, PgUp/PgDn    Scroll text (Space pages down); arrows/hjkl pan an image
+Left/Right, h/l            Scroll long lines sideways when wrapping is off
 Home / End                 Start / end of text
-/                          Search text (or filter the file picker)
+/ or C-s                   Search; in the prompt C-s / C-r jump to next / previous
 n / N                      Next / previous search match
 w                          Toggle line wrapping
-l                          Toggle source line numbers (remembered)
+#                          Toggle source line numbers (remembered)
 s                          Markdown source / PDF extracted text
 e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
 x                          Mind map of a Markdown file (q / Esc returns)
@@ -10625,12 +10668,16 @@ r                          Reload (source file changes also reload)
 f                          Ask to fetch remote Markdown images
 o                          Browse the current file's directory
 
-In a directory (/view <dir>, or o):
+In a directory (/view <dir>, or o), like Emacs Dired:
 Enter, Right, l            Open the selected file or directory
-Left, h, Backspace         Parent directory (the child stays selected)
-a / A                      New file / new directory
+Left, h, Backspace, ^      Parent directory (the child stays selected)
+n / p                      Next / previous entry
+a                          New file
+A or +                     New directory
 R                          Rename the selected entry
 D or Delete                Delete the selected entry (asks first)
+g or r                     Re-read the directory
+/ or C-s                   Filter by name
 
 ? / d                      Help / diagnostics
 
@@ -10638,7 +10685,7 @@ PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
 Images are bounded to 4096px per side; actual size uses that raster.
 PDF requires Poppler. Scans have no searchable text without OCR.
 Previews exclude HTML/webpages, animation, JavaScript and automatic remote fetching.
-Quick Open: arrows select, Tab completes, Enter opens; Esc clears then closes.
+Quick Open: arrows or C-p/C-n select, Tab completes, Enter opens; Esc clears then closes.
 PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
 Ghostty forwarding if needed: keybind = super+p=csi:112;9u
 PI_VIEW_IMAGES=off forces text/path fallbacks.`;
@@ -10919,16 +10966,23 @@ var PreviewViewer = class {
     const raw = data;
     const key = keyOf(data);
     if (key?.text) data = key.text;
-    if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
-      if (this.inputMode || this.confirmDelete) {
+    const id = motionId(key?.id ?? "");
+    if (id === "ctrl+c") {
+      this.dispose();
+      this.done();
+      return;
+    }
+    if (id === "escape" || id === "ctrl+g") {
+      if (this.inputMode || this.confirmDelete || this.remotePrompt) {
         this.inputMode = void 0;
         this.input.focused = false;
         this.confirmDelete = void 0;
+        this.remotePrompt = false;
         this.redraw();
-        return;
+      } else if (id === "escape") {
+        this.dispose();
+        this.done();
       }
-      this.dispose();
-      this.done();
       return;
     }
     if (this.confirmDelete) {
@@ -10949,9 +11003,18 @@ var PreviewViewer = class {
       } else this.redraw();
       return;
     }
+    if (this.inputMode === "search" && (id === "ctrl+s" || id === "ctrl+r")) {
+      this.isearch(id === "ctrl+s" ? 1 : -1);
+      return;
+    }
     if (this.inputMode) {
       this.input.handleInput(raw);
       this.redraw();
+      return;
+    }
+    if (data === "q" && !this.panel && !this.focusImage) {
+      this.dispose();
+      this.done();
       return;
     }
     if (data === "?") {
@@ -10965,7 +11028,7 @@ var PreviewViewer = class {
       void this.showDiagnostics();
       return;
     }
-    if (data === "b") {
+    if (data === "b" || data === "q") {
       this.panel = void 0;
       this.focusImage = void 0;
       this.offset = 0;
@@ -10987,23 +11050,27 @@ var PreviewViewer = class {
       this.redraw();
       return;
     }
-    if (data === "/") {
+    if (data === "/" || id === "ctrl+s" || id === "ctrl+r") {
       this.startInput(this.picker && !this.panel ? "filter" : "search");
       return;
     }
     if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
       const entry = entries[this.picker.selected];
-      if ((matchesKey(data, "enter") || matchesKey(data, "right") || data === "l") && entry) void this.open(entry.path);
-      else if (matchesKey(data, "backspace") || matchesKey(data, "left") || data === "h") void this.open(dirname3(this.picker.directory));
+      const last = Math.max(0, entries.length - 1);
+      if ((id === "enter" || id === "right" || data === "l") && entry) void this.open(entry.path);
+      else if (id === "backspace" || id === "left" || data === "h" || data === "^") void this.open(dirname3(this.picker.directory));
+      else if (data === "g") void this.open(this.path, true);
       else if (data === "a") this.startInput("new file");
-      else if (data === "A") this.startInput("new directory");
+      else if (data === "A" || data === "+") this.startInput("new directory");
       else if (data === "R" && entry) this.startInput("rename", entry.name);
-      else if ((data === "D" || matchesKey(data, "delete")) && entry) this.confirmDelete = entry;
-      else if (matchesKey(data, "up") || data === "k") this.picker.selected = Math.max(0, this.picker.selected - 1);
-      else if (matchesKey(data, "down") || data === "j") this.picker.selected = Math.min(entries.length - 1, this.picker.selected + 1);
-      else if (matchesKey(data, "pageUp")) this.picker.selected = Math.max(0, this.picker.selected - this.bodyHeight);
-      else if (matchesKey(data, "pageDown")) this.picker.selected = Math.min(entries.length - 1, this.picker.selected + this.bodyHeight);
+      else if ((data === "D" || id === "delete") && entry) this.confirmDelete = entry;
+      else if (id === "up" || data === "k" || data === "p") this.picker.selected = Math.max(0, this.picker.selected - 1);
+      else if (id === "down" || data === "j" || data === "n") this.picker.selected = Math.min(last, this.picker.selected + 1);
+      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.bodyHeight);
+      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.bodyHeight);
+      else if (id === "home") this.picker.selected = 0;
+      else if (id === "end") this.picker.selected = last;
       this.redraw();
       return;
     }
@@ -11030,8 +11097,8 @@ var PreviewViewer = class {
         this.startInput("page");
         return;
       }
-      if (data === "[" || data === "]" || this.imageMode() && (matchesKey(data, "pageUp") || matchesKey(data, "pageDown"))) {
-        this.setPage(this.page + (data === "[" || matchesKey(data, "pageUp") ? -1 : 1));
+      if (data === "[" || data === "]" || this.imageMode() && (id === "pageUp" || id === "pageDown")) {
+        this.setPage(this.page + (data === "[" || id === "pageUp" ? -1 : 1));
         return;
       }
     }
@@ -11042,14 +11109,14 @@ var PreviewViewer = class {
       else if (data === "1") {
         this.zoom = 1;
         this.actualSize = true;
-      } else if (matchesKey(data, "left") || data === "h") this.panX = Math.max(0, this.panX - 0.1);
-      else if (matchesKey(data, "right") || data === "l") this.panX = Math.min(1, this.panX + 0.1);
-      else if (matchesKey(data, "up") || data === "k") this.panY = Math.max(0, this.panY - 0.1);
-      else if (matchesKey(data, "down") || data === "j") this.panY = Math.min(1, this.panY + 0.1);
+      } else if (id === "left" || data === "h") this.panX = Math.max(0, this.panX - 0.1);
+      else if (id === "right" || data === "l") this.panX = Math.min(1, this.panX + 0.1);
+      else if (id === "up" || data === "k") this.panY = Math.max(0, this.panY - 0.1);
+      else if (id === "down" || data === "j") this.panY = Math.min(1, this.panY + 0.1);
       this.redraw();
       return;
     }
-    if ((matchesKey(data, "enter") || data === "i") && this.visibleImages.length) {
+    if ((id === "enter" || data === "i") && this.visibleImages.length) {
       this.focusImage = this.visibleImages[0];
       this.resetZoom();
       this.redraw();
@@ -11061,7 +11128,7 @@ var PreviewViewer = class {
       this.redraw(true);
       return;
     }
-    if (data === "l") {
+    if (data === "#") {
       this.toggleNumbers();
       return;
     }
@@ -11069,15 +11136,23 @@ var PreviewViewer = class {
       this.findMatch(data === "N" ? -1 : 1);
       return;
     }
-    if (matchesKey(data, "up") || data === "k") this.offset--;
-    else if (matchesKey(data, "down") || data === "j") this.offset++;
-    else if (matchesKey(data, "pageUp")) this.offset -= this.bodyHeight;
-    else if (matchesKey(data, "pageDown") || data === " ") this.offset += this.bodyHeight;
-    else if (matchesKey(data, "home")) this.offset = 0;
-    else if (matchesKey(data, "end")) this.offset = Math.max(0, this.totalRows - this.bodyHeight);
-    else if (matchesKey(data, "left")) this.horizontal = Math.max(0, this.horizontal - 8);
-    else if (matchesKey(data, "right")) this.horizontal = Math.min(1e5, this.horizontal + 8);
+    if (id === "up" || data === "k") this.offset--;
+    else if (id === "down" || data === "j") this.offset++;
+    else if (id === "pageUp") this.offset -= this.bodyHeight;
+    else if (id === "pageDown" || data === " ") this.offset += this.bodyHeight;
+    else if (id === "home") this.offset = 0;
+    else if (id === "end") this.offset = Math.max(0, this.totalRows - this.bodyHeight);
+    else if (id === "left" || data === "h") this.horizontal = Math.max(0, this.horizontal - 8);
+    else if (id === "right" || data === "l") this.horizontal = Math.min(1e5, this.horizontal + 8);
     this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
+    this.redraw();
+  }
+  /** C-s / C-r in the search prompt: search what is typed so far and keep the prompt open, like Emacs isearch. */
+  isearch(direction) {
+    const value = safeText(this.input.getValue()).replace(/\n/g, "");
+    const fresh = value !== this.query;
+    this.query = value;
+    this.findMatch(direction, fresh);
     this.redraw();
   }
   startInput(mode, initial) {
@@ -11563,7 +11638,7 @@ var PreviewViewer = class {
       }
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
-    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 b: back \xB7 Esc: close` : this.picker && !this.panel ? "Enter/\u2192: open \xB7 \u2190: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 Esc: close" : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 Esc: close`);
+    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 b: back \xB7 Esc: close` : this.picker && !this.panel ? "Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q: close" : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q: close`);
     if (this.inputMode) {
       this.input.focused = this.focused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
@@ -11678,7 +11753,8 @@ var QuickOpen = class {
   }
   handleInput(data) {
     if (this.closed) return;
-    if (matchesKey(data, "escape")) {
+    const id = motionId(keyOf(data)?.id ?? "");
+    if (id === "escape") {
       if (this.input.getValue().length) this.setValue("");
       else {
         this.dispose();
@@ -11686,25 +11762,25 @@ var QuickOpen = class {
       }
       return;
     }
-    if (matchesKey(data, "ctrl+c")) {
+    if (id === "ctrl+c" || id === "ctrl+g") {
       this.dispose();
       this.done(void 0);
       return;
     }
-    if (matchesKey(data, "up") || matchesKey(data, "down")) {
+    if (id === "up" || id === "down") {
       const length = this.candidates.length;
       if (length) {
-        this.selected = matchesKey(data, "down") ? Math.min(length - 1, this.selected + 1) : this.selected < 0 ? length - 1 : Math.max(0, this.selected - 1);
+        this.selected = id === "down" ? Math.min(length - 1, this.selected + 1) : this.selected < 0 ? length - 1 : Math.max(0, this.selected - 1);
       }
       this.ui.requestRender();
       return;
     }
-    if (matchesKey(data, "tab")) {
+    if (id === "tab") {
       const candidate = this.candidates[this.selected < 0 ? 0 : this.selected];
       if (candidate) this.setValue(candidate.value);
       return;
     }
-    if (matchesKey(data, "enter")) {
+    if (id === "enter") {
       void this.choose();
       return;
     }
@@ -11731,7 +11807,7 @@ var QuickOpen = class {
     });
     if (!rows.length) rows.push(this.loading && !text2 ? "Loading recent files\u2026" : text2 ? "No suggestions \u2014 Enter opens the typed path" : "No recent files \u2014 type a path to open");
     while (rows.length < visible) rows.push("");
-    const footer = this.message || `\u2191\u2193 select \xB7 Tab complete \xB7 Enter open \xB7 Esc ${text2 ? "clear" : "close"}`;
+    const footer = this.message || `\u2191\u2193/C-p C-n select \xB7 Tab complete \xB7 Enter open \xB7 Esc ${text2 ? "clear" : "close"}`;
     const count = this.candidates.length ? ` \xB7 ${this.selected < 0 ? "\u2013" : this.selected + 1}/${this.candidates.length}` : "";
     const lines = [
       this.theme.fg("borderAccent", `\u256D${"\u2500".repeat(Math.max(0, width - 2))}\u256E`),
@@ -18461,7 +18537,7 @@ var MAX_RASTER_PIXELS = 16777216;
 var ZOOM_STEP = 1.25;
 var ZOOM_MIN = 0.3;
 var ZOOM_MAX = 3;
-var HINTS = "\u2191\u2193\u2190\u2192/hjkl \u79FB\u52A8 \xB7 space \u6298\u53E0 \xB7 1-9 \u5C55\u5F00\u5C42\u7EA7 \xB7 0 \u5168\u5C55\u5F00 \xB7 +/- \u7F29\u653E \xB7 / \u641C\u7D22 \xB7 n/N \u4E0B/\u4E0A\u4E00\u4E2A \xB7 v \u56FE/\u5B57 \xB7 r \u91CD\u8F7D \xB7 q \u9000\u51FA";
+var HINTS = "\u2191\u2193\u2190\u2192/hjkl/C-p C-n C-b C-f \u79FB\u52A8 \xB7 space \u6298\u53E0 \xB7 1-9 \u5C55\u5F00\u5C42\u7EA7 \xB7 0 \u5168\u5C55\u5F00 \xB7 +/- \u7F29\u653E \xB7 / \u6216 C-s \u641C\u7D22 \xB7 n/N \u4E0B/\u4E0A\u4E00\u4E2A \xB7 v \u56FE/\u5B57 \xB7 r \u91CD\u8F7D \xB7 q \u9000\u51FA";
 var EMPTY_NOTE = "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u8282\u70B9\uFF08\u5BFC\u56FE\u53EA\u53D6\u6807\u9898\u3001\u5217\u8868\u3001\u4EE3\u7801\u5757\u3001\u8868\u683C\u548C\u56FE\u7247\uFF09";
 function allIds(root, out = /* @__PURE__ */ new Set()) {
   out.add(root.id);
@@ -18667,7 +18743,8 @@ async function showMindmap(ctx, file, register) {
         register?.(close);
         const onSearchKey = (key) => {
           const s = search();
-          if (key.id === "escape") search.set({ typing: false, query: "" });
+          if (key.id === "escape" || key.id === "ctrl+g") search.set({ typing: false, query: "" });
+          else if (key.id === "ctrl+s" || key.id === "ctrl+r") jump(key.id === "ctrl+s" ? 1 : -1);
           else if (key.id === "enter") {
             search.set({ typing: false, query: s.query });
             jump(1);
@@ -18698,7 +18775,7 @@ async function showMindmap(ctx, file, register) {
           };
           const pageRows = Math.max(1, ui.size().rows - 4);
           const page = mode() === "image" ? pageRows * cell.h / scale() : pageRows;
-          switch (key.text && /^[nN+=-]$/.test(key.text) ? key.text : key.id) {
+          switch (key.text && /^[nN+=-]$/.test(key.text) ? key.text : motionId(key.id)) {
             case "up":
             case "k":
               vertical(-1);
@@ -18733,6 +18810,9 @@ async function showMindmap(ctx, file, register) {
             case "g":
               selectedId.set("root");
               return true;
+            case "end":
+              selectedId.set(l3.order[l3.order.length - 1].node.id);
+              return true;
             case "0":
               collapsed.set(/* @__PURE__ */ new Set());
               return true;
@@ -18746,6 +18826,15 @@ async function showMindmap(ctx, file, register) {
             case "/":
               search.set({ typing: true, query: "" });
               status.set("");
+              return true;
+            // C-s / C-r reopen the last query, so C-s C-s repeats a search as in Emacs.
+            case "ctrl+s":
+            case "ctrl+r":
+              search.set({ typing: true, query: search().query });
+              status.set("");
+              return true;
+            case "ctrl+g":
+              search.set({ typing: false, query: "" });
               return true;
             case "n":
               jump(1);
@@ -18788,7 +18877,7 @@ async function showMindmap(ctx, file, register) {
             trail.unshift(p.kind === "root" && p.runs.length === 0 ? path3.basename(file) : displayText(p));
           }
           const s = search();
-          const last = s.typing ? `/${s.query}\u258F  (enter \u8DF3\u8F6C \xB7 esc \u53D6\u6D88)` : s.query ? `\u641C\u7D22\u201C${s.query}\u201D\uFF1A${matches().length} \u4E2A\u5339\u914D \xB7 ${HINTS}` : HINTS;
+          const last = s.typing ? `/${s.query}\u258F  (enter \u8DF3\u8F6C \xB7 C-s/C-r \u4E0B/\u4E0A\u4E00\u4E2A \xB7 esc \u53D6\u6D88)` : s.query ? `\u641C\u7D22\u201C${s.query}\u201D\uFF1A${matches().length} \u4E2A\u5339\u914D \xB7 ${HINTS}` : HINTS;
           return [
             padTo(theme.fg("accent", truncate2(` ${trail.join(" \u203A ")}`, width)), width),
             padTo(theme.fg("muted", truncate2(` ${last}`, width)), width)
@@ -18956,7 +19045,7 @@ function piView(pi) {
     if (!ctx.hasUI) return;
     detachShortcut = ctx.ui.onTerminalInput((data) => {
       if (!matchesKey(data, shortcut)) return;
-      if (activeViewer?.editing) return;
+      if (activeViewer?.editing || (activeViewer || closeQuick || closeMindmap) && isViewChord(shortcut)) return;
       if (!isKeyRelease(data)) void showQuick(ctx).catch((error) => ctx.ui.notify(safeText(error.message), "error"));
       return { consume: true };
     });

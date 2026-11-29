@@ -17,6 +17,7 @@ import { computed, effect, jsx, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
 import { activeTerminalDriver } from "@oh-my-pi/pi-tui/driver/session";
 import { registerBlob, releaseBlob } from "@oh-my-pi/pi-tui/native/blobs";
 import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
+import { motionId } from "../tui.ts";
 import { flexLayout, flexOptions, followBox, initialView, type PxView } from "./flex.ts";
 import {
 	type CellAttrs,
@@ -42,7 +43,7 @@ const ZOOM_STEP = 1.25;
 const ZOOM_MIN = 0.3;
 const ZOOM_MAX = 3;
 const HINTS =
-	"↑↓←→/hjkl 移动 · space 折叠 · 1-9 展开层级 · 0 全展开 · +/- 缩放 · / 搜索 · n/N 下/上一个 · v 图/字 · r 重载 · q 退出";
+	"↑↓←→/hjkl/C-p C-n C-b C-f 移动 · space 折叠 · 1-9 展开层级 · 0 全展开 · +/- 缩放 · / 或 C-s 搜索 · n/N 下/上一个 · v 图/字 · r 重载 · q 退出";
 const EMPTY_NOTE = "没有可显示的节点（导图只取标题、列表、代码块、表格和图片）";
 
 type Mode = "image" | "text";
@@ -309,7 +310,9 @@ export async function showMindmap(
 
 				const onSearchKey = (key: KeyEvent): boolean => {
 					const s = search();
-					if (key.id === "escape") search.set({ typing: false, query: "" });
+					if (key.id === "escape" || key.id === "ctrl+g") search.set({ typing: false, query: "" });
+					// Emacs isearch: C-s / C-r jump while the query stays editable.
+					else if (key.id === "ctrl+s" || key.id === "ctrl+r") jump(key.id === "ctrl+s" ? 1 : -1);
 					else if (key.id === "enter") {
 						search.set({ typing: false, query: s.query });
 						jump(1);
@@ -345,7 +348,7 @@ export async function showMindmap(
 					const pageRows = Math.max(1, ui.size().rows - 4);
 					// A page in the layout's own units: rows in text, layout pixels in the picture.
 					const page = mode() === "image" ? (pageRows * cell.h) / scale() : pageRows;
-					switch (key.text && /^[nN+=-]$/.test(key.text) ? key.text : key.id) {
+					switch (key.text && /^[nN+=-]$/.test(key.text) ? key.text : motionId(key.id)) {
 						case "up":
 						case "k":
 							vertical(-1);
@@ -380,6 +383,9 @@ export async function showMindmap(
 						case "g":
 							selectedId.set("root");
 							return true;
+						case "end":
+							selectedId.set(l.order[l.order.length - 1]!.node.id);
+							return true;
 						case "0":
 							collapsed.set(new Set());
 							return true;
@@ -393,6 +399,15 @@ export async function showMindmap(
 						case "/":
 							search.set({ typing: true, query: "" });
 							status.set("");
+							return true;
+						// C-s / C-r reopen the last query, so C-s C-s repeats a search as in Emacs.
+						case "ctrl+s":
+						case "ctrl+r":
+							search.set({ typing: true, query: search().query });
+							status.set("");
+							return true;
+						case "ctrl+g":
+							search.set({ typing: false, query: "" });
 							return true;
 						case "n":
 							jump(1);
@@ -438,7 +453,7 @@ export async function showMindmap(
 					}
 					const s = search();
 					const last = s.typing
-						? `/${s.query}▏  (enter 跳转 · esc 取消)`
+						? `/${s.query}▏  (enter 跳转 · C-s/C-r 下/上一个 · esc 取消)`
 						: s.query
 							? `搜索“${s.query}”：${matches().length} 个匹配 · ${HINTS}`
 							: HINTS;

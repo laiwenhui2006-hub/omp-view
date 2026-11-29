@@ -49,6 +49,27 @@ export function isKeyRelease(data: string): boolean {
   return keyOf(data)?.kind === "release";
 }
 
+/**
+ * Emacs motion chords and the keys they stand for. pi-view screens read key
+ * ids through `motionId`, so C-p/C-n/C-b/C-f, M-v/C-v and M-</M-> act exactly
+ * like ↑/↓/←/→, PgUp/PgDn and Home/End everywhere.
+ */
+const EMACS_MOTION: Readonly<Record<string, string>> = {
+  "ctrl+p": "up", "ctrl+n": "down", "ctrl+b": "left", "ctrl+f": "right",
+  "alt+v": "pageUp", "ctrl+v": "pageDown",
+  // Kitty reports M-< / M-> as their unshifted keys (US layout: , and .).
+  "alt+<": "home", "alt+shift+,": "home", "alt+>": "end", "alt+shift+.": "end",
+};
+
+export function motionId(id: string): string {
+  return Object.hasOwn(EMACS_MOTION, id) ? EMACS_MOTION[id] : id;
+}
+
+/** Chords pi-view screens use themselves: Emacs motion, C-s/C-r search, C-g cancel. */
+export function isViewChord(id: string): boolean {
+  return Object.hasOwn(EMACS_MOTION, id) || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
+}
+
 /** Cut `text` to `width` cells (ANSI-aware); `pad` fills short text with spaces. */
 export function truncateToWidth(text: string, width: number, ellipsis = "…", pad = false): string {
   return truncate(text, width, ellipsis, pad);

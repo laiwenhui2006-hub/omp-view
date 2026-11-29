@@ -169,3 +169,21 @@ test("Line input edits graphemes, paste and shell-style cursor commands", () => 
   input.handleInput("\r");
   assert.equal(submitted, "a b");
 });
+
+test("Quick Open and line input take Emacs keys", async t => {
+  const { dir, quick, result } = await fixture(t, 3);
+  quick.handleInput("\x0e"); quick.handleInput("\x0e"); quick.handleInput("\x10"); // C-n C-n C-p
+  quick.handleInput("\r"); await selected(result);
+  assert.equal(result[0], join(dir, "recent-01.txt"));
+
+  const input = new LineInput();
+  input.setValue("foo-bar baz");
+  input.handleInput("\x1bb"); input.handleInput("\x02"); input.handleInput("\x04"); // M-b C-b C-d
+  assert.equal(input.getValue(), "foo-barbaz");
+  input.handleInput("\x1bb"); input.handleInput("\x1bd"); // M-b M-d
+  assert.equal(input.getValue(), "foo-");
+  input.handleInput("\x01"); input.handleInput("\x1bf"); input.handleInput("\x06"); input.handleInput("X"); // C-a M-f C-f
+  assert.equal(input.getValue(), "foo-X");
+  input.handleInput("\x1b\x7f"); // M-DEL
+  assert.equal(input.getValue(), "foo-");
+});

@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { stripVTControlCharacters } from "node:util";
 import type { ExtensionAPI, ExtensionContext, ExtensionOverlayHandle } from "@oh-my-pi/pi-coding-agent";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
@@ -188,6 +189,16 @@ test("Windows defaults to Ctrl+P for both legacy and Kitty input encodings", asy
   assert.equal(app.hasOverlay(), false);
   app.send("\x1b[112;5u");
   await until(() => app.focused() instanceof QuickOpen);
+  app.send("\x1b");
+  await until(() => !app.hasOverlay());
+  // Inside a pi-view screen Ctrl+P is the Emacs "up" chord, not Quick Open.
+  const path = join(app.cwd, "rows.txt"); await writeFile(path, "row\n".repeat(40));
+  void app.commands.get("view")!.handler(path, app.context);
+  await until(() => app.focused() instanceof PreviewViewer && stripVTControlCharacters(app.focused()!.render(80).join("\n")).includes("row"));
+  app.send("\x0e"); app.send("\x0e"); app.send("\x10");
+  await delay(30);
+  assert.ok(app.focused() instanceof PreviewViewer);
+  assert.match(stripVTControlCharacters(app.focused()!.render(300)[0]), /· 2\//);
   app.send("\x1b");
   await until(() => !app.hasOverlay());
 });

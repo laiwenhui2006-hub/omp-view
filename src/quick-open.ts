@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { relative, sep } from "node:path";
-import { matchesKey, truncateToWidth, type Theme, type UiHost } from "./tui.ts";
+import { keyOf, motionId, truncateToWidth, type Theme, type UiHost } from "./tui.ts";
 import { LineInput } from "./line-input.ts";
 import { completePath, resolvePath, serializeValue } from "./paths.ts";
 import { safeText } from "./documents.ts";
@@ -90,27 +90,28 @@ export class QuickOpen {
 
   handleInput(data: string): void {
     if (this.closed) return;
-    if (matchesKey(data, "escape")) {
+    const id = motionId(keyOf(data)?.id ?? "");
+    if (id === "escape") {
       if (this.input.getValue().length) this.setValue("");
       else { this.dispose(); this.done(undefined); }
       return;
     }
-    if (matchesKey(data, "ctrl+c")) { this.dispose(); this.done(undefined); return; }
-    if (matchesKey(data, "up") || matchesKey(data, "down")) {
+    if (id === "ctrl+c" || id === "ctrl+g") { this.dispose(); this.done(undefined); return; }
+    if (id === "up" || id === "down") {
       const length = this.candidates.length;
       if (length) {
-        this.selected = matchesKey(data, "down")
+        this.selected = id === "down"
           ? Math.min(length - 1, this.selected + 1)
           : this.selected < 0 ? length - 1 : Math.max(0, this.selected - 1);
       }
       this.ui.requestRender(); return;
     }
-    if (matchesKey(data, "tab")) {
+    if (id === "tab") {
       const candidate = this.candidates[this.selected < 0 ? 0 : this.selected];
       if (candidate) this.setValue(candidate.value);
       return;
     }
-    if (matchesKey(data, "enter")) { void this.choose(); return; }
+    if (id === "enter") { void this.choose(); return; }
     const before = this.input.getValue();
     this.input.handleInput(data);
     const cleaned = safeText(this.input.getValue()).replace(/[\n\t]/g, " ");
@@ -133,7 +134,7 @@ export class QuickOpen {
     });
     if (!rows.length) rows.push(this.loading && !text ? "Loading recent files…" : text ? "No suggestions — Enter opens the typed path" : "No recent files — type a path to open");
     while (rows.length < visible) rows.push("");
-    const footer = this.message || `↑↓ select · Tab complete · Enter open · Esc ${text ? "clear" : "close"}`;
+    const footer = this.message || `↑↓/C-p C-n select · Tab complete · Enter open · Esc ${text ? "clear" : "close"}`;
     const count = this.candidates.length ? ` · ${this.selected < 0 ? "–" : this.selected + 1}/${this.candidates.length}` : "";
     const lines = [
       this.theme.fg("borderAccent", `╭${"─".repeat(Math.max(0, width - 2))}╮`),

@@ -1,5 +1,5 @@
 import type { ExtensionAPI, ExtensionContext, ExtensionOverlayHandle } from "@oh-my-pi/pi-coding-agent";
-import { isKeyRelease, matchesKey } from "./tui.ts";
+import { isKeyRelease, isViewChord, matchesKey } from "./tui.ts";
 import { completePath, resolvePath } from "./paths.ts";
 import { safeText } from "./documents.ts";
 import { PreviewViewer } from "./viewer.ts";
@@ -128,9 +128,9 @@ export default function piView(pi: ExtensionAPI): void {
     // registration is redundant and rejects reserved chords such as Ctrl+P.
     detachShortcut = ctx.ui.onTerminalInput(data => {
       if (!matchesKey(data, shortcut)) return;
-      // While Emacs owns the terminal the key is its own (Ctrl+P moves up a
-      // line): pass it through.
-      if (activeViewer?.editing) return;
+      // Emacs owns every key while it runs, and pi-view screens own their
+      // navigation chords (Ctrl+P moves up there): pass those through.
+      if (activeViewer?.editing || ((activeViewer || closeQuick || closeMindmap) && isViewChord(shortcut))) return;
       if (!isKeyRelease(data)) void showQuick(ctx).catch(error => ctx.ui.notify(safeText((error as Error).message), "error"));
       return { consume: true };
     });

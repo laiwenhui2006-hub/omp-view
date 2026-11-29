@@ -132,7 +132,7 @@ test("e hands the terminal to the editor, then reloads what it saved", async t =
 test("Search highlights every literal occurrence, not surrounding text or line numbers", async t => {
   const { viewer } = await setup(t, "matches.txt", "before Needle between needle after\nother needle row\n");
   await screen(viewer, value => value.includes("before"));
-  viewer.handleInput("l");
+  viewer.handleInput("#");
   viewer.handleInput("/"); type(viewer, "needle");
   assert.deepEqual(highlightedText(viewer), ["Needleneedle", "needle"]);
   viewer.handleInput("n");
@@ -146,7 +146,7 @@ test("Search highlights every literal occurrence, not surrounding text or line n
 test("Search highlight survives syntax colours, wrapping, resizing and horizontal scrolling", async t => {
   const { viewer } = await setup(t, "matches.ts", "const fileName = computeName(file);\n");
   await screen(viewer, value => value.includes("computeName"));
-  viewer.handleInput("l");
+  viewer.handleInput("#");
   viewer.handleInput("/"); type(viewer, "const filename");
   assert.equal(highlightedText(viewer).join(""), "const fileName");
   assert.equal(highlightedText(viewer, 12).join("").replace(/ /g, ""), "constfileName");
@@ -186,8 +186,8 @@ test("Viewer scrolls, searches, toggles line numbers, reloads changes and closes
   assert.match(await screen(viewer, value => value.includes("const line14")), /const line14/);
   viewer.handleInput("/"); type(viewer, "line70");
   assert.match(await screen(viewer, value => value.includes("const line70")), /const line70/);
-  viewer.handleInput("\x1b[108;1u");
-  viewer.handleInput("\x1b[108;1:3u"); // key release must not toggle twice
+  viewer.handleInput("\x1b[51:35;2u"); // Kitty Shift+3 = #
+  viewer.handleInput("\x1b[51:35;2:3u"); // key release must not toggle twice
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /70 │/);
   await writeFile(path, "const updated = true;\n");
   assert.match(await screen(viewer, value => value.includes("updated")), /updated/);
@@ -259,6 +259,7 @@ test("Directory view deletes a symlink but not its target, and navigation keeps 
   const { viewer, dir } = await setup(t);
   await mkdir(join(dir, "real"));
   await writeFile(join(dir, "real", "kept.txt"), "kept content");
+  await writeFile(join(dir, "z.txt"), "last entry");
   await symlink(join(dir, "real"), join(dir, "link"));
   viewer.handleInput("r");
   await screen(viewer, value => value.includes("link/"));
@@ -269,14 +270,54 @@ test("Directory view deletes a symlink but not its target, and navigation keeps 
   assert.equal(await readFile(join(dir, "real", "kept.txt"), "utf8"), "kept content");
 
   viewer.handleInput("/"); viewer.handleInput("\x15"); type(viewer, "real");
-  viewer.handleInput("\x1b[C");
+  viewer.handleInput("\x06"); // C-f opens like →
   await screen(viewer, value => value.includes("kept.txt"));
   viewer.handleInput("l");
   await screen(viewer, value => value.includes("kept content"));
   viewer.handleInput("o");
   assert.match(await screen(viewer, value => value.includes("kept.txt")), /(^|\n)> kept\.txt/);
-  viewer.handleInput("h");
+  viewer.handleInput("^");
   assert.match(await screen(viewer, value => value.includes("real/")), /(^|\n)> real\//);
+  // Dired motion: M-> / M-< jump to the ends, n / p step.
+  viewer.handleInput("\x1b>");
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> z\.txt/);
+  viewer.handleInput("\x1b<");
+  viewer.handleInput("n");
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> real\//);
+  viewer.handleInput("p");
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> real\//);
+});
+
+test("Emacs chords move like the keys they name; C-s searches incrementally; C-g cancels; q leaves help, then closes", async t => {
+  const { viewer, closes } = await setup(t, "rows.txt", Array.from({ length: 60 }, (_, i) => `row ${i}${i % 20 === 7 ? " needle" : ""}`).join("\n"));
+  await screen(viewer, value => value.includes("row 0"));
+  const top = (): number => Number(/· (\d+)\/60/.exec(stripVTControlCharacters(viewer.render(300)[0]))?.[1]);
+  viewer.handleInput("\x0e"); assert.equal(top(), 2); // C-n
+  viewer.handleInput("\x10"); assert.equal(top(), 1); // C-p
+  viewer.handleInput("\x16"); const paged = top(); assert.ok(paged > 2); // C-v
+  viewer.handleInput("\x1bv"); assert.equal(top(), 1); // M-v
+  viewer.handleInput("\x1b>"); assert.ok(top() > paged); // M->
+  viewer.handleInput("\x1b<"); assert.equal(top(), 1); // M-<
+
+  viewer.handleInput("\x13"); // C-s opens the search prompt
+  for (const char of "needle") viewer.handleInput(char);
+  viewer.handleInput("\x13"); assert.equal(top(), 8);
+  viewer.handleInput("\x13"); assert.equal(top(), 28);
+  viewer.handleInput("\x12"); assert.equal(top(), 8); // C-r
+  assert.match(stripVTControlCharacters(viewer.render(72).at(-1) ?? ""), /^search: needle/);
+  viewer.handleInput("\x07"); // C-g closes the prompt, not the view
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(72).at(-1) ?? ""), /^search:/);
+  viewer.handleInput("n"); assert.equal(top(), 28);
+  viewer.handleInput("\x07");
+  assert.equal(closes(), 0);
+
+  viewer.handleInput("?");
+  await screen(viewer, value => value.includes("pi-view — local previews"));
+  viewer.handleInput("q");
+  await screen(viewer, value => value.includes("row 0"));
+  assert.equal(closes(), 0);
+  viewer.handleInput("q");
+  assert.equal(closes(), 1);
 });
 
 test("Search advances through multiple matches in the final viewport", async t => {
@@ -374,7 +415,7 @@ test("Markdown wrap boundaries distinguish spaces from mid-word breaks", async t
 test("Long identifiers wrapped mid-word remain searchable with line numbers", async t => {
   const { viewer } = await setup(t, "ident.ts", "const supercalifragilisticexpialidocious = 1;\n");
   await screen(viewer, value => value.includes("supercalifragilistic"));
-  viewer.handleInput("l");
+  viewer.handleInput("#");
   viewer.render(20);
   viewer.handleInput("/"); type(viewer, "supercalifragilisticexpialidocious");
   const frame = stripVTControlCharacters(viewer.render(20).join("\n"));

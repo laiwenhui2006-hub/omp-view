@@ -121,7 +121,7 @@ Without terminal graphics, images appear as labels and PDFs use extracted text. 
 | Inspect terminal and tool support | `/view --diagnostics` |
 | Show a Markdown file as a mind map | `/mindmap notes.md`, or `x` in its preview |
 
-Quick Open and command Tab completion match filename prefixes case-insensitively, preserving their original spelling. In Quick Open, use arrows to select, `Tab` to complete, and `Enter` to open. The default Quick Open shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` on other platforms. If your terminal intercepts it, use `/view` or [choose another shortcut](#configuration).
+Quick Open and command Tab completion match filename prefixes case-insensitively, preserving their original spelling. In Quick Open, use arrows or `C-p` / `C-n` to select, `Tab` to complete, and `Enter` to open. The default Quick Open shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` on other platforms. If your terminal intercepts it, use `/view` or [choose another shortcut](#configuration).
 
 Previews reload when the file changes; press `r` to reload manually. Press `o` to browse the file's directory.
 
@@ -129,42 +129,66 @@ Previews reload when the file changes; press `r` to reload manually. Press `o` t
 
 Press `?` in a preview for help. These controls apply to previews, not to Emacs while you edit.
 
+Every pi-view screen (previews, directories, Quick Open, mind maps) also accepts the Emacs motion chords as the keys they name, so muscle memory carries over:
+
+| Emacs chord | Same as |
+| --- | --- |
+| `C-p` / `C-n` | `↑` / `↓` |
+| `C-b` / `C-f` | `←` / `→` |
+| `M-v` / `C-v` | `PgUp` / `PgDn` |
+| `M-<` / `M->` | `Home` / `End` |
+
+`M-` chords are Alt chords; on macOS let the terminal send Option as Alt (Ghostty: `macos-option-as-alt = true`; iTerm2: Profiles → Keys → Left Option key → Esc+).
+
 | Action | Keys |
 | --- | --- |
-| Close (or cancel a prompt) | `Esc` / `Ctrl+C` |
-| Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn` |
-| Search text or filter a directory; next / previous match | `/`, then `n` / `N` for search matches |
+| Close | `q`, `Esc`, `Ctrl+C` |
+| Cancel a prompt or confirmation without closing | `Esc` or `C-g` |
+| Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn`, `Space` |
+| Start / end of text | `Home` / `End` |
+| Scroll long lines sideways (wrapping off) | `←` / `→`, `h` / `l` |
+| Search (filters a directory) | `/` or `C-s` |
+| Next / previous match while typing the query | `C-s` / `C-r` (the prompt stays open; `Enter` closes it) |
+| Next / previous match afterwards | `n` / `N` |
+| Toggle line wrapping | `w` |
+| Toggle source line numbers (remembered) | `#` |
 | Markdown source / PDF text view | `s` |
 | Edit the file in Emacs (`C-x C-c` returns) | `e` (text / Markdown previews) |
 | Mind map of the Markdown file (`q` / `Esc` returns) | `x` (Markdown previews) |
-| Toggle source line numbers (remembered) | `l` |
-| Focus a Markdown image / return | `Enter` or `i` / `b` |
+| Focus a Markdown image / return | `Enter` or `i` / `b` or `q` |
 | Fetch remote Markdown images | `f`, then `y` to confirm |
 | Zoom; fit / actual raster size | `+` / `-`; `0` / `1` |
-| Pan a zoomed image or PDF | Arrows |
+| Pan a zoomed image or PDF | Arrows, `h` `j` `k` `l` |
 | Turn PDF pages in image view | `[` / `]`, `PgUp` / `PgDn` |
 | Jump to a PDF page | `g`, page number, `Enter` |
 | Reload / browse the directory | `r` / `o` |
-| Help / diagnostics | `?` / `d` |
+| Help / diagnostics (`q` or `b` returns) | `?` / `d` |
 
 In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or extracted PDF text.
 
-Search is case-insensitive and highlights each matching passage in black on bright yellow, including across wrapped lines. Press `/`, enter a query, then `Enter`; use `n` / `N` to move between matching rows. Submit an empty query to clear the highlights.
+Search is case-insensitive and highlights each matching passage in black on bright yellow, including across wrapped lines. Like Emacs incremental search, press `C-s` (or `/`), type, and press `C-s` / `C-r` to step through matches; `Enter` keeps the position, and `n` / `N` continue later. Submit an empty query to clear the highlights.
+
+Name and search prompts edit like the Emacs minibuffer: `C-a` / `C-e` line start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, `C-k` / `C-u` delete to the end / start.
+
+The keys are chosen so one key never means two things on the same screen: `h` / `l` always move left / right (scroll, pan, parent / open), which is why line numbers moved from `l` to `#`. While a pi-view screen is open, a Quick Open shortcut that is also one of these chords (Windows' default `Ctrl+P`) moves instead of opening Quick Open.
 
 ### Managing files in a directory
 
-`/view <directory>` (or `o` in a preview) lists the directory, directories first. These keys act on the selected entry:
+`/view <directory>` (or `o` in a preview) lists the directory, directories first. The keys follow Emacs Dired and act on the selected entry:
 
 | Action | Keys |
 | --- | --- |
-| Open a file's preview, or enter a directory | `Enter`, `→`, `l` |
-| Parent directory (the directory you left stays selected) | `←`, `h`, `Backspace` |
-| New file / new directory | `a` / `A`, name, `Enter` |
+| Open a file's preview, or enter a directory | `Enter`, `→`, `l`, `C-f` |
+| Parent directory (the directory you left stays selected) | `←`, `h`, `Backspace`, `^`, `C-b` |
+| Next / previous entry | `↓` / `↑`, `j` / `k`, `n` / `p`, `C-n` / `C-p` |
+| First / last entry | `Home` / `End`, `M-<` / `M->` |
+| New file / new directory | `a` / `A` or `+`, name, `Enter` |
 | Rename | `R`, edit the name, `Enter` |
 | Delete | `D` or `Delete`, then `y` |
-| Filter by name | `/` |
+| Re-read the directory | `g` or `r` |
+| Filter by name | `/` or `C-s` |
 
-Names are single path components; pi-view never overwrites an existing entry when creating or renaming. Deleting is permanent (no Trash): a directory goes with everything in it, while a symbolic link is removed without touching its target. `Esc` cancels a name prompt or delete confirmation.
+Names are single path components; pi-view never overwrites an existing entry when creating or renaming. Deleting is permanent (no Trash): a directory goes with everything in it, while a symbolic link is removed without touching its target. `Esc` or `C-g` cancels a name prompt or delete confirmation.
 
 ## Optional support
 

@@ -100,7 +100,7 @@ test("The l key toggles and persists numbering across fresh viewers", async t =>
   const open = await screen(first.viewer, value => value.includes("alpha"));
   assert.doesNotMatch(open, /1 │ alpha/);
 
-  first.viewer.handleInput("l");
+  first.viewer.handleInput("#");
   await screen(first.viewer, value => value.includes("1 │ alpha"));
   flushLineNumbersSave();
   assert.equal(readLineNumbers(file), true);
@@ -108,7 +108,7 @@ test("The l key toggles and persists numbering across fresh viewers", async t =>
   const second = makeViewer(t, path);
   await screen(second.viewer, value => value.includes("1 │ alpha"));
 
-  second.viewer.handleInput("l");
+  second.viewer.handleInput("#");
   await screen(second.viewer, value => value.includes("alpha") && !value.includes("1 │ alpha"));
   flushLineNumbersSave();
   assert.equal(readLineNumbers(file), false);
