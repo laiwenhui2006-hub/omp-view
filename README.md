@@ -115,7 +115,7 @@ Without terminal graphics, images appear as labels and PDFs use extracted text. 
 | --- | --- |
 | Pick a file mentioned or opened in the current session | `/view` |
 | Open source code | `/v src/index.ts` |
-| Browse a directory | `/view src/` |
+| Browse and manage a directory | `/view src/` |
 | Open a path containing spaces | `/view "design files/mockup.png"` |
 | Read a PDF after installing Poppler | `/view reports/summary.pdf` |
 | Inspect terminal and tool support | `/view --diagnostics` |
@@ -131,7 +131,7 @@ Press `?` in a preview for help. These controls apply to previews, not to Emacs 
 
 | Action | Keys |
 | --- | --- |
-| Close | `Esc` / `Ctrl+C` |
+| Close (or cancel a prompt) | `Esc` / `Ctrl+C` |
 | Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn` |
 | Search text or filter a directory; next / previous match | `/`, then `n` / `N` for search matches |
 | Markdown source / PDF text view | `s` |
@@ -150,6 +150,21 @@ Press `?` in a preview for help. These controls apply to previews, not to Emacs 
 In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or extracted PDF text.
 
 Search is case-insensitive and highlights each matching passage in black on bright yellow, including across wrapped lines. Press `/`, enter a query, then `Enter`; use `n` / `N` to move between matching rows. Submit an empty query to clear the highlights.
+
+### Managing files in a directory
+
+`/view <directory>` (or `o` in a preview) lists the directory, directories first. These keys act on the selected entry:
+
+| Action | Keys |
+| --- | --- |
+| Open a file's preview, or enter a directory | `Enter`, `→`, `l` |
+| Parent directory (the directory you left stays selected) | `←`, `h`, `Backspace` |
+| New file / new directory | `a` / `A`, name, `Enter` |
+| Rename | `R`, edit the name, `Enter` |
+| Delete | `D` or `Delete`, then `y` |
+| Filter by name | `/` |
+
+Names are single path components; pi-view never overwrites an existing entry when creating or renaming. Deleting is permanent (no Trash): a directory goes with everything in it, while a symbolic link is removed without touching its target. `Esc` cancels a name prompt or delete confirmation.
 
 ## Optional support
 

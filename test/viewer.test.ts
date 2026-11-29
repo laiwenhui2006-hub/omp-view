@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { mkdtemp, mkdir, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, mkdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -219,6 +219,64 @@ test("No-path picker filters names with spaces and opens selected files", async 
   viewer.handleInput("o");
   await screen(viewer, value => value.includes(name));
   for (const line of viewer.render(8)) assert.ok(visibleWidth(line) <= 8);
+});
+
+test("Directory view creates, renames and deletes files and directories", async t => {
+  const { viewer, dir, closes } = await setup(t);
+  await screen(viewer, value => value.includes("a/A: new file/dir"), 120);
+  viewer.handleInput("a"); type(viewer, "notes.txt");
+  assert.match(await screen(viewer, value => value.includes("Created notes.txt")), /(^|\n)> notes\.txt/);
+  assert.equal(await readFile(join(dir, "notes.txt"), "utf8"), "");
+  viewer.handleInput("A"); type(viewer, "box");
+  assert.match(await screen(viewer, value => value.includes("Created box/")), /(^|\n)> box\//);
+  viewer.handleInput("a"); type(viewer, "box");
+  await screen(viewer, value => value.includes("box already exists"));
+  viewer.handleInput("a"); type(viewer, "../escape.txt");
+  await screen(viewer, value => value.includes("Invalid name"));
+  await assert.rejects(stat(join(dir, "..", "escape.txt")));
+
+  viewer.handleInput("R"); viewer.handleInput("\x15"); type(viewer, "notes.txt");
+  await screen(viewer, value => value.includes("notes.txt already exists"));
+  assert.ok((await stat(join(dir, "box"))).isDirectory(), "a rename must never overwrite another entry");
+  viewer.handleInput("R"); viewer.handleInput("\x15"); type(viewer, "crate");
+  assert.match(await screen(viewer, value => value.includes("Renamed to crate")), /(^|\n)> crate\//);
+  await writeFile(join(dir, "crate", "inner.txt"), "inside");
+
+  viewer.handleInput("D");
+  await screen(viewer, value => value.includes("Delete crate/ and everything in it permanently?"), 120);
+  viewer.handleInput("n");
+  assert.equal(await readFile(join(dir, "crate", "inner.txt"), "utf8"), "inside");
+  viewer.handleInput("D"); viewer.handleInput("y");
+  await screen(viewer, value => value.includes("Deleted crate/"));
+  await assert.rejects(stat(join(dir, "crate")));
+
+  viewer.handleInput("a"); viewer.handleInput("\x1b");
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(120).at(-1) ?? ""), /new file:/);
+  assert.equal(closes(), 0, "Esc cancels a prompt instead of closing the view");
+});
+
+test("Directory view deletes a symlink but not its target, and navigation keeps the left entry selected", async t => {
+  const { viewer, dir } = await setup(t);
+  await mkdir(join(dir, "real"));
+  await writeFile(join(dir, "real", "kept.txt"), "kept content");
+  await symlink(join(dir, "real"), join(dir, "link"));
+  viewer.handleInput("r");
+  await screen(viewer, value => value.includes("link/"));
+  viewer.handleInput("/"); type(viewer, "link");
+  viewer.handleInput("D"); viewer.handleInput("y");
+  await screen(viewer, value => value.includes("Deleted link/"));
+  await assert.rejects(lstat(join(dir, "link")));
+  assert.equal(await readFile(join(dir, "real", "kept.txt"), "utf8"), "kept content");
+
+  viewer.handleInput("/"); viewer.handleInput("\x15"); type(viewer, "real");
+  viewer.handleInput("\x1b[C");
+  await screen(viewer, value => value.includes("kept.txt"));
+  viewer.handleInput("l");
+  await screen(viewer, value => value.includes("kept content"));
+  viewer.handleInput("o");
+  assert.match(await screen(viewer, value => value.includes("kept.txt")), /(^|\n)> kept\.txt/);
+  viewer.handleInput("h");
+  assert.match(await screen(viewer, value => value.includes("real/")), /(^|\n)> real\//);
 });
 
 test("Search advances through multiple matches in the final viewport", async t => {

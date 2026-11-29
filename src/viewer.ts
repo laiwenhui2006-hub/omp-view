@@ -1,6 +1,6 @@
 import { unwatchFile, watchFile, type Stats } from "node:fs";
-import { stat } from "node:fs/promises";
-import { basename, dirname, extname } from "node:path";
+import { lstat, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { lexer, type Token } from "marked";
 import { highlightCode, isKeyRelease, keyOf, markdownLines, matchesKey, sliceByColumn, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
@@ -93,6 +93,14 @@ g                          Jump to a PDF page
 r                          Reload (source file changes also reload)
 f                          Ask to fetch remote Markdown images
 o                          Browse the current file's directory
+
+In a directory (/view <dir>, or o):
+Enter, Right, l            Open the selected file or directory
+Left, h, Backspace         Parent directory (the child stays selected)
+a / A                      New file / new directory
+R                          Rename the selected entry
+D or Delete                Delete the selected entry (asks first)
+
 ? / d                      Help / diagnostics
 
 PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
@@ -103,6 +111,8 @@ Quick Open: arrows select, Tab completes, Enter opens; Esc clears then closes.
 PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
 Ghostty forwarding if needed: keybind = super+p=csi:112;9u
 PI_VIEW_IMAGES=off forces text/path fallbacks.`;
+
+type InputMode = "search" | "filter" | "page" | "rename" | "new file" | "new directory";
 
 export class PreviewViewer {
   private document?: PreviewDocument;
@@ -133,6 +143,7 @@ export class PreviewViewer {
   private panY = 0.5;
   private remoteAllowed = false;
   private remotePrompt = false;
+  private confirmDelete?: FileEntry;
   private panel?: string;
   private layout?: { key: string; blocks: LayoutBlock[]; search?: SearchState };
   private frames = new Map<string, Frame>();
@@ -143,7 +154,7 @@ export class PreviewViewer {
   private requestedImages = new Set<string>();
   private visibleImages: string[] = [];
   private input = new LineInput();
-  private inputMode?: "search" | "filter" | "page";
+  private inputMode?: InputMode;
   private query = "";
   private filter = "";
   private picker?: { directory: string; entries: FileEntry[]; selected: number };
@@ -194,7 +205,13 @@ export class PreviewViewer {
     this.frames.clear();
   }
 
-  private async open(path: string, reload = false): Promise<void> {
+  /**
+   * Load `path`. A directory listing selects `select`, else the entry selected
+   * before a reload, else the previously open path (the file or child directory
+   * just left).
+   */
+  private async open(path: string, reload = false, select?: string): Promise<void> {
+    const previous = select ?? (reload ? this.filteredEntries()[this.picker?.selected ?? -1]?.path : this.path);
     clearTimeout(this.reloadTimer);
     this.abort.abort();
     const controller = this.abort = new AbortController();
@@ -222,6 +239,8 @@ export class PreviewViewer {
         const entries = await listDirectory(path);
         if (controller.signal.aborted) return;
         this.picker = { directory: path, entries, selected: 0 };
+        if (select && !this.filteredEntries().some(entry => entry.path === select)) this.filter = "";
+        this.picker.selected = Math.max(0, this.filteredEntries().findIndex(entry => entry.path === previous));
         if (entries.length >= MAX_LIST_ENTRIES) this.message = `Listing capped at ${MAX_LIST_ENTRIES} entries; open a specific path directly`;
         this.document = undefined;
       } else {
@@ -335,7 +354,19 @@ export class PreviewViewer {
     const raw = data;
     const key = keyOf(data);
     if (key?.text) data = key.text;
-    if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) { this.dispose(); this.done(); return; }
+    if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
+      if (this.inputMode || this.confirmDelete) {
+        this.inputMode = undefined; this.input.focused = false; this.confirmDelete = undefined;
+        this.redraw(); return;
+      }
+      this.dispose(); this.done(); return;
+    }
+    if (this.confirmDelete) {
+      const entry = this.confirmDelete;
+      this.confirmDelete = undefined;
+      if (data.toLowerCase() === "y") void this.deleteEntry(entry); else this.redraw();
+      return;
+    }
     if (this.remotePrompt) {
       this.remotePrompt = false;
       if (data.toLowerCase() === "y") {
@@ -358,8 +389,13 @@ export class PreviewViewer {
     if (data === "/") { this.startInput(this.picker && !this.panel ? "filter" : "search"); return; }
     if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
-      if (matchesKey(data, "enter") && entries[this.picker.selected]) void this.open(entries[this.picker.selected].path);
-      else if (matchesKey(data, "backspace") || matchesKey(data, "left")) void this.open(dirname(this.picker.directory));
+      const entry = entries[this.picker.selected];
+      if ((matchesKey(data, "enter") || matchesKey(data, "right") || data === "l") && entry) void this.open(entry.path);
+      else if (matchesKey(data, "backspace") || matchesKey(data, "left") || data === "h") void this.open(dirname(this.picker.directory));
+      else if (data === "a") this.startInput("new file");
+      else if (data === "A") this.startInput("new directory");
+      else if (data === "R" && entry) this.startInput("rename", entry.name);
+      else if ((data === "D" || matchesKey(data, "delete")) && entry) this.confirmDelete = entry;
       else if (matchesKey(data, "up") || data === "k") this.picker.selected = Math.max(0, this.picker.selected - 1);
       else if (matchesKey(data, "down") || data === "j") this.picker.selected = Math.min(entries.length - 1, this.picker.selected + 1);
       else if (matchesKey(data, "pageUp")) this.picker.selected = Math.max(0, this.picker.selected - this.bodyHeight);
@@ -409,8 +445,8 @@ export class PreviewViewer {
     this.redraw();
   }
 
-  private startInput(mode: "search" | "filter" | "page"): void {
-    this.inputMode = mode; this.input.setValue(mode === "filter" ? this.filter : mode === "search" ? this.query : "");
+  private startInput(mode: InputMode, initial?: string): void {
+    this.inputMode = mode; this.input.setValue(initial ?? (mode === "filter" ? this.filter : mode === "search" ? this.query : ""));
     this.input.handleInput("\x1b[F");
     this.input.focused = this.focused; this.redraw();
   }
@@ -426,6 +462,50 @@ export class PreviewViewer {
       if (Number.isInteger(page) && page >= 1 && page <= this.document.pages) this.setPage(page);
       else this.message = `Choose a page from 1 to ${this.document.pages}`;
     }
+    if (mode === "rename" || mode === "new file" || mode === "new directory") { void this.changeEntry(mode, value); return; }
+    this.redraw();
+  }
+
+  /** Rename the selected entry or create one in the listed directory, then relist with the result selected. */
+  private async changeEntry(mode: "rename" | "new file" | "new directory", name: string): Promise<void> {
+    const picker = this.picker;
+    if (!picker) return;
+    const entry = this.filteredEntries()[picker.selected];
+    if (!name || name === "." || name === ".." || /[/\0]/.test(name) || (process.platform === "win32" && name.includes("\\"))) {
+      this.message = `Invalid name "${name}": use one file or directory name`; this.redraw(); return;
+    }
+    const target = join(picker.directory, name);
+    try {
+      if (mode === "new file") await writeFile(target, "", { flag: "wx" });
+      else if (mode === "new directory") await mkdir(target);
+      else if (entry && target !== entry.path) {
+        const existing = await lstat(target).catch(() => undefined);
+        // A case-only rename on a case-insensitive volume finds the entry itself.
+        if (existing && existing.ino !== (await lstat(entry.path)).ino) throw Object.assign(new Error(), { code: "EEXIST" });
+        await rename(entry.path, target);
+      }
+    } catch (error) {
+      this.message = (error as NodeJS.ErrnoException).code === "EEXIST" ? `${name} already exists` : safeText((error as Error).message);
+      this.redraw(); return;
+    }
+    if (this.picker !== picker) return;
+    await this.open(picker.directory, true, target);
+    this.message = mode === "rename" ? `Renamed to ${name}` : `Created ${name}${mode === "new directory" ? "/" : ""}`;
+    this.redraw();
+  }
+
+  /** Delete a listed entry (a directory with its contents; a symlink, never its target) and keep the neighbour selected. */
+  private async deleteEntry(entry: FileEntry): Promise<void> {
+    const picker = this.picker;
+    if (!picker) return;
+    const entries = this.filteredEntries();
+    const index = entries.findIndex(item => item.path === entry.path);
+    const neighbour = entries[index + 1] ?? entries[index - 1];
+    try { await rm(entry.path, { recursive: entry.directory }); }
+    catch (error) { this.message = safeText((error as Error).message); this.redraw(); return; }
+    if (this.picker !== picker) return;
+    await this.open(picker.directory, true, neighbour?.path);
+    this.message = `Deleted ${entry.name}${entry.directory ? "/" : ""}`;
     this.redraw();
   }
 
@@ -781,7 +861,7 @@ export class PreviewViewer {
         const line = `${start + i === this.picker!.selected ? ">" : " "} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
         return truncateToWidth(start + i === this.picker!.selected ? this.theme.fg("accent", line) : line, width);
       });
-      if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; Backspace goes to parent", width)];
+      if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; a/A creates, Backspace goes to parent", width)];
       title += this.filter ? ` · filter: ${this.filter}` : "";
     } else if (this.imageMode()) {
       const target = this.focusImage ?? (document?.kind === "pdf" ? `pdf:${this.page}` : this.path);
@@ -821,8 +901,9 @@ export class PreviewViewer {
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
+      : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete · any other key: cancel`
       : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · b: back · Esc: close`
-      : this.picker && !this.panel ? "↑↓: choose · Enter: open · Backspace: parent · /: filter · Esc: close"
+      : this.picker && !this.panel ? "Enter/→: open · ←: parent · a/A: new file/dir · R: rename · D: delete · /: filter · Esc: close"
       : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · Esc: close`);
     if (this.inputMode) {
       this.input.focused = this.focused;
