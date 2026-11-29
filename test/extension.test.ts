@@ -4,71 +4,75 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { initTheme, type ExtensionAPI, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
-import { InteractiveMode } from "../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/interactive-mode.js";
-import { CombinedAutocompleteProvider, TuiMainScreen, type AutocompleteProvider, type Component, type OverlayHandle, type TUI } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, ExtensionContext, ExtensionOverlayHandle } from "@oh-my-pi/pi-coding-agent";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { CombinedAutocompleteProvider, type AutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
+import type { Theme, UiHost } from "../src/tui.ts";
 import piView from "../src/index.ts";
 import { QuickOpen } from "../src/quick-open.ts";
 import { PreviewViewer } from "../src/viewer.ts";
 import { resolvePath } from "../src/paths.ts";
 
-initTheme("dark", false);
-type View = Component & { dispose?(): void; focused?: boolean };
+interface View { render(width: number): string[]; handleInput?(data: string): void; dispose?(): void; focused?: boolean }
+type CustomFactory = (ui: UiHost, theme: Theme, keys: never, done: (value?: string) => void) => View;
+type CustomOptions = { overlay?: boolean; fullscreen?: boolean; onHandle?: (handle: ExtensionOverlayHandle) => void };
 
-// The real Pi 0.85.1 overlay lifecycle: factories mount asynchronously via
-// Promise.resolve(...).then, closes pop the top overlayStack entry through
-// ui.hideOverlay(), and onHandle exposes the ownership-safe OverlayHandle.
-// Driving it against a real TUI keeps the LIFO close semantics honest.
-type CustomFactory = (tui: TUI, theme: Theme, keys: never, done: (value?: string) => void) => View;
-type CustomOptions = { overlay?: boolean; overlayOptions?: unknown; onHandle?: (handle: OverlayHandle) => void };
-const showExtensionCustom = (InteractiveMode.prototype as unknown as { showExtensionCustom: unknown }).showExtensionCustom as
-  (this: { editor: { getText(): string }; ui: TUI }, factory: CustomFactory, options?: CustomOptions) => Promise<string | undefined>;
-
-function stubTerminal() {
-  const term = {
-    onInput: undefined as ((data: string) => void) | undefined,
-    start(onInput: (data: string) => void) { term.onInput = onInput; },
-    stop() {}, drainInput: async () => {}, write() {},
-    columns: 80, rows: 24, kittyProtocolActive: false,
-    moveBy() {}, hideCursor() {}, showCursor() {}, clearLine() {}, clearFromCursor() {},
-    clearScreen() {}, setTitle() {}, setProgress() {},
-  };
-  return term;
-}
-
-interface ForeignOverlay extends Component {
-  focused: boolean;
-  received: string[];
-}
-
+interface ForeignOverlay extends View { focused: boolean; received: string[] }
 function foreignOverlay(): ForeignOverlay {
-  return { focused: false, received: [], render: () => [], invalidate() {}, handleInput(data: string) { this.received.push(data); } };
+  return { focused: false, received: [], render: () => [], handleInput(data: string) { this.received.push(data); } };
 }
 
 async function host(t: { after(fn: () => void | Promise<void>): void }, init?: (pi: ExtensionAPI) => void) {
   const cwd = await mkdtemp(join(tmpdir(), "pi-view-extension-"));
   const events = new Map<string, (event: unknown, ctx: ExtensionContext) => unknown>();
   const commands = new Map<string, { handler(args: string, ctx: ExtensionContext): Promise<void>; getArgumentCompletions(args: string): unknown }>();
-  const term = stubTerminal();
-  const tui = new TuiMainScreen(term);
-  tui.start();
-  // Input flows through the public terminal.start callback wired by tui.start().
-  const send = (data: string) => term.onInput?.(data);
+  const stack: View[] = [];
   const entries: unknown[] = [];
   const listeners = new Set<(data: string) => { consume?: boolean; data?: string } | undefined>();
   const providerFactory: ((current: AutocompleteProvider) => AutocompleteProvider)[] = [];
+  const focused = () => stack.at(-1) ?? null;
+  const setFocus = () => { for (const view of stack) view.focused = view === focused(); };
+  const tui = {
+    size: () => ({ rows: 24, columns: 80 }), requestRender() {},
+    suspend: async <T>(run: () => Promise<T>) => run(),
+    showOverlay(view: View, options?: { nonCapturing?: boolean }) {
+      if (!options?.nonCapturing) { stack.push(view); setFocus(); }
+      return { close() { const i = stack.indexOf(view); if (i >= 0) stack.splice(i, 1); setFocus(); } };
+    },
+  };
+  const send = (data: string) => {
+    for (const listener of listeners) if (listener(data)?.consume) return;
+    focused()?.handleInput?.(data);
+  };
   const fire = (name: string) => events.get(name)?.({}, context);
   const context = {
     cwd, hasUI: true, sessionManager: { getBranch: () => entries },
     ui: {
       notify(message: string) { throw new Error(message); },
-      onTerminalInput(listener: (data: string) => undefined) {
-        listeners.add(listener);
-        return tui.addInputListener(listener);
+      onTerminalInput(listener: (data: string) => { consume?: boolean; data?: string } | undefined) {
+        listeners.add(listener); return () => listeners.delete(listener);
       },
       addAutocompleteProvider(factory: (current: AutocompleteProvider) => AutocompleteProvider) { providerFactory.push(factory); },
-      custom: (factory: CustomFactory, options?: CustomOptions) =>
-        showExtensionCustom.call({ editor: { getText: () => "" }, ui: tui }, factory, options),
+      custom(factory: CustomFactory, options?: CustomOptions) {
+        return new Promise<string | undefined>(resolve => {
+          let closed = false;
+          let view: View | undefined;
+          const close = () => {
+            if (closed) return;
+            closed = true;
+            const index = view ? stack.indexOf(view) : -1;
+            if (index >= 0) stack.splice(index, 1);
+            view?.dispose?.(); setFocus();
+          };
+          view = factory(tui, Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse }), undefined as never, value => { close(); resolve(value); });
+          Promise.resolve().then(() => {
+            if (closed || !view) return;
+            stack.push(view); setFocus();
+            options?.onHandle?.({ get closed() { return closed; }, close, isFocused: () => !closed && focused() === view });
+          });
+        });
+      },
     },
   } as unknown as ExtensionContext;
   const pi = {
@@ -76,25 +80,12 @@ async function host(t: { after(fn: () => void | Promise<void>): void }, init?: (
     registerCommand(name: string, command: { handler(args: string, ctx: ExtensionContext): Promise<void>; getArgumentCompletions(args: string): unknown }) { commands.set(name, command); },
     appendEntry(customType: string, data: unknown) { entries.push({ type: "custom", customType, data }); },
   } as unknown as ExtensionAPI;
-  t.after(async () => {
-    fire("session_shutdown");
-    tui.stop();
-    await rm(cwd, { recursive: true, force: true });
-  });
+  t.after(async () => { fire("session_shutdown"); await rm(cwd, { recursive: true, force: true }); });
   if (init) init(pi);
-  // The stock Super+P suite stays deterministic on any machine: pin a
-  // non-Windows default and ignore ambient PI_VIEW_SHORTCUT, scoped to the
-  // synchronous init that captures the chord.
   else withEnv({ shortcut: undefined, platform: process.platform === "win32" ? "darwin" : undefined }, () => piView(pi));
   fire("session_start");
-  return {
-    cwd, context, commands, entries, listeners, tui, send, fire,
-    focused: () => tui.getFocusedComponent(),
-    hasOverlay: () => tui.hasOverlay(),
-    provider: () => providerFactory[0],
-  };
+  return { cwd, context, commands, entries, listeners, tui, send, fire, focused, hasOverlay: () => stack.length > 0, provider: () => providerFactory[0] };
 }
-
 async function until(predicate: () => boolean): Promise<void> {
   for (let i = 0; i < 100 && !predicate(); i++) await delay(10);
   assert.ok(predicate());
@@ -339,10 +330,10 @@ test("Forced Tab uses the extension path grammar for both command aliases", asyn
   const provider = app.provider()!(original);
   for (const command of ["view", "v"]) {
     const line = `/${command} my`;
-    const result = await provider.getSuggestions([line], 0, line.length, { force: true, signal: new AbortController().signal });
+    const result = await provider.getSuggestions([line], 0, line.length, new AbortController().signal);
     assert.ok(result);
     const first = provider.applyCompletion([line], 0, line.length, result.items[0], result.prefix);
-    const children = await provider.getSuggestions(first.lines, 0, first.cursorCol, { force: true, signal: new AbortController().signal });
+    const children = await provider.getSuggestions(first.lines, 0, first.cursorCol, new AbortController().signal);
     assert.ok(children);
     assert.equal(resolvePath(children.items[0].value, app.cwd), join(app.cwd, "my docs", name));
   }

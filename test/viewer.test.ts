@@ -1,38 +1,48 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { mkdtemp, mkdir, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
-import { initTheme } from "@earendil-works/pi-coding-agent";
-import { getThemeByName } from "../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js";
-import { getCellDimensions, resetCapabilitiesCache, setCapabilityOverrides, setCellDimensions, visibleWidth, type TUI, type TuiInputListener } from "@earendil-works/pi-tui";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { claimTerminal, releaseTerminal } from "@oh-my-pi/pi-tui/driver/session";
+import type { ProcessTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
+import { visibleWidth, type UiHost } from "../src/tui.ts";
 import sharp from "sharp";
 import { PreviewViewer } from "../src/viewer.ts";
 import { resetStateFile, setStateFile } from "../src/settings.ts";
 import { mediaDiagnostics } from "../src/documents.ts";
 
-initTheme("dark", false);
-const theme = getThemeByName("dark")!;
+const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
+const transmissions = new Map<number, string>();
+const sinks = new Set<string[]>();
+const priorPlaceholders = process.env.PI_NO_KITTY_PLACEHOLDERS;
+process.env.PI_NO_KITTY_PLACEHOLDERS = "1";
+after(() => {
+  if (priorPlaceholders === undefined) delete process.env.PI_NO_KITTY_PLACEHOLDERS;
+  else process.env.PI_NO_KITTY_PLACEHOLDERS = priorPlaceholders;
+});
 async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean }) {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-ui-test-"));
   setStateFile(join(dir, "settings.json"));
   const previous = process.env.PI_VIEW_IMAGES;
   process.env.PI_VIEW_IMAGES = options?.images ? "auto" : "off";
-  const previousCell = getCellDimensions();
-  if (options?.images) {
-    setCapabilityOverrides({ images: "kitty", trueColor: true, hyperlinks: true });
-    setCellDimensions({ widthPx: 10, heightPx: 20 });
-  }
-  const listeners = new Set<TuiInputListener>();
   const writes: string[] = [];
-  const terminal = { rows: 18, columns: 72, write: (data: string) => writes.push(data) };
-  const tui = {
-    terminal, mode: "regular", requestRender() {},
-    addInputListener(listener: TuiInputListener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-  } as unknown as TUI;
+  const terminal = { rows: 18, columns: 72 };
+  const driver = {
+    capabilities: { images: options?.images ? "kitty" : null, cell: { w: 10, h: 20 }, truecolor: true, kittyKeyboard: false, multiplexer: null },
+    writeRaw(data: string) {
+      for (const sink of sinks) sink.push(data);
+      const match = /^\x1b_Ga=t,[^;]*i=(\d+)[^;]*;/.exec(data);
+      if (match) transmissions.set(Number(match[1]), data);
+    },
+  } as unknown as ProcessTerminalDriver;
+  sinks.add(writes);
+  claimTerminal(driver, async () => {});
+  const tui: UiHost = { size: () => terminal, requestRender() {}, suspend: async run => run() };
   const path = filename ? join(dir, filename) : dir;
   if (filename) await writeFile(path, content ?? "");
   let closes = 0;
@@ -42,10 +52,11 @@ async function setup(t: { after(fn: () => void | Promise<void>): void }, filenam
     viewer.dispose();
     resetStateFile();
     if (previous === undefined) delete process.env.PI_VIEW_IMAGES; else process.env.PI_VIEW_IMAGES = previous;
-    if (options?.images) { setCapabilityOverrides({}); resetCapabilitiesCache(); setCellDimensions(previousCell); }
+    sinks.delete(writes);
+    releaseTerminal(driver);
     await rm(dir, { recursive: true, force: true });
   });
-  return { dir, path, viewer, terminal, listeners, writes, closes: () => closes };
+  return { dir, path, viewer, terminal, writes, closes: () => closes };
 }
 
 async function screen(viewer: PreviewViewer, predicate: (text: string) => boolean, width = 72): Promise<string> {
@@ -132,7 +143,7 @@ test("Search highlights Unicode text at its original character positions", async
 });
 
 test("Viewer scrolls, searches, toggles line numbers, reloads changes and closes cleanly", async t => {
-  const { viewer, path, listeners, closes } = await setup(t, "code.ts", Array.from({ length: 90 }, (_, i) => `const line${i + 1} = ${i + 1};`).join("\n"));
+  const { viewer, path, closes } = await setup(t, "code.ts", Array.from({ length: 90 }, (_, i) => `const line${i + 1} = ${i + 1};`).join("\n"));
   await screen(viewer, value => value.includes("const line1"));
   viewer.handleInput("\x1b[6~");
   assert.match(await screen(viewer, value => value.includes("const line14")), /const line14/);
@@ -145,7 +156,6 @@ test("Viewer scrolls, searches, toggles line numbers, reloads changes and closes
   assert.match(await screen(viewer, value => value.includes("updated")), /updated/);
   viewer.handleInput("\x1b");
   assert.equal(closes(), 1);
-  assert.equal(listeners.size, 0);
   viewer.dispose();
 });
 
@@ -299,14 +309,14 @@ test("Raw keyboard input inserts international characters in search and filter",
   assert.match(filterTitle, /filter: файл/);
 });
 
-test("Help takes precedence over the hidden picker for wheel and slash", async t => {
+test("Help takes precedence over the hidden picker for keyboard scrolling and slash", async t => {
   const { viewer, dir } = await setup(t);
   await writeFile(join(dir, "solo.txt"), "content");
   viewer.handleInput("r");
   await screen(viewer, value => value.includes("solo.txt"));
   viewer.handleInput("?");
   assert.match(await screen(viewer, value => value.includes("pi-view — local previews")), /pi-view · 1\//);
-  viewer.wheel(3);
+  viewer.handleInput("\x1b[B"); viewer.handleInput("\x1b[B"); viewer.handleInput("\x1b[B");
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /pi-view · 4\//);
   viewer.handleInput("/");
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")).split("\n").at(-1) ?? "", /^search: /);
@@ -375,13 +385,6 @@ test("Markdown formatting joins inline words but preserves hard text boundaries"
   }
 });
 
-const WHEEL_UP = "\x1b[<64;10;10M";
-const WHEEL_DOWN = "\x1b[<65;10;10M";
-
-function wheel(listeners: Set<TuiInputListener>, direction: "up" | "down"): void {
-  const packet = direction === "up" ? WHEEL_UP : WHEEL_DOWN;
-  for (const listener of [...listeners]) listener(packet);
-}
 
 function rawRender(viewer: PreviewViewer, width = 160): string {
   return viewer.render(width).join("\n");
@@ -397,19 +400,14 @@ async function rawScreen(viewer: PreviewViewer, predicate: (rendered: string) =>
   assert.fail(`Viewer never reached expected raw output:\n${stripVTControlCharacters(rendered)}`);
 }
 
-// Every displayed frame emits exactly one Kitty transmit header; its i= id is
-// public output, so frame identity and retirement are observable without
-// touching viewer internals.
+// Placement ids identify the separately transmitted terminal images.
 function frameIds(rendered: string): number[] {
-  return [...rendered.matchAll(/\x1b_G([^;]*);/g)]
-    .filter(([, header]) => header.split(",").includes("a=T"))
-    .map(([, header]) => Number(header.split(",").find(field => field.startsWith("i="))?.slice(2)))
-    .filter(id => Number.isInteger(id));
+  return [...new Set([...rendered.matchAll(/\x1b_Ga=p,[^;]*?i=(\d+)[^;]*?\x1b\\/g)].map(match => Number(match[1])))];
 }
 
 function framePng(rendered: string): Buffer {
-  const data = [...rendered.matchAll(/\x1b_G[^;]*;([A-Za-z0-9+/=]+)(?=\x1b)/g)].map(match => match[1]).join("");
-  return Buffer.from(data, "base64");
+  const data = frameIds(rendered).map(id => transmissions.get(id) ?? "").join("");
+  return Buffer.from([...data.matchAll(/\x1b_G[^;]*;([A-Za-z0-9+/=]+)(?=\x1b)/g)].map(match => match[1]).join(""), "base64");
 }
 
 async function framePixels(rendered: string): Promise<Buffer> {
@@ -461,8 +459,8 @@ test("Remote image approval loads the image and restores the normal footer", asy
     response.end(png);
   });
   t.after(() => new Promise<void>((resolve, reject) => {
+    server.close(error => error && (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve());
     server.closeAllConnections();
-    server.close(error => error ? reject(error) : resolve());
   }));
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -526,8 +524,8 @@ test("Inline image heights survive decoded-image eviction and viewport resize", 
   assert.equal(afterRow(resized), originalRow);
 });
 
-test("Wheel never zooms a raster while plus, minus and reset still do", { timeout: 30_000 }, async t => {
-  const { viewer, writes, listeners } = await setup(t, "photo.png", await rasterPng(60, 40, "red"), { images: true });
+test("Plus, minus and reset zoom a raster", { timeout: 30_000 }, async t => {
+  const { viewer, writes } = await setup(t, "photo.png", await rasterPng(60, 40, "red"), { images: true });
   const initial = await rawScreen(viewer, rendered => frameIds(rendered).length > 0);
   const shownId = frameIds(initial)[0];
   assert.equal(new Set(frameIds(initial)).size, 1);
@@ -535,9 +533,6 @@ test("Wheel never zooms a raster while plus, minus and reset still do", { timeou
   assert.match(stripVTControlCharacters(initial), /arrows: pan/);
   assert.doesNotMatch(initial, /— loading/);
 
-  wheel(listeners, "down"); wheel(listeners, "down"); wheel(listeners, "up"); wheel(listeners, "up");
-  assert.equal(rawRender(viewer), initial); // wheel leaves fit zoom and pixels untouched
-  assert.deepEqual(deletedIds(writes), []);
 
   viewer.handleInput("+");
   assert.match(stripVTControlCharacters(rawRender(viewer)), /×1\.20/);
@@ -594,16 +589,14 @@ test("Burst zoom and pan converge without dropping the displayed frame", { timeo
   assert.ok(!retired.includes(frameIds(final)[0]));
 });
 
-test("Wheel leaves a focused Markdown image fit while plus zooms it", { timeout: 30_000 }, async t => {
-  const { dir, viewer, writes, listeners } = await setup(t, "doc.md", "# Doc\n\n![pic](pic.png)\n\nTail text.\n", { images: true });
+test("Plus zooms a focused Markdown image", { timeout: 30_000 }, async t => {
+  const { dir, viewer, writes } = await setup(t, "doc.md", "# Doc\n\n![pic](pic.png)\n\nTail text.\n", { images: true });
   await writeFile(join(dir, "pic.png"), await rasterPng(50, 30, "green"));
   await rawScreen(viewer, rendered => frameIds(rendered).length > 0); // embedded fit frame
   viewer.handleInput("i");
   const focused = await rawScreen(viewer, rendered => /×1\.00/.test(stripVTControlCharacters(rendered)) && frameIds(rendered).length > 0);
   const focusedId = frameIds(focused)[0];
 
-  wheel(listeners, "down"); wheel(listeners, "up");
-  assert.equal(rawRender(viewer), focused);
   viewer.handleInput("+");
   assert.match(stripVTControlCharacters(rawRender(viewer)), /×1\.20/);
   const zoomed = await rawScreen(viewer, rendered => {
@@ -613,43 +606,23 @@ test("Wheel leaves a focused Markdown image fit while plus zooms it", { timeout:
   assert.doesNotMatch(zoomed, /— loading/);
 });
 
-test("Wheel pages and clamps a multi-page PDF while zoom and arrows keep working", { timeout: 120_000 }, async t => {
+test("Keyboard pages and clamps a multi-page PDF while zoom and arrows keep working", { timeout: 120_000 }, async t => {
   const diagnostic = await mediaDiagnostics();
   if (diagnostic.filter(line => /^(pdfinfo|pdftoppm|pdftotext): available$/.test(line)).length < 3) { t.skip("Poppler is not installed"); return; }
-  let now = 1000;
-  t.mock.method(performance, "now", () => now);
-  const { viewer, writes, listeners } = await setup(t, "book.pdf", multiPagePdf(["Red", "Green", "Blue"]), { images: true });
+  const { viewer, writes } = await setup(t, "book.pdf", multiPagePdf(["Red", "Green", "Blue"]), { images: true });
   const page = (rendered: string): string => stripVTControlCharacters(rendered).match(/page \d\/3/)?.[0] ?? "";
   const first = await rawScreen(viewer, rendered => page(rendered) === "page 1/3" && frameIds(rendered).length > 0);
   const firstId = frameIds(first)[0];
 
-  wheel(listeners, "down"); wheel(listeners, "down"); wheel(listeners, "down");
-  assert.equal(page(rawRender(viewer)), "page 2/3"); // one notch can emit several reports
+  viewer.handleInput("]");
+  assert.equal(page(rawRender(viewer)), "page 2/3");
   viewer.handleInput("+");
   assert.match(stripVTControlCharacters(rawRender(viewer)), /×1\.20/);
-  now += 199;
-  wheel(listeners, "down");
-  assert.equal(page(rawRender(viewer)), "page 2/3");
-  assert.match(stripVTControlCharacters(rawRender(viewer)), /×1\.20/);
-  now++;
-  wheel(listeners, "down");
-  assert.equal(page(rawRender(viewer)), "page 3/3");
-  assert.match(stripVTControlCharacters(rawRender(viewer)), /×1\.00/); // paging resets to fit
-  wheel(listeners, "down");
-  assert.equal(page(rawRender(viewer)), "page 3/3"); // clamped at the last page
-  wheel(listeners, "up"); // reversing direction is immediately responsive
-  assert.equal(page(rawRender(viewer)), "page 2/3");
-  wheel(listeners, "up");
-  assert.equal(page(rawRender(viewer)), "page 2/3");
-  now += 200;
-  wheel(listeners, "up");
-  now += 200;
-  wheel(listeners, "up");
-  assert.equal(page(rawRender(viewer)), "page 1/3"); // clamped at the first page
-
-  wheel(listeners, "down");
   viewer.handleInput("]");
-  assert.equal(page(rawRender(viewer)), "page 3/3"); // keyboard navigation bypasses wheel pacing
+  assert.equal(page(rawRender(viewer)), "page 3/3");
+  assert.match(stripVTControlCharacters(rawRender(viewer)), /×1\.00/);
+  viewer.handleInput("]");
+  assert.equal(page(rawRender(viewer)), "page 3/3");
   viewer.handleInput("[");
   assert.equal(page(rawRender(viewer)), "page 2/3");
   const second = await rawScreen(viewer, rendered => page(rendered) === "page 2/3" && frameIds(rendered).length > 0 && !frameIds(rendered).includes(firstId));
@@ -664,7 +637,6 @@ test("Wheel pages and clamps a multi-page PDF while zoom and arrows keep working
   const panned = await rawScreen(viewer, rendered => frameIds(rendered).length > 0 && !frameIds(rendered).includes(zoomId));
   assert.doesNotMatch(panned, /— loading/);
   assert.notDeepEqual(await framePixels(panned), await framePixels(zoomed));
-  now += 200;
-  wheel(listeners, "down");
-  assert.equal(page(rawRender(viewer)), "page 3/3"); // wheel pages while panned, never zooms
+  viewer.handleInput("]");
+  assert.equal(page(rawRender(viewer)), "page 3/3");
 });

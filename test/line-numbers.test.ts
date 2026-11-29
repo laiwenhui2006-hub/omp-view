@@ -5,17 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
-import { initTheme } from "@earendil-works/pi-coding-agent";
-import { getThemeByName } from "../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js";
-import type { TUI } from "@earendil-works/pi-tui";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import type { UiHost } from "../src/tui.ts";
 import { PreviewViewer } from "../src/viewer.ts";
 import {
   flushLineNumbersSave, getStateFile, queueLineNumbersSave, readLineNumbers,
   resetStateFile, setStateFile, writeLineNumbers,
 } from "../src/settings.ts";
 
-initTheme("dark", false);
-const theme = getThemeByName("dark")!;
+const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
 
 /** Isolate the preference file for one test and restore the real location after. */
 async function isolateState(t: { after(fn: () => void | Promise<void>): void }): Promise<string> {
@@ -30,11 +29,7 @@ async function isolateState(t: { after(fn: () => void | Promise<void>): void }):
 }
 
 function makeViewer(t: { after(fn: () => void | Promise<void>): void }, path: string): { viewer: PreviewViewer } {
-  const terminal = { rows: 18, columns: 72, write: () => {} };
-  const tui = {
-    terminal, mode: "regular", requestRender() {},
-    addInputListener() { return () => {}; },
-  } as unknown as TUI;
+  const tui: UiHost = { size: () => ({ rows: 18, columns: 72 }), requestRender() {}, suspend: async run => run() };
   const viewer = new PreviewViewer(tui, theme, () => {}, path);
   viewer.focused = true;
   t.after(() => viewer.dispose());

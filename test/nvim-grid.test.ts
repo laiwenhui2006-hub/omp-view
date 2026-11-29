@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stripVTControlCharacters } from "node:util";
-import { CURSOR_MARKER } from "@earendil-works/pi-tui";
 import { NvimGrid } from "../src/nvim-grid.ts";
 
 // Feed one redraw batch exactly as it arrives from Neovim: each element is
@@ -35,7 +34,7 @@ function sgrCodes(row: string | undefined): string[] {
 function invertedText(row: string): string {
   let inverted = false;
   let text = "";
-  for (const token of row.replaceAll(CURSOR_MARKER, "").split(/(\x1b\[[\d;]*m)/u)) {
+  for (const token of row.split(/(\x1b\[[\d;]*m)/u)) {
     if (token.startsWith("\x1b[")) {
       const codes = token.slice(2, -1).split(";").map(Number);
       for (let i = 0; i < codes.length; i++) {
@@ -123,24 +122,19 @@ test("focused cursor visibly paints wide and blank cells without a hardware curs
     ["grid_line", [1, 0, 0, [["汉", 0], ["", 0], ["x", 0]]]],
     ["grid_cursor_goto", [1, 0, 1]]);
   const [wide] = view.render(true);
-  const markerIn = wide!.indexOf(CURSOR_MARKER);
-  assert.ok(markerIn >= 0, "the host still receives the cursor position for IME");
-  assert.equal(plain(wide!.slice(0, markerIn)), "", "wide cursor anchors to the left half");
+  assert.ok(wide!.startsWith("\x1b[7m"), "wide cursor anchors to the left half");
   assert.equal(invertedText(wide!), "汉", "the cursor is visible without hardware cursor support");
 
   redraw(view, ["grid_cursor_goto", [1, 1, 3]]);
   const [previous, blank] = view.render(true);
   assert.equal(invertedText(previous!), "", "moving the cursor leaves no stale highlight");
   assert.equal(invertedText(blank!), " ", "an empty line still has a visible cursor");
-  assert.equal(plain(blank!.slice(0, blank!.indexOf(CURSOR_MARKER))), "   ");
   for (const row of view.render(false)) {
-    assert.ok(!row.includes(CURSOR_MARKER), "unfocused renders carry no marker");
     assert.equal(invertedText(row), "", "unfocused renders carry no software cursor");
   }
   view.busy = true;
   for (const row of view.render(true)) {
-    assert.ok(!row.includes(CURSOR_MARKER));
-    assert.equal(invertedText(row), "", "busy Neovim hides both cursors");
+    assert.equal(invertedText(row), "", "busy Neovim hides the software cursor");
   }
 });
 

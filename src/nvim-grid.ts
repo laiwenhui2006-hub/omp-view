@@ -10,7 +10,7 @@
  * color math.
  */
 
-import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
+import { visibleWidth } from "./tui.ts";
 
 export interface GridAttr {
   foreground?: number;
@@ -133,7 +133,7 @@ export class NvimGrid {
     }
   }
 
-  /** Committed ANSI lines with a software cursor and host cursor marker when focused. */
+  /** Committed ANSI lines with a software cursor when focused. */
   render(focused: boolean): string[] {
     const lines: string[] = [];
     for (let row = 0; row < this.rows.length; row++) lines.push(this.renderRow(row, focused));
@@ -145,21 +145,20 @@ export class NvimGrid {
     const cursor = focused && !this.busy ? this.cursor : undefined;
     let out = "";
     let open = "";
-    let markerAt = -1;
+    let cursorPainted = false;
     let column = 0;
     for (const cell of cells) {
       // Wide characters anchor the cursor to their left half.
       const width = visibleWidth(cell.text);
-      const atCursor = cursor?.row === row && markerAt < 0 && column + width > cursor.col;
-      if (atCursor) markerAt = out.length;
+      const atCursor = cursor?.row === row && !cursorPainted && column + width > cursor.col;
+      if (atCursor) cursorPainted = true;
       const sgr = this.sgrFor(cell.attr);
       if (sgr !== open) {
         out += sgr === "" ? (open === "" ? "" : RESET) : RESET + sgr;
         open = sgr;
       }
       if (atCursor) {
-        // The host marker only positions an optional hardware cursor. Paint
-        // one too, as Pi/OMP inputs do, without changing host cursor settings.
+        // Paint a software cursor without changing host cursor settings.
         // Cancel an existing SGR 7 rather than making it disappear into a
         // reversed highlight; explicit swapped colors still need inversion.
         const attr = this.attrs.get(cell.attr);
@@ -171,8 +170,6 @@ export class NvimGrid {
       column += width;
     }
     if (open !== "") out += RESET;
-    if (cursor?.row === row && markerAt < 0) markerAt = out.length;
-    if (markerAt >= 0) out = out.slice(0, markerAt) + CURSOR_MARKER + out.slice(markerAt);
     return out;
   }
 

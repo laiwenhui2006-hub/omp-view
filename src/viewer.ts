@@ -1,13 +1,13 @@
 import { unwatchFile, watchFile, type Stats } from "node:fs";
 import { stat } from "node:fs/promises";
-import { dirname } from "node:path";
+import { basename, dirname, extname } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { lexer, type Token } from "marked";
-import { getLanguageFromPath, getMarkdownTheme, highlightCode, type Theme } from "@earendil-works/pi-coding-agent";
-import { Input, Markdown, isKeyRelease, matchesKey, parseKey, sliceByColumn, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Component, type TUI } from "@earendil-works/pi-tui";
+import { highlightCode, isKeyRelease, keyOf, markdownLines, matchesKey, sliceByColumn, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
+import { LineInput } from "./line-input.ts";
 import { listDirectory, MAX_LIST_ENTRIES, type FileEntry } from "./paths.ts";
 import { loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
-import { attachMouse, capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
+import { capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
 import { NvimEditor, type NvimEditingSession } from "./nvim.ts";
 import { flushLineNumbersSave, queueLineNumbersSave, readLineNumbers } from "./settings.ts";
 
@@ -17,6 +17,22 @@ type SearchMatch = { row: number; endRow: number };
 type SearchRange = { start: number; end: number };
 type SearchState = { query: string; matches: SearchMatch[]; highlights: Map<number, SearchRange[]> };
 type Frame = { abort: AbortController; component?: TerminalImage; retired?: TerminalImage; error?: string; rendered?: string; pending?: string };
+const LANGUAGE_ALIASES: Record<string, string> = {
+  ts: "typescript", mts: "typescript", cts: "typescript", js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
+  py: "python", pyi: "python", rs: "rust", rb: "ruby", sh: "bash", zsh: "bash", h: "c", cc: "cpp", cxx: "cpp", hpp: "cpp", hh: "cpp",
+  kt: "kotlin", kts: "kotlin", cs: "csharp", fs: "fsharp", yml: "yaml", htm: "html", md: "markdown", mdx: "markdown",
+  gql: "graphql", proto: "protobuf", tf: "hcl", ex: "elixir", exs: "elixir", erl: "erlang", hs: "haskell", ml: "ocaml",
+  jl: "julia", ps1: "powershell", m: "objc", mm: "objc", sol: "solidity", sv: "verilog", mk: "make", patch: "diff",
+};
+
+function languageFromPath(path: string): string | undefined {
+  const name = basename(path).toLowerCase();
+  if (name === "dockerfile" || name.startsWith("dockerfile.") || name === "containerfile") return "dockerfile";
+  if (name === "cmakelists.txt") return "cmake";
+  if (name === "makefile") return "make";
+  const extension = extname(name).slice(1);
+  return extension ? LANGUAGE_ALIASES[extension] ?? extension : undefined;
+}
 type LoadedImage = { image?: ImageSource; error?: string; promise?: Promise<ImageSource>; abort?: AbortController };
 
 function markdownSourceUnits(source: string): string[] {
@@ -72,7 +88,6 @@ b                          Return from an image/help/diagnostics
 + / -                      Zoom a focused image or PDF page
 0 / 1                      Fit / actual raster size
 [ / ] or PgUp/PgDn         Previous / next PDF page
-Mouse wheel                Scroll text or change PDF pages; no image zoom
 g                          Jump to a PDF page
 r                          Reload (source file changes also reload)
 f                          Ask to fetch remote Markdown images
@@ -86,10 +101,9 @@ Previews exclude HTML/webpages, animation, JavaScript and automatic remote fetch
 Quick Open: arrows select, Tab completes, Enter opens; Esc clears then closes.
 PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
 Ghostty forwarding if needed: keybind = super+p=csi:112;9u
-PI_VIEW_IMAGES=off forces text/path fallbacks.
-Mouse support depends on the terminal; keyboard controls always work.`;
+PI_VIEW_IMAGES=off forces text/path fallbacks.`;
 
-export class PreviewViewer implements Component {
+export class PreviewViewer {
   private document?: PreviewDocument;
   private abort = new AbortController();
   private closed = false;
@@ -98,7 +112,6 @@ export class PreviewViewer implements Component {
   private path: string;
   private watcher?: { path: string; listener: (current: Stats, previous: Stats) => void };
   private reloadTimer?: NodeJS.Timeout;
-  private detachMouse?: () => void;
   private offset = 0;
   private matchRow?: number;
   private matchHit?: { list: SearchMatch[]; index: number };
@@ -110,8 +123,6 @@ export class PreviewViewer implements Component {
   private numbers = readLineNumbers();
   private source = false;
   private page = 1;
-  private pageWheelAt = 0;
-  private pageWheelDirection = 0;
   private pdfSource?: string;
   private pdfTextLoading?: AbortController;
   private focusImage?: string;
@@ -130,28 +141,25 @@ export class PreviewViewer implements Component {
   private imageJobs: Promise<unknown> = Promise.resolve();
   private requestedImages = new Set<string>();
   private visibleImages: string[] = [];
-  private input = new Input();
+  private input = new LineInput();
   private inputMode?: "search" | "filter" | "page";
   private query = "";
   private filter = "";
   private picker?: { directory: string; entries: FileEntry[]; selected: number };
   private editor?: NvimEditingSession;
-  private _focused = false;
+  private _focused = true;
 
-  constructor(private tui: TUI, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void) {
+  constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void, private isFocused?: () => boolean) {
     this.path = path;
-    this.detachMouse = attachMouse(tui, delta => this.wheel(delta));
     this.input.onSubmit = value => this.submitInput(value);
     if (initial === "help") this.panel = HELP;
     else if (initial === "diagnostics") void this.showDiagnostics();
     else void this.open(path);
   }
 
-  get focused(): boolean { return this._focused; }
+  get focused(): boolean { return this.isFocused?.() ?? this._focused; }
   set focused(value: boolean) {
     this._focused = value; this.input.focused = value && !!this.inputMode;
-    if (!value) { this.detachMouse?.(); this.detachMouse = undefined; }
-    else if (!this.closed && !this.detachMouse) this.detachMouse = attachMouse(this.tui, delta => this.wheel(delta));
   }
 
   // True while an embedded editor session is starting or running: it owns
@@ -160,7 +168,7 @@ export class PreviewViewer implements Component {
 
   private redraw(clearLayout = false): void {
     if (clearLayout) { this.layout = undefined; this.matchRow = undefined; }
-    if (!this.closed) this.tui.requestRender();
+    if (!this.closed) this.ui.requestRender();
   }
 
   invalidate(): void {
@@ -176,7 +184,6 @@ export class PreviewViewer implements Component {
     this.stopWatching();
     clearTimeout(this.reloadTimer);
     flushLineNumbersSave();
-    this.detachMouse?.(); this.detachMouse = undefined;
     this.clearFrames();
     this.images.clear();
     this.imageDimensions.clear();
@@ -299,25 +306,6 @@ export class PreviewViewer implements Component {
     this.redraw(); return false;
   }
 
-  wheel(delta: number): void {
-    if (this.closed || this.inputMode || this.remotePrompt || !delta) return;
-    if (this.editor) { this.editor.wheel(delta); return; }
-    if (this.imageMode()) {
-      if (this.document?.kind === "pdf") {
-        const direction = Math.sign(delta);
-        const now = performance.now();
-        // Terminals can emit several wheel reports for a single notch.
-        if (direction === this.pageWheelDirection && now - this.pageWheelAt < 200) return;
-        this.pageWheelAt = now;
-        this.pageWheelDirection = direction;
-        this.setPage(this.page + direction);
-      }
-      return;
-    }
-    if (this.picker && !this.panel) this.picker.selected = Math.max(0, Math.min(this.filteredEntries().length - 1, this.picker.selected + Math.sign(delta) * 3));
-    else this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset + Math.sign(delta) * 3));
-    this.redraw();
-  }
 
   private setPage(page: number): void {
     if (this.document?.kind !== "pdf") return;
@@ -348,12 +336,8 @@ export class PreviewViewer implements Component {
     if (this.closed || isKeyRelease(data)) return;
     if (this.editor) { this.editor.input(data); return; }
     const raw = data;
-    const key = parseKey(data);
-    if (key?.length === 1) data = key;
-    else if (key && /^shift\+[a-z]$/.test(key)) data = key.slice(-1).toUpperCase();
-    else if (key === "shift+=") data = "+";
-    else if (key === "shift+/") data = "?";
-    else if (key === "space") data = " ";
+    const key = keyOf(data);
+    if (key?.text) data = key.text;
     if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) { this.dispose(); this.done(); return; }
     if (this.remotePrompt) {
       this.remotePrompt = false;
@@ -466,8 +450,8 @@ export class PreviewViewer implements Component {
   }
 
   private textLines(text: string, width: number, code = false): { lines: string[]; units: TextUnit[] } {
-    const language = this.document && getLanguageFromPath(this.document.path);
-    const lines = code && text.length <= 100_000 ? highlightCode(text, language) : text.split("\n");
+    const language = this.document && languageFromPath(this.document.path);
+    const lines = code && text.length <= 100_000 ? highlightCode(text, language, this.theme) : text.split("\n");
     const digits = String(lines.length).length;
     const numbered = this.numbersEligible && this.numbers;
     const rows: string[] = [];
@@ -502,13 +486,10 @@ export class PreviewViewer implements Component {
     let blocks: LayoutBlock[] = [];
     if (this.panel) blocks = [{ kind: "text", ...this.textLines(this.panel, width) }];
     else if (this.document?.kind === "markdown" && !this.source) {
-      const theme = getMarkdownTheme();
-      const highlight = theme.highlightCode;
-      theme.highlightCode = (code, lang) => code.length <= 100_000 && highlight ? highlight(code, lang) : code.split("\n");
       const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth(line)), width));
       blocks = this.document.blocks.map(block => block.kind === "image"
         ? { kind: "image", target: block.target, alt: block.alt, rows: this.inlineImageSize(block.target, width, cap).rows }
-        : this.markdownBlock(new Markdown(block.text, 0, 0, theme).render(renderWidth), block.text));
+        : this.markdownBlock(markdownLines(block.text, renderWidth, this.theme), block.text));
     } else if (this.document?.kind === "text" || this.document?.kind === "markdown") {
       blocks = [{ kind: "text", ...this.textLines(this.document.source, width, true) }];
     } else if (this.document?.kind === "pdf" && this.source) {
@@ -556,7 +537,7 @@ export class PreviewViewer implements Component {
       if (!plain) { flush(); continue; }
       while (unit < sourceUnits.length && position >= sourceUnits[unit].length) { unit++; position = 0; }
       const sourceText = sourceUnits[unit];
-      const piece = plain.replace(/^(?:[│>]\s*)+/, "").replace(/^(?:[•*+-]|\d+[.)])\s+/, "");
+      const piece = plain.replace(/^(?:[│▏>]\s*)+/, "").replace(/^(?:[•*+-]|\d+[.)])\s+/, "");
       const at = position + (sourceText?.[position] === " " ? 1 : 0);
       if (piece && sourceText?.startsWith(piece, at)) {
         if (open && openUnit !== unit) flush();
@@ -746,7 +727,7 @@ export class PreviewViewer implements Component {
         return renderRaster(image, options, signal);
       }).then(png => {
         if (!png || signal.aborted || this.closed) return;
-        const component = createTerminalImage(png, width - 2, rows, label, this.tui);
+        const component = createTerminalImage(png, width - 2, rows, label);
         current.retired = current.component;
         current.component = component;
         current.rendered = transform;
@@ -784,10 +765,10 @@ export class PreviewViewer implements Component {
 
   render(width: number): string[] {
     width = Math.max(1, width);
-    if (this.tui.terminal.rows < 6) return [truncateToWidth(this.editor ? "pi-view · enlarge terminal · Neovim active — finish with :q or :wq" : "pi-view · enlarge terminal · Esc: close", width)];
+    if (this.ui.size().rows < 6) return [truncateToWidth(this.editor ? "pi-view · enlarge terminal · Neovim active — finish with :q or :wq" : "pi-view · enlarge terminal · Esc: close", width)];
     this.requestedImages.clear();
     this.width = Math.max(1, width);
-    this.bodyHeight = Math.max(1, this.tui.terminal.rows - 5);
+    this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
     const used = new Set<string>();
     let body: string[] = [];
     this.visibleImages = [];
@@ -849,10 +830,13 @@ export class PreviewViewer implements Component {
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
     if (this.editor) return this.frame(title, body, this.message || ":w save · :wq/:q return · :q! discard · keys go to Neovim", width);
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
-      : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · wheel: pages" : ""} · 0: fit · 1: actual · b: back · Esc: close`
+      : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · b: back · Esc: close`
       : this.picker && !this.panel ? "↑↓: choose · Enter: open · Backspace: parent · /: filter · Esc: close"
-      : `${this.editable() ? "e: edit · " : ""}↑↓ wheel: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · Esc: close`);
-    if (this.inputMode) status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
+      : `${this.editable() ? "e: edit · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · Esc: close`);
+    if (this.inputMode) {
+      this.input.focused = this.focused;
+      status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
+    }
     return this.frame(title, body, status, width);
   }
 }

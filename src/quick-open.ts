@@ -1,16 +1,15 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { relative, sep } from "node:path";
-import { Input, matchesKey, truncateToWidth, type Component, type TUI } from "@earendil-works/pi-tui";
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import { matchesKey, truncateToWidth, type Theme, type UiHost } from "./tui.ts";
+import { LineInput } from "./line-input.ts";
 import { completePath, resolvePath, serializeValue } from "./paths.ts";
 import { safeText } from "./documents.ts";
-import { attachMouse } from "./host.ts";
 
 interface Candidate { path: string; value: string; directory: boolean }
 
-export class QuickOpen implements Component {
-  private input = new Input();
+export class QuickOpen {
+  private input = new LineInput();
   private recent: string[] = [];
   private candidates: Candidate[] = [];
   private selected = 0;
@@ -18,16 +17,15 @@ export class QuickOpen implements Component {
   private message = "";
   private closed = false;
   private version = 0;
-  private _focused = false;
-  private detachMouse?: () => void;
+  private _focused = true;
 
-  constructor(private tui: TUI, private theme: Theme, private cwd: string,
+  constructor(private ui: UiHost, private theme: Theme, private cwd: string,
     recent: Promise<string[]>, private done: (path: string | undefined) => void) {
     this.input.onSubmit = () => { void this.choose(); };
     void recent.then(paths => {
       if (this.closed) return;
       this.recent = paths.slice(0, 20); this.loading = false;
-      if (!this.input.getValue()) this.refresh(); else this.tui.requestRender();
+      if (!this.input.getValue()) this.refresh(); else this.ui.requestRender();
     }, error => {
       if (this.closed) return;
       this.loading = false; this.message = safeText((error as Error).message); this.refresh();
@@ -35,16 +33,9 @@ export class QuickOpen implements Component {
   }
 
   get focused(): boolean { return this._focused; }
-  set focused(value: boolean) {
-    this._focused = value; this.input.focused = value;
-    if (!value) { this.detachMouse?.(); this.detachMouse = undefined; }
-    else if (!this.closed && !this.detachMouse) this.detachMouse = attachMouse(this.tui, delta => {
-      this.selected = Math.max(0, Math.min(this.candidates.length - 1, this.selected + Math.sign(delta)));
-      this.tui.requestRender();
-    });
-  }
+  set focused(value: boolean) { this._focused = value; this.input.focused = value; }
   invalidate(): void { this.input.invalidate(); }
-  dispose(): void { this.closed = true; this.version++; this.detachMouse?.(); this.detachMouse = undefined; }
+  dispose(): void { this.closed = true; this.version++; }
 
   private displayPath(path: string): string {
     const local = relative(this.cwd, path);
@@ -64,7 +55,7 @@ export class QuickOpen implements Component {
       });
     this.selected = value.length ? -1 : (this.candidates.length ? 0 : -1);
     this.version++;
-    if (!this.closed) this.tui.requestRender();
+    if (!this.closed) this.ui.requestRender();
   }
 
   private setValue(value: string): void {
@@ -92,7 +83,7 @@ export class QuickOpen implements Component {
       this.dispose(); this.done(path);
     } catch (error) {
       if (!this.closed && version === this.version) {
-        this.message = safeText((error as Error).message); this.tui.requestRender();
+        this.message = safeText((error as Error).message); this.ui.requestRender();
       }
     }
   }
@@ -112,7 +103,7 @@ export class QuickOpen implements Component {
           ? Math.min(length - 1, this.selected + 1)
           : this.selected < 0 ? length - 1 : Math.max(0, this.selected - 1);
       }
-      this.tui.requestRender(); return;
+      this.ui.requestRender(); return;
     }
     if (matchesKey(data, "tab")) {
       const candidate = this.candidates[this.selected < 0 ? 0 : this.selected];
@@ -125,13 +116,13 @@ export class QuickOpen implements Component {
     const cleaned = safeText(this.input.getValue()).replace(/[\n\t]/g, " ");
     if (cleaned !== this.input.getValue()) this.input.setValue(cleaned);
     if (this.input.getValue() !== before) { this.message = ""; this.refresh(); }
-    else this.tui.requestRender();
+    else this.ui.requestRender();
   }
 
   render(width: number): string[] {
     width = Math.max(1, width);
     const inner = Math.max(1, width - 4);
-    const visible = Math.max(1, Math.min(5, this.tui.terminal.rows - 8));
+    const visible = Math.max(1, Math.min(5, this.ui.size().rows - 8));
     const start = Math.max(0, this.selected - visible + 1);
     const text = this.input.getValue();
     const header = text.length ? "Matching paths" : "Recent files in this session";

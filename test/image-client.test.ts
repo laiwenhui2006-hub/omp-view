@@ -15,7 +15,7 @@ test("a failed worker start does not discard the next valid image request", asyn
   const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"><rect width="2" height="3" fill="red"/></svg>');
   process.env.PI_VIEW_NODE = join(tmpdir(), `pi-view-missing-node-${randomUUID()}`);
   await assert.rejects(decodeImage(image, "failed start"), /ENOENT/);
-  process.env.PI_VIEW_NODE = process.execPath;
+  process.env.PI_VIEW_NODE = "node";
   const decoded = await decodeImage(image, "recovered worker");
   assert.equal(decoded.width, 2);
   assert.equal(decoded.height, 3);

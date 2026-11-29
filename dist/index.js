@@ -1737,8 +1737,37 @@ var require_dist = __commonJS({
   }
 });
 
-// src/index.ts
-import { Key, isKeyRelease as isKeyRelease2, matchesKey as matchesKey3 } from "@earendil-works/pi-tui";
+// src/tui.ts
+import { decodeKey } from "@oh-my-pi/pi-tui/driver/input/keys";
+import { terminalCapabilities, writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
+import { highlightCode as hostHighlightCode } from "@oh-my-pi/pi-tui/text/highlight";
+import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/render";
+import { sliceColumns, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+function keyOf(data) {
+  return decodeKey(data, { kitty: terminalCapabilities().kittyKeyboard, backspaceIsCtrl: false });
+}
+function matchesKey(data, id) {
+  const key = keyOf(data);
+  return key !== null && key.id === id;
+}
+function isKeyRelease(data) {
+  return keyOf(data)?.kind === "release";
+}
+function truncateToWidth(text, width, ellipsis = "\u2026", pad = false) {
+  return truncate(text, width, ellipsis, pad);
+}
+function sliceByColumn(line, start, length) {
+  return sliceColumns(line, start, start + Math.max(0, length));
+}
+function wrapTextWithAnsi(text, width) {
+  return wrap(text, width);
+}
+function markdownLines(source, width, theme) {
+  return renderMarkdown(source, Math.max(1, width), { theme });
+}
+function highlightCode(code, language, theme) {
+  return hostHighlightCode(code, language, theme);
+}
 
 // src/paths.ts
 import { opendirSync, statSync } from "node:fs";
@@ -3639,56 +3668,128 @@ async function mediaDiagnostics() {
 // src/viewer.ts
 import { unwatchFile, watchFile } from "node:fs";
 import { stat as stat2 } from "node:fs/promises";
-import { dirname as dirname4 } from "node:path";
+import { basename as basename2, dirname as dirname4, extname as extname2 } from "node:path";
 import { stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
-import { getLanguageFromPath, getMarkdownTheme, highlightCode } from "@earendil-works/pi-coding-agent";
-import { Input, Markdown, isKeyRelease, matchesKey, parseKey as parseKey2, sliceByColumn, truncateToWidth, visibleWidth as visibleWidth2, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+
+// src/line-input.ts
+var LineInput = class {
+  value = "";
+  cursor = 0;
+  focused = true;
+  onSubmit;
+  getValue() {
+    return this.value;
+  }
+  setValue(value) {
+    this.value = value;
+    this.cursor = value.length;
+  }
+  invalidate() {
+  }
+  boundaries() {
+    return [...new Intl.Segmenter(void 0, { granularity: "grapheme" }).segment(this.value)].map((part) => part.index).concat(this.value.length);
+  }
+  handleInput(raw) {
+    const paste = /^\x1b\[200~([\s\S]*)\x1b\[201~$/.exec(raw);
+    if (paste) {
+      const text = paste[1].replace(/[\x00-\x1f\x7f-\x9f]/g, " ");
+      this.value = this.value.slice(0, this.cursor) + text + this.value.slice(this.cursor);
+      this.cursor += text.length;
+      return;
+    }
+    const key = keyOf(raw);
+    if (!key || key.kind === "release") return;
+    const boundaries = this.boundaries();
+    const previous = boundaries.filter((index) => index < this.cursor).at(-1) ?? 0;
+    const next = boundaries.find((index) => index > this.cursor) ?? this.value.length;
+    switch (key.id) {
+      case "enter":
+        this.onSubmit?.(this.value);
+        return;
+      case "left":
+        this.cursor = previous;
+        return;
+      case "right":
+        this.cursor = next;
+        return;
+      case "home":
+      case "ctrl+a":
+        this.cursor = 0;
+        return;
+      case "end":
+      case "ctrl+e":
+        this.cursor = this.value.length;
+        return;
+      case "backspace":
+        this.value = this.value.slice(0, previous) + this.value.slice(this.cursor);
+        this.cursor = previous;
+        return;
+      case "delete":
+        this.value = this.value.slice(0, this.cursor) + this.value.slice(next);
+        return;
+      case "ctrl+u":
+        this.value = this.value.slice(this.cursor);
+        this.cursor = 0;
+        return;
+      case "ctrl+k":
+        this.value = this.value.slice(0, this.cursor);
+        return;
+      case "ctrl+w": {
+        const start = this.value.slice(0, this.cursor).replace(/\s*\S+\s*$/u, "").length;
+        this.value = this.value.slice(0, start) + this.value.slice(this.cursor);
+        this.cursor = start;
+        return;
+      }
+    }
+    if (key.text && !/[\x00-\x1f\x7f-\x9f]/.test(key.text)) {
+      this.value = this.value.slice(0, this.cursor) + key.text + this.value.slice(this.cursor);
+      this.cursor += key.text.length;
+    }
+  }
+  render(width) {
+    width = Math.max(1, width);
+    const before = this.value.slice(0, this.cursor);
+    const after = this.value.slice(this.cursor);
+    const next = [...new Intl.Segmenter(void 0, { granularity: "grapheme" }).segment(after)][0]?.segment ?? " ";
+    const caret = this.focused ? `\x1B[7m${next}\x1B[27m` : next;
+    const full = before + caret + after.slice(next === " " && !after ? 0 : next.length);
+    const start = Math.max(0, visibleWidth(before) + (this.focused ? Math.max(1, visibleWidth(next)) : 0) - width);
+    return [sliceByColumn(full, start, width)];
+  }
+};
 
 // src/host.ts
 import { randomInt } from "node:crypto";
-import * as piTui from "@earendil-works/pi-tui";
-var {
-  Image,
-  allocateImageId,
-  deleteKittyImage,
-  getCapabilities,
-  getCellDimensions,
-  getImageDimensions
-} = piTui;
-var SIXEL_IMAGE_PROTOCOL = "\x1BPq";
-var KITTY_IMAGE_PROTOCOL = "\x1B_G";
-var ITERM2_IMAGE_PROTOCOL = "\x1B]1337;File=";
-function ompTerminal() {
-  return piTui.TERMINAL;
-}
-function isOmpHost() {
-  return ompTerminal() !== void 0;
-}
-function hostImageProtocol() {
-  return ompTerminal()?.imageProtocol;
-}
-function mapHostImageProtocol(marker) {
-  if (marker === KITTY_IMAGE_PROTOCOL) return "kitty";
-  if (marker === ITERM2_IMAGE_PROTOCOL) return "iterm2";
-  if (marker === SIXEL_IMAGE_PROTOCOL) return "sixel";
-  return null;
+import { encodeSixel } from "@oh-my-pi/pi-natives";
+import { anchoredRows } from "@oh-my-pi/pi-tui/driver/images/anchor";
+import { DEFAULT_CELL, fitImage } from "@oh-my-pi/pi-tui/driver/images/fit";
+import { itermImage } from "@oh-my-pi/pi-tui/driver/images/iterm";
+import { KITTY_MAX_ID, kittyDelete, kittyPlacementRows, kittyPlaceholderRows, kittyPlaceholdersFit, kittyPlaceholdersSupported, kittyTransmit, kittyVirtualPlace } from "@oh-my-pi/pi-tui/driver/images/kitty";
+var ownedIds = /* @__PURE__ */ new Set();
+function allocateId() {
+  let id;
+  do {
+    id = randomInt(1, KITTY_MAX_ID + 1);
+  } while (ownedIds.has(id));
+  ownedIds.add(id);
+  return id;
 }
 function imagesDisabled(env) {
   const value = env.PI_VIEW_IMAGES?.trim().toLowerCase();
   return value === "off" || value === "0" || value === "false";
 }
 function detectTerminalName(env) {
-  const termProgram = env.TERM_PROGRAM?.toLowerCase() ?? "";
+  const program = env.TERM_PROGRAM?.toLowerCase() ?? "";
   const term = env.TERM?.toLowerCase() ?? "";
-  if (env.KITTY_WINDOW_ID || termProgram === "kitty") return "kitty";
-  if (env.GHOSTTY_RESOURCES_DIR || termProgram === "ghostty" || term.includes("ghostty")) return "ghostty";
-  if (env.WEZTERM_PANE || termProgram === "wezterm") return "wezterm";
-  if (env.ITERM_SESSION_ID || termProgram === "iterm.app") return "iterm2";
-  if (env.ALACRITTY_WINDOW_ID || termProgram === "alacritty") return "alacritty";
-  if (env.VSCODE_PID || termProgram === "vscode") return "vscode";
-  if (termProgram === "warpterminal" || env.WARP_SESSION_ID || env.WARP_TERMINAL_SESSION_UUID) return "warp";
+  if (env.KITTY_WINDOW_ID || program === "kitty") return "kitty";
+  if (env.GHOSTTY_RESOURCES_DIR || program === "ghostty" || term.includes("ghostty")) return "ghostty";
+  if (env.WEZTERM_PANE || program === "wezterm") return "wezterm";
+  if (env.ITERM_SESSION_ID || program === "iterm.app") return "iterm2";
+  if (env.ALACRITTY_WINDOW_ID || program === "alacritty") return "alacritty";
+  if (env.VSCODE_PID || program === "vscode") return "vscode";
+  if (program === "warpterminal" || env.WARP_SESSION_ID || env.WARP_TERMINAL_SESSION_UUID) return "warp";
   if (env.WT_SESSION) return "windows-terminal";
-  if (termProgram === "apple_terminal") return "terminal.app";
+  if (program === "apple_terminal") return "terminal.app";
   if (env.TERMINAL_EMULATOR === "jetbrains-jediterm") return "jetbrains";
   return env.TERM || "unknown";
 }
@@ -3698,298 +3799,93 @@ function detectMultiplexer(env) {
   if (env.ZELLIJ) return "zellij";
   return "none";
 }
-function resolveImageProtocol(env, hostProtocolMarker) {
-  if (imagesDisabled(env)) {
-    return { protocol: null, detail: `images: disabled (PI_VIEW_IMAGES=${env.PI_VIEW_IMAGES})` };
-  }
-  const marker = hostProtocolMarker === void 0 ? hostImageProtocol() : hostProtocolMarker;
-  if (marker === SIXEL_IMAGE_PROTOCOL) {
-    return { protocol: "sixel", detail: "protocol: sixel (host-reported)" };
-  }
-  if (env.PI_FORCE_IMAGE_PROTOCOL?.trim() && marker !== void 0) {
-    const mapped = mapHostImageProtocol(marker);
-    return {
-      protocol: mapped,
-      detail: mapped ? `protocol: ${mapped} (host override)` : "protocol: none (host override)"
-    };
-  }
-  const caps = getCapabilities();
-  if (caps.images) return { protocol: caps.images, detail: `protocol: ${caps.images}` };
-  const mux = detectMultiplexer(env);
-  if (mux !== "none") {
-    return { protocol: null, detail: `protocol: none (${mux} conservatively disables image protocols)` };
-  }
-  return { protocol: null, detail: "protocol: none (terminal fallback)" };
-}
-function hostDiagnostics(env) {
-  const onSsh = Boolean(env.SSH_CONNECTION || env.SSH_CLIENT || env.SSH_TTY);
-  const cell = getCellDimensions();
+function capabilities(env = process.env) {
+  const host = terminalCapabilities();
+  const cell = host.cell ?? DEFAULT_CELL;
+  const force = env.PI_FORCE_IMAGE_PROTOCOL?.trim().toLowerCase();
+  const overrides = { kitty: "kitty", iterm: "iterm2", iterm2: "iterm2", sixel: "sixel", none: null, off: null, "0": null };
+  let protocol = host.images === "iterm" ? "iterm2" : host.images;
+  if (force && Object.hasOwn(overrides, force)) protocol = overrides[force];
+  if (imagesDisabled(env)) protocol = null;
   const details = [
-    `host: ${ompTerminal() ? "oh-my-pi" : "pi"}`,
+    "host: oh-my-pi",
     `terminal: ${detectTerminalName(env)}`,
-    `multiplexer: ${detectMultiplexer(env)}`,
-    `ssh: ${onSsh ? "yes" : "no"}`,
-    `cell: ${cell.widthPx}x${cell.heightPx}px`
+    `multiplexer: ${host.multiplexer ?? detectMultiplexer(env)}`,
+    `ssh: ${env.SSH_CONNECTION || env.SSH_CLIENT || env.SSH_TTY ? "yes" : "no"}`,
+    `cell: ${cell.w}x${cell.h}px`
   ];
-  const forced = env.PI_FORCE_IMAGE_PROTOCOL?.trim().toLowerCase();
-  if (forced) details.push(`env: PI_FORCE_IMAGE_PROTOCOL=${forced}`);
-  return details;
+  if (force) details.push(`env: PI_FORCE_IMAGE_PROTOCOL=${force}`);
+  details.push(imagesDisabled(env) ? `images: disabled (PI_VIEW_IMAGES=${env.PI_VIEW_IMAGES})` : `protocol: ${protocol ?? "none"}`);
+  return { protocol, cellWidth: Math.max(1, cell.w), cellHeight: Math.max(1, cell.h), details };
 }
-function capabilities(env = process.env, hostProtocolMarker) {
-  const cell = getCellDimensions();
-  const cellWidth = Math.max(1, cell.widthPx);
-  const cellHeight = Math.max(1, cell.heightPx);
-  const resolved = resolveImageProtocol(env, hostProtocolMarker);
-  return {
-    protocol: resolved.protocol,
-    cellWidth,
-    cellHeight,
-    details: [...hostDiagnostics(env), resolved.detail]
-  };
-}
-function fitCells(dims, maxWidthCells, maxHeightCells, cell) {
-  const scale = Math.min(
-    maxWidthCells * cell.widthPx / dims.widthPx,
-    maxHeightCells * cell.heightPx / dims.heightPx
-  );
-  return {
-    columns: Math.max(1, Math.min(maxWidthCells, Math.ceil(dims.widthPx * scale / cell.widthPx))),
-    rows: Math.max(1, Math.min(maxHeightCells, Math.ceil(dims.heightPx * scale / cell.heightPx)))
-  };
-}
-function sanitizeLabel(label) {
-  return label.replace(/[\x00-\x1f\x7f]/gu, " ").replace(/\s+/gu, " ").trim();
-}
-function writeRaw(tui, data) {
-  const terminal = tui?.terminal;
-  if (typeof terminal?.write === "function") {
-    terminal.write(data);
-  } else {
-    process.stdout.write(data);
-  }
-}
-function createTerminalImage(png, widthCells, heightCells, label, tui) {
-  const maxWidthCells = Math.max(1, Math.floor(widthCells));
-  const maxHeightCells = Math.max(1, Math.floor(heightCells));
+function createTerminalImage(png, widthCells, heightCells, label) {
+  const caps = capabilities();
+  const host = terminalCapabilities();
+  const maxColumns = Math.max(1, Math.floor(widthCells));
+  const maxRows = Math.max(1, Math.floor(heightCells));
+  const validPng = png.length >= 24 && png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && png.toString("ascii", 12, 16) === "IHDR";
+  const widthPx = validPng ? png.readUInt32BE(16) : maxColumns * caps.cellWidth;
+  const heightPx = validPng ? png.readUInt32BE(20) : maxRows * caps.cellHeight;
+  const box = fitImage(widthPx, heightPx, { maxColumns, maxRows }, { w: caps.cellWidth, h: caps.cellHeight });
+  const imageId = caps.protocol === "kitty" ? allocateId() : void 0;
   const base64 = png.toString("base64");
-  const cell = getCellDimensions();
-  const dims = getImageDimensions(base64, "image/png") ?? {
-    widthPx: maxWidthCells * cell.widthPx,
-    heightPx: maxHeightCells * cell.heightPx
-  };
-  const fit = fitCells(dims, maxWidthCells, maxHeightCells, cell);
-  const protocol = resolveImageProtocol(process.env).protocol;
-  const imageId = protocol === "kitty" ? typeof allocateImageId === "function" ? allocateImageId() : randomInt(1, 4294967296) : void 0;
-  const native = new Image(
-    base64,
-    "image/png",
-    { fallbackColor: (s) => s },
-    {
-      maxWidthCells,
-      maxHeightCells,
-      filename: sanitizeLabel(label),
-      ...imageId !== void 0 ? { imageId } : {}
-    },
-    dims
-  );
+  const fallback = `[image/png] ${label.replace(/[\x00-\x1f\x7f]/gu, " ").replace(/\s+/gu, " ").trim()}`;
+  const placeholders = imageId !== void 0 && kittyPlaceholdersFit(box.columns, box.rows) && kittyPlaceholdersSupported(detectTerminalName(process.env), process.env);
+  let transmitted = false;
   let disposed = false;
-  let nativeLines;
-  let ownedLines;
+  let cached;
   return {
-    get imageId() {
-      return imageId;
-    },
-    get columns() {
-      return fit.columns;
-    },
-    get rows() {
-      return fit.rows;
-    },
+    imageId,
+    columns: box.columns,
+    rows: box.rows,
     render(width) {
       if (disposed) return [];
-      const lines = native.render(width);
-      if (imageId === void 0) return lines;
-      if (lines === nativeLines) return ownedLines;
-      nativeLines = lines;
-      ownedLines = lines.map((line) => line.replace(/\x1b_G([^;]*);/g, (sequence, header) => {
-        const fields = header.split(",");
-        if (!fields.some((field) => field === "a=T" || field === "a=t" || field === "a=p")) return sequence;
-        return `\x1B_G${fields.filter((field) => !field.startsWith("i=") && !field.startsWith("z=")).join(",")},i=${imageId},z=-1073741825;`;
-      }));
-      return ownedLines;
+      if (!caps.protocol || width < box.columns) return [truncateToWidth(fallback, width, "")];
+      if (cached) return cached;
+      if (imageId !== void 0) {
+        if (!transmitted) {
+          writeTerminalSequence(kittyTransmit(base64, imageId, host.multiplexer));
+          if (placeholders) writeTerminalSequence(kittyVirtualPlace({ id: imageId, placement: 1, columns: box.columns, rows: box.rows }, host.multiplexer));
+          transmitted = true;
+        }
+        cached = placeholders ? kittyPlaceholderRows({ id: imageId, placement: 1, columns: box.columns, rows: box.rows }) : kittyPlacementRows({ id: imageId, widthPx, heightPx }, box.columns, box.rows, 1, host.multiplexer);
+      } else if (caps.protocol === "iterm2") {
+        cached = anchoredRows(itermImage(base64, box.columns, box.rows, host.multiplexer), box.rows);
+      } else {
+        const bg = host.background;
+        const background = bg ? (bg.r & 255) << 16 | (bg.g & 255) << 8 | bg.b & 255 : host.dark ? 0 : 16777215;
+        try {
+          cached = anchoredRows(encodeSixel(png, box.widthPx, box.heightPx, background), box.rows);
+        } catch {
+          return [truncateToWidth(fallback, width, "")];
+        }
+      }
+      return cached;
     },
     invalidate() {
-      native.invalidate();
-      nativeLines = void 0;
-      ownedLines = void 0;
+      cached = void 0;
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      native.invalidate();
-      nativeLines = void 0;
-      ownedLines = void 0;
-      if (imageId !== void 0) {
+      cached = void 0;
+      if (imageId !== void 0) ownedIds.delete(imageId);
+      if (imageId !== void 0 && transmitted) {
         try {
-          const ompDelete = piTui.encodeKittyDeleteImage;
-          const remove = typeof deleteKittyImage === "function" ? deleteKittyImage : ompDelete;
-          let sequence;
-          if (remove) sequence = remove(imageId);
-          else {
-            sequence = `\x1B_Ga=d,d=I,i=${imageId},q=2\x1B\\`;
-            if (process.env.TMUX) sequence = `\x1BPtmux;${sequence.replaceAll("\x1B", "\x1B\x1B")}\x1B\\`;
-          }
-          writeRaw(tui, sequence);
+          writeTerminalSequence(kittyDelete(imageId, host.multiplexer));
         } catch {
         }
       }
     }
   };
 }
-var WHEEL_STEP_LINES = 3;
-var MAX_PENDING_BYTES = 64;
-var SGR_MOUSE = /^\x1b\[<(\d+);(\d+);(\d+)([Mm])/;
-var SGR_MOUSE_PARTIAL = /^\x1b\[<[\d;]*$/;
-var X10_MOUSE_PREFIX = "\x1B[M";
-var URXVT_MOUSE = /^\x1b\[(\d+);(\d+);(\d+)[Mm]/;
-var DECRPM_REPLY = /^\x1b\[\?(\d+);(\d+)\$y/;
-var DECRPM_PARTIAL = /^\x1b\[\?[\d;]+\$?$/;
-var MOUSE_ENABLE = "\x1B[?1000h\x1B[?1006h";
-var MOUSE_QUERY = "\x1B[?1000$p\x1B[?1002$p\x1B[?1003$p\x1B[?1006$p";
-var PROBED_MODES = [1e3, 1002, 1003, 1006];
-function wheelDelta(button) {
-  if ((button & 64) === 0) return null;
-  const direction = button & 3;
-  if (direction === 0) return -WHEEL_STEP_LINES;
-  if (direction === 1) return WHEEL_STEP_LINES;
-  return null;
-}
-function probeTimeoutMs(env) {
-  const raw = Number.parseInt(env.PI_VIEW_MOUSE_PROBE_MS ?? "", 10);
-  if (Number.isFinite(raw)) return Math.max(0, Math.min(2e3, raw));
-  return 200;
-}
-function parseMouseStream(buffer, state) {
-  const events = [];
-  let rest = "";
-  let pos = 0;
-  while (pos < buffer.length) {
-    const slice = buffer.slice(pos);
-    if (state.probing) {
-      const reply = DECRPM_REPLY.exec(slice);
-      if (reply) {
-        events.push({ kind: "decrpm", mode: Number(reply[1]), value: Number(reply[2]) });
-        pos += reply[0].length;
-        continue;
-      }
-      if (slice.length <= MAX_PENDING_BYTES && DECRPM_PARTIAL.test(slice)) {
-        return { events, rest, held: slice };
-      }
-    }
-    if (!slice.startsWith("\x1B")) {
-      const nextEsc2 = slice.indexOf("\x1B");
-      const plain = nextEsc2 === -1 ? slice : slice.slice(0, nextEsc2);
-      rest += plain;
-      pos += plain.length;
-      continue;
-    }
-    const sgr = SGR_MOUSE.exec(slice);
-    if (sgr) {
-      const delta = wheelDelta(Number(sgr[1]));
-      events.push(delta === null ? { kind: "noise" } : { kind: "wheel", delta });
-      pos += sgr[0].length;
-      continue;
-    }
-    if (slice.startsWith(X10_MOUSE_PREFIX) && slice.length >= 6) {
-      const delta = wheelDelta(slice.charCodeAt(3) - 32);
-      events.push(delta === null ? { kind: "noise" } : { kind: "wheel", delta });
-      pos += 6;
-      continue;
-    }
-    const urxvt = URXVT_MOUSE.exec(slice);
-    if (urxvt) {
-      const delta = wheelDelta(Number(urxvt[1]) - 32);
-      events.push(delta === null ? { kind: "noise" } : { kind: "wheel", delta });
-      pos += urxvt[0].length;
-      continue;
-    }
-    const holdable = slice.length <= MAX_PENDING_BYTES && (slice === X10_MOUSE_PREFIX || slice.startsWith(X10_MOUSE_PREFIX) && slice.length < 6 || slice.startsWith("\x1B[<") && SGR_MOUSE_PARTIAL.test(slice) || state.probing && DECRPM_PARTIAL.test(slice));
-    if (holdable) {
-      return { events, rest, held: slice };
-    }
-    const nextEsc = slice.indexOf("\x1B", 1);
-    const chunk = nextEsc === -1 ? slice : slice.slice(0, nextEsc);
-    rest += chunk;
-    pos += chunk.length;
-  }
-  return { events, rest, held: "" };
-}
-function attachMouse(tui, onWheel) {
-  if (typeof tui.addInputListener !== "function") return () => {
-  };
-  const hostOwnsMouse = ompTerminal() !== void 0;
-  const timeout = hostOwnsMouse ? 0 : probeTimeoutMs(process.env);
-  const state = { probing: timeout > 0, pendingModes: new Set(PROBED_MODES), held: "" };
-  const originalModes = /* @__PURE__ */ new Map();
-  const changedModes = [];
-  let detached = false;
-  let timer;
-  const listener = (data) => {
-    if (detached) return;
-    const { events, rest, held } = parseMouseStream(state.held + data, state);
-    state.held = held;
-    for (const event of events) {
-      if (event.kind === "decrpm" && state.pendingModes.delete(event.mode)) {
-        originalModes.set(event.mode, event.value);
-        if (!state.pendingModes.size) {
-          state.probing = false;
-          if ([...originalModes.values()].every((value) => value >= 1 && value <= 4)) {
-            const tracking = [1e3, 1002, 1003].some((mode) => [1, 3].includes(originalModes.get(mode)));
-            if (!tracking && originalModes.get(1e3) === 2) changedModes.push(1e3);
-            if (originalModes.get(1006) === 2) changedModes.push(1006);
-            for (const mode of changedModes) writeRaw(tui, `\x1B[?${mode}h`);
-          }
-        }
-      } else if (event.kind === "wheel") {
-        onWheel(event.delta);
-      }
-    }
-    if (!state.held && rest === data) return;
-    return rest ? { data: rest } : { consume: true };
-  };
-  const removeListener = tui.addInputListener(listener);
-  if (timeout > 0) {
-    writeRaw(tui, MOUSE_QUERY);
-    timer = setTimeout(() => {
-      state.probing = false;
-      state.held = "";
-    }, timeout);
-    timer.unref();
-  } else if (!hostOwnsMouse) {
-    changedModes.push(1e3, 1006);
-    writeRaw(tui, MOUSE_ENABLE);
-  }
-  return () => {
-    if (detached) return;
-    detached = true;
-    clearTimeout(timer);
-    state.held = "";
-    removeListener();
-    try {
-      for (const mode of changedModes.reverse()) writeRaw(tui, `\x1B[?${mode}l`);
-    } catch {
-    }
-  };
-}
 
 // src/nvim.ts
-var import_msgpack = __toESM(require_dist(), 1);
 import { spawn as spawn2 } from "node:child_process";
 import { dirname as dirname2, resolve as resolvePath2 } from "node:path";
-import { decodeKittyPrintable, getCapabilities as getCapabilities2, parseKey } from "@earendil-works/pi-tui";
+var import_msgpack = __toESM(require_dist(), 1);
 
 // src/nvim-grid.ts
-import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
 var RESET = "\x1B[0m";
 var NvimGrid = class {
   constructor(trueColor) {
@@ -4099,7 +3995,7 @@ var NvimGrid = class {
       }
     }
   }
-  /** Committed ANSI lines with a software cursor and host cursor marker when focused. */
+  /** Committed ANSI lines with a software cursor when focused. */
   render(focused) {
     const lines = [];
     for (let row = 0; row < this.rows.length; row++) lines.push(this.renderRow(row, focused));
@@ -4110,12 +4006,12 @@ var NvimGrid = class {
     const cursor = focused && !this.busy ? this.cursor : void 0;
     let out = "";
     let open2 = "";
-    let markerAt = -1;
+    let cursorPainted = false;
     let column = 0;
     for (const cell of cells) {
       const width = visibleWidth(cell.text);
-      const atCursor = cursor?.row === row && markerAt < 0 && column + width > cursor.col;
-      if (atCursor) markerAt = out.length;
+      const atCursor = cursor?.row === row && !cursorPainted && column + width > cursor.col;
+      if (atCursor) cursorPainted = true;
       const sgr = this.sgrFor(cell.attr);
       if (sgr !== open2) {
         out += sgr === "" ? open2 === "" ? "" : RESET : RESET + sgr;
@@ -4131,8 +4027,6 @@ var NvimGrid = class {
       column += width;
     }
     if (open2 !== "") out += RESET;
-    if (cursor?.row === row && markerAt < 0) markerAt = out.length;
-    if (markerAt >= 0) out = out.slice(0, markerAt) + CURSOR_MARKER + out.slice(markerAt);
     return out;
   }
   sgrFor(attrId) {
@@ -4292,7 +4186,7 @@ var NvimEditor = class {
     this.spawnChild = spawnChild;
     this.path = resolvePath2(path3);
     this.desired = { cols: Math.max(4, options.cols), rows: Math.max(2, options.rows) };
-    this.grid = new NvimGrid(getCapabilities2().trueColor);
+    this.grid = new NvimGrid(terminalCapabilities().truecolor);
   }
   path;
   options;
@@ -4388,11 +4282,6 @@ var NvimEditor = class {
     if (before) this.enqueue(translateKeys(before));
     this.pasteBuffer = data.slice(start + PASTE_START.length);
     this.settlePaste();
-  }
-  wheel(delta) {
-    if (this.finished || !delta) return;
-    const notches = Math.min(3, Math.max(1, Math.round(Math.abs(delta) / 3)));
-    this.enqueue((delta > 0 ? "<ScrollWheelDown>" : "<ScrollWheelUp>").repeat(notches));
   }
   resize(cols, rows) {
     const next = { cols: Math.max(4, cols), rows: Math.max(2, rows) };
@@ -4795,17 +4684,16 @@ function translateKeys(data) {
       continue;
     }
     const rest = data.slice(offset);
-    const sequence = rest.startsWith("\x1B[M") ? rest.slice(0, 6) : /^\x1b(?:\[[0-?]*[ -/]*[@-~]|O.|.)/u.exec(rest)?.[0] ?? "\x1B";
+    const sequence = rest.startsWith("\x1B[M") ? rest.slice(0, 6) : /^\x1b(?:\x1b(?:\[[0-?]*[ -/]*[@-~]|O.)|\[\[[A-E]|\[[0-?]*[ -/]*[@-~]|O.|[\s\S])/u.exec(rest)?.[0] ?? "\x1B";
     offset += sequence.length;
-    if (MOUSE_PACKET.test(sequence) || /^\x1b\[[\d:]+;\d+:3(?:;[\d:]+)?u$/.test(sequence)) continue;
-    const printable = decodeKittyPrintable(sequence);
-    const point = printable?.codePointAt(0);
-    if (printable !== void 0 && point !== void 0 && !(point >= 57344 && point <= 63743) && !/^[a-z]$/i.test(printable)) {
-      out += literalNotation(printable);
-      continue;
+    if (MOUSE_PACKET.test(sequence)) continue;
+    const key = keyOf(sequence);
+    if (key?.kind === "release") continue;
+    if (key) {
+      out += key.text !== void 0 && key.id !== "space" && key.id !== "shift+space" ? literalNotation(key.text) : notationFor(key.id);
+    } else {
+      out += literalNotation(sequence);
     }
-    const key = parseKey(sequence);
-    out += key !== void 0 ? notationFor(key) : literalNotation(sequence);
   }
   return out;
 }
@@ -4819,13 +4707,13 @@ function notationFor(keyId) {
   }
   if (modifiers.length === 0) {
     if (base === "space") return " ";
-    if (base.length === 1) return base === "<" ? "<LT>" : base;
+    if ([...base].length === 1) return base === "<" ? "<LT>" : base;
     const named = NOTATION_BY_KEY[base];
     return named ? `<${named}>` : "";
   }
   let inner = NOTATION_BY_KEY[base];
   if (!inner) {
-    if (base.length !== 1) return "";
+    if ([...base].length !== 1) return "";
     if (modifiers.length === 1 && modifiers[0] === "shift") return base === "<" ? "<LT>" : base.toUpperCase();
     inner = base.toUpperCase();
   }
@@ -4951,6 +4839,58 @@ function flushLineNumbersSave() {
 }
 
 // src/viewer.ts
+var LANGUAGE_ALIASES = {
+  ts: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  js: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  jsx: "javascript",
+  py: "python",
+  pyi: "python",
+  rs: "rust",
+  rb: "ruby",
+  sh: "bash",
+  zsh: "bash",
+  h: "c",
+  cc: "cpp",
+  cxx: "cpp",
+  hpp: "cpp",
+  hh: "cpp",
+  kt: "kotlin",
+  kts: "kotlin",
+  cs: "csharp",
+  fs: "fsharp",
+  yml: "yaml",
+  htm: "html",
+  md: "markdown",
+  mdx: "markdown",
+  gql: "graphql",
+  proto: "protobuf",
+  tf: "hcl",
+  ex: "elixir",
+  exs: "elixir",
+  erl: "erlang",
+  hs: "haskell",
+  ml: "ocaml",
+  jl: "julia",
+  ps1: "powershell",
+  m: "objc",
+  mm: "objc",
+  sol: "solidity",
+  sv: "verilog",
+  mk: "make",
+  patch: "diff"
+};
+function languageFromPath(path3) {
+  const name = basename2(path3).toLowerCase();
+  if (name === "dockerfile" || name.startsWith("dockerfile.") || name === "containerfile") return "dockerfile";
+  if (name === "cmakelists.txt") return "cmake";
+  if (name === "makefile") return "make";
+  const extension = extname2(name).slice(1);
+  return extension ? LANGUAGE_ALIASES[extension] ?? extension : void 0;
+}
 function markdownSourceUnits(source) {
   const units = [];
   let content = "";
@@ -5016,7 +4956,6 @@ b                          Return from an image/help/diagnostics
 + / -                      Zoom a focused image or PDF page
 0 / 1                      Fit / actual raster size
 [ / ] or PgUp/PgDn         Previous / next PDF page
-Mouse wheel                Scroll text or change PDF pages; no image zoom
 g                          Jump to a PDF page
 r                          Reload (source file changes also reload)
 f                          Ask to fetch remote Markdown images
@@ -5030,25 +4969,25 @@ Previews exclude HTML/webpages, animation, JavaScript and automatic remote fetch
 Quick Open: arrows select, Tab completes, Enter opens; Esc clears then closes.
 PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
 Ghostty forwarding if needed: keybind = super+p=csi:112;9u
-PI_VIEW_IMAGES=off forces text/path fallbacks.
-Mouse support depends on the terminal; keyboard controls always work.`;
+PI_VIEW_IMAGES=off forces text/path fallbacks.`;
 var PreviewViewer = class {
-  constructor(tui, theme, done, path3, initial, onOpen) {
-    this.tui = tui;
+  constructor(ui, theme, done, path3, initial, onOpen, isFocused) {
+    this.ui = ui;
     this.theme = theme;
     this.done = done;
     this.onOpen = onOpen;
+    this.isFocused = isFocused;
     this.path = path3;
-    this.detachMouse = attachMouse(tui, (delta) => this.wheel(delta));
     this.input.onSubmit = (value) => this.submitInput(value);
     if (initial === "help") this.panel = HELP;
     else if (initial === "diagnostics") void this.showDiagnostics();
     else void this.open(path3);
   }
-  tui;
+  ui;
   theme;
   done;
   onOpen;
+  isFocused;
   document;
   abort = new AbortController();
   closed = false;
@@ -5057,7 +4996,6 @@ var PreviewViewer = class {
   path;
   watcher;
   reloadTimer;
-  detachMouse;
   offset = 0;
   matchRow;
   matchHit;
@@ -5069,8 +5007,6 @@ var PreviewViewer = class {
   numbers = readLineNumbers();
   source = false;
   page = 1;
-  pageWheelAt = 0;
-  pageWheelDirection = 0;
   pdfSource;
   pdfTextLoading;
   focusImage;
@@ -5089,23 +5025,19 @@ var PreviewViewer = class {
   imageJobs = Promise.resolve();
   requestedImages = /* @__PURE__ */ new Set();
   visibleImages = [];
-  input = new Input();
+  input = new LineInput();
   inputMode;
   query = "";
   filter = "";
   picker;
   editor;
-  _focused = false;
+  _focused = true;
   get focused() {
-    return this._focused;
+    return this.isFocused?.() ?? this._focused;
   }
   set focused(value) {
     this._focused = value;
     this.input.focused = value && !!this.inputMode;
-    if (!value) {
-      this.detachMouse?.();
-      this.detachMouse = void 0;
-    } else if (!this.closed && !this.detachMouse) this.detachMouse = attachMouse(this.tui, (delta) => this.wheel(delta));
   }
   // True while an embedded editor session is starting or running: it owns
   // every preview key, including the host's global shortcut.
@@ -5117,7 +5049,7 @@ var PreviewViewer = class {
       this.layout = void 0;
       this.matchRow = void 0;
     }
-    if (!this.closed) this.tui.requestRender();
+    if (!this.closed) this.ui.requestRender();
   }
   invalidate() {
     this.layout = void 0;
@@ -5132,8 +5064,6 @@ var PreviewViewer = class {
     this.stopWatching();
     clearTimeout(this.reloadTimer);
     flushLineNumbersSave();
-    this.detachMouse?.();
-    this.detachMouse = void 0;
     this.clearFrames();
     this.images.clear();
     this.imageDimensions.clear();
@@ -5296,27 +5226,6 @@ var PreviewViewer = class {
     this.redraw();
     return false;
   }
-  wheel(delta) {
-    if (this.closed || this.inputMode || this.remotePrompt || !delta) return;
-    if (this.editor) {
-      this.editor.wheel(delta);
-      return;
-    }
-    if (this.imageMode()) {
-      if (this.document?.kind === "pdf") {
-        const direction = Math.sign(delta);
-        const now = performance.now();
-        if (direction === this.pageWheelDirection && now - this.pageWheelAt < 200) return;
-        this.pageWheelAt = now;
-        this.pageWheelDirection = direction;
-        this.setPage(this.page + direction);
-      }
-      return;
-    }
-    if (this.picker && !this.panel) this.picker.selected = Math.max(0, Math.min(this.filteredEntries().length - 1, this.picker.selected + Math.sign(delta) * 3));
-    else this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset + Math.sign(delta) * 3));
-    this.redraw();
-  }
   setPage(page) {
     if (this.document?.kind !== "pdf") return;
     page = Math.max(1, Math.min(this.document.pages, page));
@@ -5345,12 +5254,8 @@ var PreviewViewer = class {
       return;
     }
     const raw = data;
-    const key = parseKey2(data);
-    if (key?.length === 1) data = key;
-    else if (key && /^shift\+[a-z]$/.test(key)) data = key.slice(-1).toUpperCase();
-    else if (key === "shift+=") data = "+";
-    else if (key === "shift+/") data = "?";
-    else if (key === "space") data = " ";
+    const key = keyOf(data);
+    if (key?.text) data = key.text;
     if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
       this.dispose();
       this.done();
@@ -5541,8 +5446,8 @@ var PreviewViewer = class {
     return this.picker?.entries.filter((entry) => entry.name.toLowerCase().includes(this.filter.toLowerCase())) ?? [];
   }
   textLines(text, width, code = false) {
-    const language = this.document && getLanguageFromPath(this.document.path);
-    const lines = code && text.length <= 1e5 ? highlightCode(text, language) : text.split("\n");
+    const language = this.document && languageFromPath(this.document.path);
+    const lines = code && text.length <= 1e5 ? highlightCode(text, language, this.theme) : text.split("\n");
     const digits = String(lines.length).length;
     const numbered = this.numbersEligible && this.numbers;
     const rows = [];
@@ -5574,11 +5479,8 @@ var PreviewViewer = class {
     let blocks = [];
     if (this.panel) blocks = [{ kind: "text", ...this.textLines(this.panel, width) }];
     else if (this.document?.kind === "markdown" && !this.source) {
-      const theme = getMarkdownTheme();
-      const highlight = theme.highlightCode;
-      theme.highlightCode = (code, lang) => code.length <= 1e5 && highlight ? highlight(code, lang) : code.split("\n");
-      const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth2(line)), width));
-      blocks = this.document.blocks.map((block) => block.kind === "image" ? { kind: "image", target: block.target, alt: block.alt, rows: this.inlineImageSize(block.target, width, cap).rows } : this.markdownBlock(new Markdown(block.text, 0, 0, theme).render(renderWidth), block.text));
+      const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth(line)), width));
+      blocks = this.document.blocks.map((block) => block.kind === "image" ? { kind: "image", target: block.target, alt: block.alt, rows: this.inlineImageSize(block.target, width, cap).rows } : this.markdownBlock(markdownLines(block.text, renderWidth, this.theme), block.text));
     } else if (this.document?.kind === "text" || this.document?.kind === "markdown") {
       blocks = [{ kind: "text", ...this.textLines(this.document.source, width, true) }];
     } else if (this.document?.kind === "pdf" && this.source) {
@@ -5630,7 +5532,7 @@ var PreviewViewer = class {
         position = 0;
       }
       const sourceText = sourceUnits[unit];
-      const piece = plain.replace(/^(?:[│>]\s*)+/, "").replace(/^(?:[•*+-]|\d+[.)])\s+/, "");
+      const piece = plain.replace(/^(?:[│▏>]\s*)+/, "").replace(/^(?:[•*+-]|\d+[.)])\s+/, "");
       const at2 = position + (sourceText?.[position] === " " ? 1 : 0);
       if (piece && sourceText?.startsWith(piece, at2)) {
         if (open2 && openUnit !== unit) flush();
@@ -5702,8 +5604,8 @@ var PreviewViewer = class {
     let measuredColumn = 0;
     const viewportStart = this.wrap ? 0 : this.horizontal;
     for (const range of ranges) {
-      const start = measuredColumn + visibleWidth2(plain.slice(position, range.start));
-      const end = start + visibleWidth2(plain.slice(range.start, range.end));
+      const start = measuredColumn + visibleWidth(plain.slice(position, range.start));
+      const end = start + visibleWidth(plain.slice(range.start, range.end));
       position = range.end;
       measuredColumn = end;
       if (start >= viewportStart + this.width) {
@@ -5717,7 +5619,7 @@ var PreviewViewer = class {
       result += highlight + match.replace(/\x1b\[[0-9;:]*m/g, (code) => code + highlight) + "\x1B[0m";
       column = end;
     }
-    return result + sliceByColumn(line, column, Math.max(0, visibleWidth2(line) - column));
+    return result + sliceByColumn(line, column, Math.max(0, visibleWidth(line) - column));
   }
   findMatch(direction, includeCurrent = false) {
     if (!this.query) return;
@@ -5819,7 +5721,7 @@ var PreviewViewer = class {
         return renderRaster(image, options, signal);
       }).then((png) => {
         if (!png || signal.aborted || this.closed) return;
-        const component = createTerminalImage(png, width - 2, rows, label, this.tui);
+        const component = createTerminalImage(png, width - 2, rows, label);
         current.retired = current.component;
         current.component = component;
         current.rendered = transform;
@@ -5858,10 +5760,10 @@ var PreviewViewer = class {
   }
   render(width) {
     width = Math.max(1, width);
-    if (this.tui.terminal.rows < 6) return [truncateToWidth(this.editor ? "pi-view \xB7 enlarge terminal \xB7 Neovim active \u2014 finish with :q or :wq" : "pi-view \xB7 enlarge terminal \xB7 Esc: close", width)];
+    if (this.ui.size().rows < 6) return [truncateToWidth(this.editor ? "pi-view \xB7 enlarge terminal \xB7 Neovim active \u2014 finish with :q or :wq" : "pi-view \xB7 enlarge terminal \xB7 Esc: close", width)];
     this.requestedImages.clear();
     this.width = Math.max(1, width);
-    this.bodyHeight = Math.max(1, this.tui.terminal.rows - 5);
+    this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
     const used = /* @__PURE__ */ new Set();
     let body = [];
     this.visibleImages = [];
@@ -5929,8 +5831,11 @@ var PreviewViewer = class {
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
     if (this.editor) return this.frame(title, body, this.message || ":w save \xB7 :wq/:q return \xB7 :q! discard \xB7 keys go to Neovim", width);
-    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 wheel: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 b: back \xB7 Esc: close` : this.picker && !this.panel ? "\u2191\u2193: choose \xB7 Enter: open \xB7 Backspace: parent \xB7 /: filter \xB7 Esc: close" : `${this.editable() ? "e: edit \xB7 " : ""}\u2191\u2193 wheel: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 Esc: close`);
-    if (this.inputMode) status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
+    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 b: back \xB7 Esc: close` : this.picker && !this.panel ? "\u2191\u2193: choose \xB7 Enter: open \xB7 Backspace: parent \xB7 /: filter \xB7 Esc: close" : `${this.editable() ? "e: edit \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 Esc: close`);
+    if (this.inputMode) {
+      this.input.focused = this.focused;
+      status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
+    }
     return this.frame(title, body, status, width);
   }
 };
@@ -5939,10 +5844,9 @@ var PreviewViewer = class {
 import { stat as stat3 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
 import { relative, sep as sep2 } from "node:path";
-import { Input as Input2, matchesKey as matchesKey2, truncateToWidth as truncateToWidth2 } from "@earendil-works/pi-tui";
 var QuickOpen = class {
-  constructor(tui, theme, cwd, recent, done) {
-    this.tui = tui;
+  constructor(ui, theme, cwd, recent, done) {
+    this.ui = ui;
     this.theme = theme;
     this.cwd = cwd;
     this.done = done;
@@ -5954,7 +5858,7 @@ var QuickOpen = class {
       this.recent = paths.slice(0, 20);
       this.loading = false;
       if (!this.input.getValue()) this.refresh();
-      else this.tui.requestRender();
+      else this.ui.requestRender();
     }, (error) => {
       if (this.closed) return;
       this.loading = false;
@@ -5962,11 +5866,11 @@ var QuickOpen = class {
       this.refresh();
     });
   }
-  tui;
+  ui;
   theme;
   cwd;
   done;
-  input = new Input2();
+  input = new LineInput();
   recent = [];
   candidates = [];
   selected = 0;
@@ -5974,21 +5878,13 @@ var QuickOpen = class {
   message = "";
   closed = false;
   version = 0;
-  _focused = false;
-  detachMouse;
+  _focused = true;
   get focused() {
     return this._focused;
   }
   set focused(value) {
     this._focused = value;
     this.input.focused = value;
-    if (!value) {
-      this.detachMouse?.();
-      this.detachMouse = void 0;
-    } else if (!this.closed && !this.detachMouse) this.detachMouse = attachMouse(this.tui, (delta) => {
-      this.selected = Math.max(0, Math.min(this.candidates.length - 1, this.selected + Math.sign(delta)));
-      this.tui.requestRender();
-    });
   }
   invalidate() {
     this.input.invalidate();
@@ -5996,8 +5892,6 @@ var QuickOpen = class {
   dispose() {
     this.closed = true;
     this.version++;
-    this.detachMouse?.();
-    this.detachMouse = void 0;
   }
   displayPath(path3) {
     const local = relative(this.cwd, path3);
@@ -6017,7 +5911,7 @@ var QuickOpen = class {
     });
     this.selected = value.length ? -1 : this.candidates.length ? 0 : -1;
     this.version++;
-    if (!this.closed) this.tui.requestRender();
+    if (!this.closed) this.ui.requestRender();
   }
   setValue(value) {
     this.input.setValue(safeText(value).replace(/[\n\t]/g, " "));
@@ -6046,13 +5940,13 @@ var QuickOpen = class {
     } catch (error) {
       if (!this.closed && version === this.version) {
         this.message = safeText(error.message);
-        this.tui.requestRender();
+        this.ui.requestRender();
       }
     }
   }
   handleInput(data) {
     if (this.closed) return;
-    if (matchesKey2(data, "escape")) {
+    if (matchesKey(data, "escape")) {
       if (this.input.getValue().length) this.setValue("");
       else {
         this.dispose();
@@ -6060,25 +5954,25 @@ var QuickOpen = class {
       }
       return;
     }
-    if (matchesKey2(data, "ctrl+c")) {
+    if (matchesKey(data, "ctrl+c")) {
       this.dispose();
       this.done(void 0);
       return;
     }
-    if (matchesKey2(data, "up") || matchesKey2(data, "down")) {
+    if (matchesKey(data, "up") || matchesKey(data, "down")) {
       const length = this.candidates.length;
       if (length) {
-        this.selected = matchesKey2(data, "down") ? Math.min(length - 1, this.selected + 1) : this.selected < 0 ? length - 1 : Math.max(0, this.selected - 1);
+        this.selected = matchesKey(data, "down") ? Math.min(length - 1, this.selected + 1) : this.selected < 0 ? length - 1 : Math.max(0, this.selected - 1);
       }
-      this.tui.requestRender();
+      this.ui.requestRender();
       return;
     }
-    if (matchesKey2(data, "tab")) {
+    if (matchesKey(data, "tab")) {
       const candidate = this.candidates[this.selected < 0 ? 0 : this.selected];
       if (candidate) this.setValue(candidate.value);
       return;
     }
-    if (matchesKey2(data, "enter")) {
+    if (matchesKey(data, "enter")) {
       void this.choose();
       return;
     }
@@ -6089,12 +5983,12 @@ var QuickOpen = class {
     if (this.input.getValue() !== before) {
       this.message = "";
       this.refresh();
-    } else this.tui.requestRender();
+    } else this.ui.requestRender();
   }
   render(width) {
     width = Math.max(1, width);
     const inner = Math.max(1, width - 4);
-    const visible = Math.max(1, Math.min(5, this.tui.terminal.rows - 8));
+    const visible = Math.max(1, Math.min(5, this.ui.size().rows - 8));
     const start = Math.max(0, this.selected - visible + 1);
     const text = this.input.getValue();
     const header = text.length ? "Matching paths" : "Recent files in this session";
@@ -6118,7 +6012,7 @@ var QuickOpen = class {
     ];
     return lines.map((line, index) => this.theme.bg(
       "customMessageBg",
-      truncateToWidth2(index === 0 || index === lines.length - 1 ? line : `  ${line}`, width, "", true)
+      truncateToWidth(index === 0 || index === lines.length - 1 ? line : `  ${line}`, width, "", true)
     ));
   }
 };
@@ -6297,29 +6191,20 @@ async function recentFiles(entries, cwd) {
 }
 
 // src/index.ts
-var fullscreen = { fullscreen: true };
-var overlayClaim = { render: () => [], invalidate: () => {
-} };
-function closeOwned(tui, handle, done) {
-  if (isOmpHost()) {
-    done();
-    return;
-  }
-  handle?.hide();
-  const claim = tui.showOverlay(overlayClaim, { nonCapturing: true });
-  try {
-    done();
-  } finally {
-    claim.hide();
-  }
-}
 function piView(pi) {
-  const shortcut = process.env.PI_VIEW_SHORTCUT?.trim().toLowerCase() || (process.platform === "win32" ? "ctrl+p" : "super+p");
-  const modifiers = shortcut.split("+");
-  const key = modifiers.pop();
-  if (modifiers.some((modifier) => !["ctrl", "alt", "shift", "super"].includes(modifier)) || !(/^[a-z0-9]$/.test(key) || Object.values(Key).some((value) => typeof value === "string" && value.toLowerCase() === key))) {
-    throw new Error(`Invalid PI_VIEW_SHORTCUT "${safeText(shortcut)}"; use a key such as ctrl+alt+p.`);
+  const configured = process.env.PI_VIEW_SHORTCUT?.trim().toLowerCase() || (process.platform === "win32" ? "ctrl+p" : "super+p");
+  const plusKey = configured === "+" || configured.endsWith("++");
+  const modifiers = (plusKey ? configured.slice(0, -2) : configured).split("+");
+  const key = plusKey ? "+" : modifiers.pop();
+  if (plusKey && configured === "+") modifiers.length = 0;
+  const namedKeys = { pageup: "pageUp", pagedown: "pageDown" };
+  const order = ["ctrl", "alt", "shift", "super"];
+  const validKey = /^[\x21-\x7e]$/.test(key) || /^(escape|enter|tab|space|backspace|delete|insert|clear|home|end|pageup|pagedown|up|down|left|right|f(?:[1-9]|[12]\d|3[0-5]))$/.test(key);
+  if (modifiers.some((modifier, index) => !order.includes(modifier) || modifiers.indexOf(modifier) !== index) || !validKey) {
+    throw new Error(`Invalid PI_VIEW_SHORTCUT "${safeText(configured)}"; use a key such as ctrl+alt+p.`);
   }
+  modifiers.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const shortcut = [...modifiers, namedKeys[key] ?? key].join("+");
   let cwd = process.cwd();
   let quickPending = false;
   let providerInstalled = false;
@@ -6352,16 +6237,17 @@ function piView(pi) {
           ended = true;
           viewer?.dispose();
           if (closePreview === localClose) closePreview = void 0;
-          closeOwned(tui, handle, done);
+          handle?.close();
+          done();
           return true;
         };
-        viewer = new PreviewViewer(tui, theme, localClose, path3, initial, recordOpen);
+        viewer = new PreviewViewer(tui, theme, localClose, path3, initial, recordOpen, () => handle?.isFocused() ?? true);
         closePreview = localClose;
         activeViewer = viewer;
         return viewer;
       }, {
         overlay: true,
-        overlayOptions: { ...fullscreen, width: "100%", maxHeight: "100%", anchor: "top-left", row: 0, col: 0 },
+        fullscreen: true,
         onHandle: (received) => {
           handle = received;
         }
@@ -6387,17 +6273,14 @@ function piView(pi) {
           ended = true;
           quick?.dispose();
           closeQuick = void 0;
-          closeOwned(tui, handle, () => done(path3));
+          handle?.close();
+          done(path3);
         };
         closeQuick = () => finish();
         quick = new QuickOpen(tui, theme, ctx.cwd, recentFiles(ctx.sessionManager.getBranch(), ctx.cwd), finish);
         return quick;
       }, {
         overlay: true,
-        // Borrow the preview's alternate screen only when one is already open;
-        // a standalone picker must leave the normal agent viewport behind it.
-        // Nested pickers start below the preview's image-control row.
-        overlayOptions: { ...closePreview ? fullscreen : {}, width: "80%", maxHeight: "90%", anchor: "top-center", row: closePreview ? 3 : 2 },
         onHandle: (received) => {
           handle = received;
         }
@@ -6418,24 +6301,35 @@ function piView(pi) {
     detachShortcut?.();
     if (!ctx.hasUI) return;
     detachShortcut = ctx.ui.onTerminalInput((data) => {
-      if (!matchesKey3(data, shortcut)) return;
+      if (!matchesKey(data, shortcut)) return;
       if (activeViewer?.editing) return;
-      if (!isKeyRelease2(data)) void showQuick(ctx).catch((error) => ctx.ui.notify(safeText(error.message), "error"));
+      if (!isKeyRelease(data)) void showQuick(ctx).catch((error) => ctx.ui.notify(safeText(error.message), "error"));
       return { consume: true };
     });
     if (!providerInstalled && typeof ctx.ui.addAutocompleteProvider === "function") {
       providerInstalled = true;
       ctx.ui.addAutocompleteProvider((current) => ({
-        triggerCharacters: current.triggerCharacters,
-        async getSuggestions(lines, row, col, options) {
+        async getSuggestions(lines, row, col, signal, onPartial) {
           const match = /^\/(?:view|v) (.*)$/.exec((lines[row] ?? "").slice(0, col));
           if (match) {
             const items = completions(match[1]);
             return items?.length ? { items, prefix: match[1] } : null;
           }
-          return current.getSuggestions(lines, row, col, options);
+          return current.getSuggestions(lines, row, col, signal, onPartial);
         },
         applyCompletion: current.applyCompletion.bind(current),
+        getInlineHint: current.getInlineHint?.bind(current),
+        trySyncSlashCompletion: current.trySyncSlashCompletion?.bind(current),
+        trySyncModelMentionCompletion: current.trySyncModelMentionCompletion?.bind(current),
+        trySyncInlineReplace: current.trySyncInlineReplace?.bind(current),
+        async getForceFileSuggestions(lines, row, col, signal) {
+          const match = /^\/(?:view|v) (.*)$/.exec((lines[row] ?? "").slice(0, col));
+          if (match) {
+            const items = completions(match[1]);
+            return items?.length ? { items, prefix: match[1] } : null;
+          }
+          return current.getForceFileSuggestions?.(lines, row, col, signal) ?? null;
+        },
         shouldTriggerFileCompletion: current.shouldTriggerFileCompletion?.bind(current)
       }));
     }

@@ -1,44 +1,26 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Key, isKeyRelease, matchesKey, type AutocompleteItem, type Component, type KeyId, type OverlayHandle, type TUI } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, ExtensionContext, ExtensionOverlayHandle } from "@oh-my-pi/pi-coding-agent";
+import { isKeyRelease, matchesKey } from "./tui.ts";
 import { completePath, resolvePath } from "./paths.ts";
 import { safeText } from "./documents.ts";
 import { PreviewViewer } from "./viewer.ts";
 import { QuickOpen } from "./quick-open.ts";
 import { recentFiles } from "./recents.ts";
 import { stopImageWorker } from "./image-client.ts";
-import { isOmpHost } from "./host.ts";
-
-// OMP owns the alternate buffer and mouse modes; Pi ignores this extra option.
-const fullscreen = { fullscreen: true };
-
-// Pi 0.85.1's InteractiveMode closes custom overlays by calling ui.hideOverlay(),
-// which pops the top overlayStack entry — not necessarily ours. If a foreign
-// overlay (or QuickOpen) sits above us, that close would remove the wrong
-// overlay and leave ours mounted but disposed. On Pi our entry is removed
-// ownership-safely through the public OverlayHandle (options.onHandle ->
-// handle.hide()); a synchronous non-capturing claim overlay then makes the LIFO
-// pop inside done() consume a throwaway entry instead of a foreign overlay, and
-// the claim is removed defensively afterwards. Claim + done run in one tick: no
-// render, input, or foreign promise can interleave, and a non-capturing entry
-// never takes focus or consumes input. OMP v18.2 done() already hides the
-// overlay through its own handle, so the workaround is bypassed there.
-const overlayClaim: Component = { render: () => [], invalidate: () => {} };
-
-function closeOwned(tui: TUI, handle: OverlayHandle | undefined, done: () => void): void {
-  if (isOmpHost()) { done(); return; }
-  handle?.hide();
-  const claim = tui.showOverlay(overlayClaim, { nonCapturing: true });
-  try { done(); } finally { claim.hide(); }
-}
 
 export default function piView(pi: ExtensionAPI): void {
-  const shortcut = (process.env.PI_VIEW_SHORTCUT?.trim().toLowerCase() || (process.platform === "win32" ? "ctrl+p" : "super+p")) as KeyId;
-  const modifiers = shortcut.split("+");
-  const key = modifiers.pop()!;
-  if (modifiers.some(modifier => !["ctrl", "alt", "shift", "super"].includes(modifier))
-    || !(/^[a-z0-9]$/.test(key) || Object.values(Key).some(value => typeof value === "string" && value.toLowerCase() === key))) {
-    throw new Error(`Invalid PI_VIEW_SHORTCUT "${safeText(shortcut)}"; use a key such as ctrl+alt+p.`);
+  const configured = process.env.PI_VIEW_SHORTCUT?.trim().toLowerCase() || (process.platform === "win32" ? "ctrl+p" : "super+p");
+  const plusKey = configured === "+" || configured.endsWith("++");
+  const modifiers = (plusKey ? configured.slice(0, -2) : configured).split("+");
+  const key = plusKey ? "+" : modifiers.pop()!;
+  if (plusKey && configured === "+") modifiers.length = 0;
+  const namedKeys: Record<string, string> = { pageup: "pageUp", pagedown: "pageDown" };
+  const order = ["ctrl", "alt", "shift", "super"];
+  const validKey = /^[\x21-\x7e]$/.test(key) || /^(escape|enter|tab|space|backspace|delete|insert|clear|home|end|pageup|pagedown|up|down|left|right|f(?:[1-9]|[12]\d|3[0-5]))$/.test(key);
+  if (modifiers.some((modifier, index) => !order.includes(modifier) || modifiers.indexOf(modifier) !== index) || !validKey) {
+    throw new Error(`Invalid PI_VIEW_SHORTCUT "${safeText(configured)}"; use a key such as ctrl+alt+p.`);
   }
+  modifiers.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const shortcut = [...modifiers, namedKeys[key] ?? key].join("+");
   let cwd = process.cwd();
   let quickPending = false;
   let providerInstalled = false;
@@ -50,7 +32,7 @@ export default function piView(pi: ExtensionAPI): void {
   let closeQuick: (() => void) | undefined;
   let activeViewer: PreviewViewer | undefined;
 
-  const completions = (args: string): AutocompleteItem[] | null => args.startsWith("--")
+  const completions = (args: string): { value: string; label: string }[] | null => args.startsWith("--")
     ? ["--help", "--diagnostics"].filter(value => value.startsWith(args)).map(value => ({ value, label: value }))
     : completePath(args, cwd);
 
@@ -68,7 +50,7 @@ export default function piView(pi: ExtensionAPI): void {
       return;
     }
     let viewer: PreviewViewer | undefined;
-    let handle: OverlayHandle | undefined;
+    let handle: ExtensionOverlayHandle | undefined;
     let localClose: ((force?: boolean) => boolean) | undefined;
     try {
       await ctx.ui.custom<void>((tui, theme, _keys, done) => {
@@ -78,16 +60,16 @@ export default function piView(pi: ExtensionAPI): void {
           if (!force && viewer && !viewer.requestClose()) return false;
           ended = true; viewer?.dispose();
           if (closePreview === localClose) closePreview = undefined;
-          closeOwned(tui, handle, done);
+          handle?.close(); done();
           return true;
         };
-        viewer = new PreviewViewer(tui, theme, localClose, path, initial, recordOpen);
+        viewer = new PreviewViewer(tui, theme, localClose, path, initial, recordOpen, () => handle?.isFocused() ?? true);
         closePreview = localClose;
         activeViewer = viewer;
         return viewer;
       }, {
         overlay: true,
-        overlayOptions: { ...fullscreen, width: "100%", maxHeight: "100%", anchor: "top-left", row: 0, col: 0 },
+        fullscreen: true,
         onHandle: received => { handle = received; },
       });
     } finally {
@@ -102,7 +84,7 @@ export default function piView(pi: ExtensionAPI): void {
     quickPending = true;
     const requested = lifetime;
     let quick: QuickOpen | undefined;
-    let handle: OverlayHandle | undefined;
+    let handle: ExtensionOverlayHandle | undefined;
     let picked: string | undefined;
     try {
       picked = await ctx.ui.custom<string | undefined>((tui, theme, _keys, done) => {
@@ -110,17 +92,13 @@ export default function piView(pi: ExtensionAPI): void {
         const finish = (path?: string) => {
           if (ended) return;
           ended = true; quick?.dispose(); closeQuick = undefined;
-          closeOwned(tui, handle, () => done(path));
+          handle?.close(); done(path);
         };
         closeQuick = () => finish();
         quick = new QuickOpen(tui, theme, ctx.cwd, recentFiles(ctx.sessionManager.getBranch(), ctx.cwd), finish);
         return quick;
       }, {
         overlay: true,
-        // Borrow the preview's alternate screen only when one is already open;
-        // a standalone picker must leave the normal agent viewport behind it.
-        // Nested pickers start below the preview's image-control row.
-        overlayOptions: { ...(closePreview ? fullscreen : {}), width: "80%", maxHeight: "90%", anchor: "top-center", row: closePreview ? 3 : 2 },
         onHandle: received => { handle = received; },
       });
     } finally { quick?.dispose(); closeQuick = undefined; quickPending = false; }
@@ -146,22 +124,31 @@ export default function piView(pi: ExtensionAPI): void {
       if (!isKeyRelease(data)) void showQuick(ctx).catch(error => ctx.ui.notify(safeText((error as Error).message), "error"));
       return { consume: true };
     });
-    // Pi's forced-Tab branch otherwise bypasses command argument completers.
-    // Use its public provider hook when available; Quick Open owns its Tab path
-    // independently, including on hosts without this newer hook.
+    // Keep argument completion on the host's stacked provider.
     if (!providerInstalled && typeof ctx.ui.addAutocompleteProvider === "function") {
       providerInstalled = true;
       ctx.ui.addAutocompleteProvider(current => ({
-        triggerCharacters: current.triggerCharacters,
-        async getSuggestions(lines, row, col, options) {
+        async getSuggestions(lines, row, col, signal, onPartial) {
           const match = /^\/(?:view|v) (.*)$/.exec((lines[row] ?? "").slice(0, col));
           if (match) {
             const items = completions(match[1]);
             return items?.length ? { items, prefix: match[1] } : null;
           }
-          return current.getSuggestions(lines, row, col, options);
+          return current.getSuggestions(lines, row, col, signal, onPartial);
         },
         applyCompletion: current.applyCompletion.bind(current),
+        getInlineHint: current.getInlineHint?.bind(current),
+        trySyncSlashCompletion: current.trySyncSlashCompletion?.bind(current),
+        trySyncModelMentionCompletion: current.trySyncModelMentionCompletion?.bind(current),
+        trySyncInlineReplace: current.trySyncInlineReplace?.bind(current),
+        async getForceFileSuggestions(lines, row, col, signal) {
+          const match = /^\/(?:view|v) (.*)$/.exec((lines[row] ?? "").slice(0, col));
+          if (match) {
+            const items = completions(match[1]);
+            return items?.length ? { items, prefix: match[1] } : null;
+          }
+          return current.getForceFileSuggestions?.(lines, row, col, signal) ?? null;
+        },
         shouldTriggerFileCompletion: current.shouldTriggerFileCompletion?.bind(current),
       }));
     }

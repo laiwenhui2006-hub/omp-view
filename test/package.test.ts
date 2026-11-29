@@ -21,7 +21,7 @@ test("distributed image worker runs under node_modules with plain Node", { timeo
   await cp(new URL("../dist/", import.meta.url), join(installed, "dist"), { recursive: true });
   await cp(new URL("../package.json", import.meta.url), join(installed, "package.json"));
   await symlink(fileURLToPath(new URL("../node_modules/sharp", import.meta.url)), join(dir, "node_modules", "sharp"), "junction");
-  child = spawn(process.execPath, [join(installed, "dist", "image-worker.mjs")], {
+  child = spawn(process.env.PI_VIEW_NODE || "node", [join(installed, "dist", "image-worker.mjs")], {
     stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, NODE_OPTIONS: "" },
   });
   let stdout = "", stderr = "";

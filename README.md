@@ -12,6 +12,8 @@ Preview Markdown, code, images, and PDFs inside [Pi](https://pi.dev) and [Oh My 
 
 </div>
 
+> **OMP 19.3 port (`omp-19.3` branch, `1.1.0-omp.0`).** This fork runs only on Oh My Pi 19.3.x; upstream Pi and older OMP releases are not supported. OMP 19.3 does not deliver mouse events to extensions, so the wheel does nothing in previews, Quick Open, or Neovim; use the keyboard. Neovim's cursor is drawn as reverse video instead of the terminal cursor, and Kitty images use Unicode placeholders where the host supports them.
+
 Press **Cmd+P on macOS, Ctrl+P on Windows, or Super+P on Linux** to open Quick Open.
 
 Use Quick Open to find session files, search text, and inspect images without leaving your agent. Previews refresh when files change. Optional Neovim support lets you edit text and Markdown in place.
@@ -118,7 +120,7 @@ Without terminal graphics, images appear as labels and PDFs use extracted text. 
 
 Quick Open and command Tab completion match filename prefixes case-insensitively, preserving their original spelling. In Quick Open, use arrows to select, `Tab` to complete, and `Enter` to open. The default Quick Open shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` on other platforms. If your terminal intercepts it, use `/view` or [choose another shortcut](#configuration).
 
-Previews reload when the file changes; press `r` to reload manually. Press `o` to browse the file's directory. In OMP, standalone Quick Open uses keyboard navigation; wheel input works when Quick Open is layered over a preview.
+Previews reload when the file changes; press `r` to reload manually. Press `o` to browse the file's directory.
 
 ## Keyboard controls
 
@@ -127,7 +129,7 @@ Press `?` in a preview for help. These controls apply to previews, not an active
 | Action | Keys |
 | --- | --- |
 | Close | `Esc` / `Ctrl+C` |
-| Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn`, wheel |
+| Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn` |
 | Search text or filter a directory; next / previous match | `/`, then `n` / `N` for search matches |
 | Markdown source / PDF text view | `s` |
 | Edit the file with embedded Neovim | `e` (text / Markdown previews) |
@@ -136,12 +138,12 @@ Press `?` in a preview for help. These controls apply to previews, not an active
 | Fetch remote Markdown images | `f`, then `y` to confirm |
 | Zoom; fit / actual raster size | `+` / `-`; `0` / `1` |
 | Pan a zoomed image or PDF | Arrows |
-| Turn PDF pages in image view | `[` / `]`, `PgUp` / `PgDn`, wheel |
+| Turn PDF pages in image view | `[` / `]`, `PgUp` / `PgDn` |
 | Jump to a PDF page | `g`, page number, `Enter` |
 | Reload / browse the directory | `r` / `o` |
 | Help / diagnostics | `?` / `d` |
 
-The wheel scrolls text or turns PDF pages; it never zooms. In PDF text view, the wheel and `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or extracted PDF text.
+In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or extracted PDF text.
 
 Search is case-insensitive and highlights each matching passage in black on bright yellow, including across wrapped lines. Press `/`, enter a query, then `Enter`; use `n` / `N` to move between matching rows. Submit an empty query to clear the highlights.
 
@@ -186,7 +188,7 @@ Check `nvim --version`. Some distribution packages are older than 0.9; use the [
 Press `e` in a text, code, or Markdown preview to edit the actual file on disk. Neovim is embedded over pipes without taking over the terminal; it does not edit a rendered or sanitised preview copy. Files must first pass the viewer's format and size checks.
 
 - `:w` saves. `:q` returns to the preview, `:wq` saves and returns, and `:q!` discards unsaved changes and returns. Neovim still refuses a dirty `:q` and warns about changes on disk.
-- While editing, keys (including `Esc`, `Ctrl+C`, and Quick Open) and the mouse wheel go to Neovim. Exit the editor before opening another preview.
+- While editing, keys (including `Esc`, `Ctrl+C`, and Quick Open) go to Neovim. Exit the editor before opening another preview.
 - User startup files, user plugins, ShaDa, and modelines are disabled. Built-in filetype and syntax support remains available. Neovim is not a sandbox: commands you enter can run programs.
 - Forced shutdown attempts to preserve Neovim's swap file. If one survives, use Neovim's recovery prompt or `nvim -r <file>`. Recovery is not a substitute for saving.
 
@@ -282,7 +284,6 @@ If the issue persists, [open an issue](https://github.com/boonlai/pi-view/issues
 - Image files: 32 MiB. Source images are capped at 40 MP and downsampled to 4096 px per side.
 - PDF files: 128 MiB. Rendered pages are capped at 2400 px on the longest side.
 - Actual-size zoom uses the rendered raster, which may be smaller than the source image.
-- PDF wheel paging has a 200 ms cooldown; reversing direction is immediate.
 
 </details>
 

@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { initTheme } from "@earendil-works/pi-coding-agent";
-import { getThemeByName } from "../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js";
-import { stripTerminalSequences, visibleWidth, type TUI } from "@earendil-works/pi-tui";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { stripVTControlCharacters as stripTerminalSequences } from "node:util";
+import { visibleWidth, type UiHost } from "../src/tui.ts";
 import { QuickOpen } from "../src/quick-open.ts";
+import { LineInput } from "../src/line-input.ts";
 
-initTheme("dark", false);
-const theme = getThemeByName("dark")!;
+const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
 
 async function fixture(t: { after(fn: () => void | Promise<void>): void }, count: number | string[] = 0) {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-quick-"));
@@ -21,7 +22,7 @@ async function fixture(t: { after(fn: () => void | Promise<void>): void }, count
     await writeFile(path, "content"); recent.unshift(path);
   }
   const result: (string | undefined)[] = [];
-  const tui = { terminal: { rows: 24, columns: 80, write() {} }, requestRender() {}, addInputListener: () => () => {} } as unknown as TUI;
+  const tui: UiHost = { size: () => ({ rows: 24, columns: 80 }), requestRender() {}, suspend: async run => run() };
   const quick = new QuickOpen(tui, theme, dir, Promise.resolve(recent), path => result.push(path));
   quick.focused = true;
   t.after(async () => { quick.dispose(); await rm(dir, { recursive: true, force: true }); });
@@ -61,7 +62,7 @@ test("Typing produces matching paths; Tab descends directories and arrows choose
   await writeFile(join(dir, "sub/file-1.png"), "fixture");
   await writeFile(join(dir, "sub/file-2.md"), "fixture");
   type(quick, "su"); quick.handleInput("\t");
-  assert.match(screen(quick), /> sub\//);
+  assert.match(screen(quick), /sub\/file-1\.png/);
   type(quick, "f");
   assert.match(screen(quick), /file-1.png/); assert.match(screen(quick), /file-2.md/);
   quick.handleInput("\x1b[B"); quick.handleInput("\x1b[B"); quick.handleInput("\r");
@@ -100,19 +101,14 @@ test("Enter opens typed relative and absolute paths, including spaces", async t 
 });
 
 test("Home-relative input resolves through the same path completer", async t => {
-  const { dir, quick, result } = await fixture(t);
-  const previousHome = process.env.HOME;
-  const previousUserprofile = process.env.USERPROFILE;
-  process.env.HOME = dir;
-  process.env.USERPROFILE = dir; // Windows: os.homedir() reads USERPROFILE, not HOME
-  t.after(() => {
-    if (previousHome === undefined) delete process.env.HOME; else process.env.HOME = previousHome;
-    if (previousUserprofile === undefined) delete process.env.USERPROFILE; else process.env.USERPROFILE = previousUserprofile;
-  });
-  await writeFile(join(dir, "home.txt"), "fixture");
-  type(quick, "~/ho"); quick.handleInput("\t");
+  const { quick, result } = await fixture(t);
+  const home = await mkdtemp(join(homedir(), ".pi-view-quick-"));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const path = join(home, "home.txt");
+  await writeFile(path, "fixture");
+  type(quick, `~/${basename(home)}/ho`); quick.handleInput("\t");
   quick.handleInput("\r"); await selected(result);
-  assert.equal(result[0], join(dir, "home.txt"));
+  assert.equal(result[0], path);
 });
 
 test("Escape clears typed input first and closes only when empty", async t => {
@@ -149,4 +145,27 @@ test("Entering a quoted flag-like directory keeps subsequent completion inside i
   quick.handleInput("\t"); quick.handleInput("\r");
   await selected(result);
   assert.deepEqual(result, [join(dir, "-folder", "child.txt")]);
+});
+
+test("Line input edits graphemes, paste and shell-style cursor commands", () => {
+  const input = new LineInput();
+  input.handleInput("\x1b[200~hello 界🙂\x1b[201~");
+  input.handleInput("\x1b[D");
+  input.handleInput("\x7f");
+  assert.equal(input.getValue(), "hello 🙂");
+  input.handleInput("\x01");
+  input.handleInput("X");
+  input.handleInput("\x05");
+  input.handleInput("\x17");
+  assert.equal(input.getValue(), "Xhello");
+  input.handleInput("\x0b");
+  input.handleInput("\x15");
+  assert.equal(input.getValue(), "");
+  input.handleInput("\x1b[200~a\nb\x1b[201~");
+  assert.equal(input.getValue(), "a b");
+  assert.match(input.render(4)[0], /\x1b\[7m/);
+  let submitted = "";
+  input.onSubmit = value => { submitted = value; };
+  input.handleInput("\r");
+  assert.equal(submitted, "a b");
 });

@@ -15,7 +15,7 @@ async function buildPackage() {
     platform: "node",
     target: "node22",
     format: "esm",
-    external: ["@earendil-works/*", "sharp"],
+    external: ["@oh-my-pi/*", "sharp"],
     legalComments: "inline",
   })));
   console.log("Built pi-view");

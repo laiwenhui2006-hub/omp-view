@@ -7,9 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
-import { initTheme } from "@earendil-works/pi-coding-agent";
-import { getThemeByName } from "../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js";
-import { CURSOR_MARKER, type TUI, type TuiInputListener } from "@earendil-works/pi-tui";
+import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { UiHost } from "../src/tui.ts";
 import { NvimEditor } from "../src/nvim.ts";
 import { PreviewViewer } from "../src/viewer.ts";
 
@@ -19,8 +18,10 @@ import { PreviewViewer } from "../src/viewer.ts";
 // recoverable swap state after a forced teardown. Skips only when no nvim
 // is on PATH (CI installs one); behavior is identical across platforms.
 
-initTheme("dark", false);
-const theme = getThemeByName("dark")!;
+const identity = (text: string): string => text;
+const theme = Object.assign(currentTheme(), {
+  bold: identity, italic: identity, underline: identity, strikethrough: identity, inverse: identity,
+});
 
 const nvimProbe = spawnSync("nvim", ["--version"], { encoding: "utf8", timeout: 5000 });
 const haveNvim = (nvimProbe.error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT";
@@ -88,26 +89,21 @@ function isolateNvimState(t: { after(callback: () => unknown): void }): { stateR
   return { stateRoot: root, childEnv: { ...process.env } };
 }
 
-function stubTui(): { tui: TUI; listeners: Set<TuiInputListener> } {
-  const listeners = new Set<TuiInputListener>();
-  const terminal = { rows: 18, columns: 72, write: () => {} };
-  const tui = {
-    terminal, mode: "regular", requestRender() {},
-    addInputListener(listener: TuiInputListener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-  } as unknown as TUI;
-  return { tui, listeners };
+function stubTui(): { tui: UiHost } {
+  return { tui: {
+    size: () => ({ rows: 18, columns: 72 }),
+    requestRender() {},
+    suspend: run => run(),
+  } };
 }
 
 function type(viewer: PreviewViewer, keys: string): void {
   for (const char of keys) viewer.handleInput(char);
 }
 
-// Visible preview text. The grid embeds pi-tui's invisible cursor marker
-// mid-content wherever the Neovim cursor sits (typically inside freshly
-// typed text), and the marker survives ANSI stripping — drop it explicitly
-// so content assertions match what a reader sees.
+// Visible preview text without terminal styling.
 function screen(viewer: PreviewViewer): string {
-  return stripVTControlCharacters(viewer.render(72).join("\n")).split(CURSOR_MARKER).join("");
+  return stripVTControlCharacters(viewer.render(72).join("\n"));
 }
 
 async function until(predicate: () => boolean | Promise<boolean>, message: string | (() => string), budget = 5_000): Promise<void> {
@@ -267,7 +263,7 @@ test("a refused paste is echoed visibly and does not end the session", async t =
   editor.input(":setlocal modifiable\r");
   editor.input("Aok"); // append at end of line, not insert at column 0
   await until(() => editor.dirty, "the session edits again after the refusal");
-  assert.ok(editor.render(true).rows.map(row => stripVTControlCharacters(row).split(CURSOR_MARKER).join(""))
+  assert.ok(editor.render(true).rows.map(row => stripVTControlCharacters(row))
     .some(row => row.includes("read onlyok")), "the unlocked buffer accepts input after the echoed refusal");
 });
 
@@ -437,7 +433,7 @@ test("native More pager interaction stays ordered with paste bursts", async t =>
   await until(() => !editor.running, ":wq ends the session", 30_000);
   await until(() => exits.length === 1 && exits[0] === "quit",
     () => `the write-quit surfaces as a user quit\nonExit reasons: ${JSON.stringify(exits)}\nnative rows:\n${
-      editor.render(true).rows.map(row => stripVTControlCharacters(row).split(CURSOR_MARKER).join("")).join("\n")}`);
+      editor.render(true).rows.map(row => stripVTControlCharacters(row)).join("\n")}`);
   assert.equal(await readFile(path, "utf8"), "REWRITTENTAIL\n",
     "the post-pager burst applies keys and paste in order");
 });

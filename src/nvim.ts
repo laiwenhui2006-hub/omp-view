@@ -30,7 +30,7 @@ import { spawn } from "node:child_process";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { Readable } from "node:stream";
 import { dirname, resolve as resolvePath } from "node:path";
-import { decodeKittyPrintable, getCapabilities, parseKey } from "@earendil-works/pi-tui";
+import { keyOf, terminalCapabilities } from "./tui.ts";
 import { DecodeError, decodeMultiStream, encode } from "@msgpack/msgpack";
 import { NvimGrid } from "./nvim-grid.ts";
 import { safeText } from "./documents.ts";
@@ -60,7 +60,6 @@ export interface NvimEditingSession {
   /** Launch Neovim; failures arrive through the editor's own callbacks. */
   start(): void;
   input(data: string): void;
-  wheel(delta: number): void;
   resize(cols: number, rows: number): void;
   render(focused: boolean): { rows: string[]; mode: string };
   dispose(): void;
@@ -184,7 +183,7 @@ export class NvimEditor implements NvimEditingSession {
   constructor(private path: string, private options: NvimEditorOptions, private spawnChild: SpawnFn = spawn) {
     this.path = resolvePath(path);
     this.desired = { cols: Math.max(4, options.cols), rows: Math.max(2, options.rows) };
-    this.grid = new NvimGrid(getCapabilities().trueColor);
+    this.grid = new NvimGrid(terminalCapabilities().truecolor);
   }
 
   get dirty(): boolean { return this._dirty; }
@@ -269,11 +268,6 @@ export class NvimEditor implements NvimEditingSession {
     this.settlePaste();
   }
 
-  wheel(delta: number): void {
-    if (this.finished || !delta) return;
-    const notches = Math.min(3, Math.max(1, Math.round(Math.abs(delta) / 3)));
-    this.enqueue((delta > 0 ? "<ScrollWheelDown>" : "<ScrollWheelUp>").repeat(notches));
-  }
 
   resize(cols: number, rows: number): void {
     const next = { cols: Math.max(4, cols), rows: Math.max(2, rows) };
@@ -687,19 +681,19 @@ function translateKeys(data: string): string {
     }
     const rest = data.slice(offset);
     const sequence = rest.startsWith("\x1b[M") ? rest.slice(0, 6)
-      : /^\x1b(?:\[[0-?]*[ -/]*[@-~]|O.|.)/u.exec(rest)?.[0] ?? "\x1b";
+      : /^\x1b(?:\x1b(?:\[[0-?]*[ -/]*[@-~]|O.)|\[\[[A-E]|\[[0-?]*[ -/]*[@-~]|O.|[\s\S])/u.exec(rest)?.[0] ?? "\x1b";
     offset += sequence.length;
-    if (MOUSE_PACKET.test(sequence) || /^\x1b\[[\d:]+;\d+:3(?:;[\d:]+)?u$/.test(sequence)) continue;
-    const printable = decodeKittyPrintable(sequence);
-    // Kitty's private-use range denotes function keys, not printable glyphs.
-    const point = printable?.codePointAt(0);
-    if (printable !== undefined && point !== undefined && !(point >= 0xe000 && point <= 0xf8ff)
-        && !/^[a-z]$/i.test(printable)) {
-      out += literalNotation(printable);
-      continue;
+    if (MOUSE_PACKET.test(sequence)) continue;
+    const key = keyOf(sequence);
+    if (key?.kind === "release") continue;
+    if (key) {
+      // Typed text carries Kitty's shifted codepoint and non-ASCII glyphs;
+      // modified chords have no text and must retain their key notation.
+      out += key.text !== undefined && key.id !== "space" && key.id !== "shift+space"
+        ? literalNotation(key.text) : notationFor(key.id);
+    } else {
+      out += literalNotation(sequence);
     }
-    const key = parseKey(sequence);
-    out += key !== undefined ? notationFor(key) : literalNotation(sequence);
   }
   return out;
 }
@@ -717,13 +711,13 @@ function notationFor(keyId: string): string {
   }
   if (modifiers.length === 0) {
     if (base === "space") return " ";
-    if (base.length === 1) return base === "<" ? "<LT>" : base;
+    if ([...base].length === 1) return base === "<" ? "<LT>" : base;
     const named = NOTATION_BY_KEY[base];
     return named ? `<${named}>` : "";
   }
   let inner = NOTATION_BY_KEY[base];
   if (!inner) {
-    if (base.length !== 1) return "";
+    if ([...base].length !== 1) return "";
     // Shifted letters and symbols are their own characters when shift is the
     // only modifier; combined modifiers keep the uppercased base.
     if (modifiers.length === 1 && modifiers[0] === "shift") return base === "<" ? "<LT>" : base.toUpperCase();

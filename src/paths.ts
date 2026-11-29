@@ -9,7 +9,7 @@ import { opendirSync, statSync, type Dirent } from "node:fs";
 import { opendir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import * as path from "node:path";
-import type { AutocompleteItem } from "@earendil-works/pi-tui";
+type AutocompleteItem = { value: string; label: string };
 
 export interface FileEntry {
 	name: string;
