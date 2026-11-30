@@ -10585,11 +10585,12 @@ var LANGUAGE_ALIASES = {
 };
 function languageFromPath(path4) {
   const name = basename2(path4).toLowerCase();
+  if (name === ".env" || name.startsWith(".env.")) return "env";
   if (name === "dockerfile" || name.startsWith("dockerfile.") || name === "containerfile") return "dockerfile";
   if (name === "cmakelists.txt") return "cmake";
   if (name === "makefile") return "make";
   const extension = extname2(name).slice(1);
-  return extension ? LANGUAGE_ALIASES[extension] ?? extension : void 0;
+  return Object.hasOwn(LANGUAGE_ALIASES, extension) ? LANGUAGE_ALIASES[extension] : extension || void 0;
 }
 function markdownSourceUnits(source) {
   const units = [];
@@ -11600,8 +11601,14 @@ var PreviewViewer = class {
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
       const start = Math.max(0, this.picker.selected - this.bodyHeight + 1);
+      const symbols = this.theme.symbols;
+      const defaultIcon = symbols.langIcon(void 0);
+      const iconWidth = symbols.preset === "ascii" ? 6 : 2;
       body = entries.slice(start, start + this.bodyHeight).map((entry, i) => {
-        const line = `${start + i === this.picker.selected ? ">" : " "} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
+        const glyph = entry.directory ? symbols.icon("folder") : symbols.langIcon(languageFromPath(entry.name));
+        const icon = !entry.directory && (!glyph || glyph === defaultIcon) ? symbols.icon("file") : glyph;
+        const padding = " ".repeat(Math.max(0, iconWidth - visibleWidth(icon)));
+        const line = `${start + i === this.picker.selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
         return truncateToWidth(start + i === this.picker.selected ? this.theme.fg("accent", line) : line, width);
       });
       if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; a/A creates, Backspace goes to parent", width)];

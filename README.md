@@ -175,7 +175,7 @@ The keys are chosen so one key never means two things on the same screen: `h` / 
 
 ### Managing files in a directory
 
-`/view <directory>` (or `o` in a preview) lists the directory, directories first. The keys follow Emacs Dired and act on the selected entry:
+`/view <directory>` (or `o` in a preview) lists directories first. Each row shows the current OMP theme's folder or file-type icon beside the name. Unrecognized files use a generic file icon; directories keep their trailing `/`. The keys follow Emacs Dired and act on the selected entry.
 
 After opening an entry, `q` or `Esc` returns to the directory listing with its filter and selection restored. For example, from `project/src/file.ts`, opened by browsing `/view project`, successive presses return to `src/`, then `project/`, then the composer. A file opened directly has no directory level to return to.
 

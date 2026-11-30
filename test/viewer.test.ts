@@ -225,10 +225,10 @@ test("Directory view creates, renames and deletes files and directories", async 
   const { viewer, dir, closes } = await setup(t);
   await screen(viewer, value => value.includes("a/A: new file/dir"), 120);
   viewer.handleInput("a"); type(viewer, "notes.txt");
-  assert.match(await screen(viewer, value => value.includes("Created notes.txt")), /(^|\n)> notes\.txt/);
+  assert.match(await screen(viewer, value => value.includes("Created notes.txt")), /^> \S+ +notes\.txt/m);
   assert.equal(await readFile(join(dir, "notes.txt"), "utf8"), "");
   viewer.handleInput("A"); type(viewer, "box");
-  assert.match(await screen(viewer, value => value.includes("Created box/")), /(^|\n)> box\//);
+  assert.match(await screen(viewer, value => value.includes("Created box/")), /^> \S+ +box\//m);
   viewer.handleInput("a"); type(viewer, "box");
   await screen(viewer, value => value.includes("box already exists"));
   viewer.handleInput("a"); type(viewer, "../escape.txt");
@@ -239,7 +239,7 @@ test("Directory view creates, renames and deletes files and directories", async 
   await screen(viewer, value => value.includes("notes.txt already exists"));
   assert.ok((await stat(join(dir, "box"))).isDirectory(), "a rename must never overwrite another entry");
   viewer.handleInput("R"); viewer.handleInput("\x15"); type(viewer, "crate");
-  assert.match(await screen(viewer, value => value.includes("Renamed to crate")), /(^|\n)> crate\//);
+  assert.match(await screen(viewer, value => value.includes("Renamed to crate")), /^> \S+ +crate\//m);
   await writeFile(join(dir, "crate", "inner.txt"), "inside");
 
   viewer.handleInput("D");
@@ -275,17 +275,34 @@ test("Directory view deletes a symlink but not its target, and navigation keeps 
   viewer.handleInput("l");
   await screen(viewer, value => value.includes("kept content"));
   viewer.handleInput("o");
-  assert.match(await screen(viewer, value => value.includes("kept.txt")), /(^|\n)> kept\.txt/);
+  assert.match(await screen(viewer, value => value.includes("kept.txt")), /^> \S+ +kept\.txt/m);
   viewer.handleInput("^");
-  assert.match(await screen(viewer, value => value.includes("real/")), /(^|\n)> real\//);
+  assert.match(await screen(viewer, value => value.includes("real/")), /^> \S+ +real\//m);
   // Dired motion: M-> / M-< jump to the ends, n / p step.
   viewer.handleInput("\x1b>");
-  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> z\.txt/);
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /^> \S+ +z\.txt/m);
   viewer.handleInput("\x1b<");
   viewer.handleInput("n");
-  assert.doesNotMatch(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> real\//);
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(72).join("\n")), /^> \S+ +real\//m);
   viewer.handleInput("p");
-  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> real\//);
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /^> \S+ +real\//m);
+});
+
+test("Directory rows distinguish folders, known file types and unrecognized files", async t => {
+  const { viewer, dir } = await setup(t);
+  const { symbols } = theme;
+  await mkdir(join(dir, "assets.png"));
+  const files = [
+    ["photo.PNG", symbols.langIcon("image")], ["notes.md", symbols.langIcon("markdown")],
+    ["main.py", symbols.langIcon("python")], ["blob.constructor", symbols.icon("file")],
+  ] as const;
+  for (const [name] of files) await writeFile(join(dir, name), "");
+  viewer.handleInput("r");
+  const rows = (await screen(viewer, s => s.includes("photo.PNG"))).split("\n");
+  for (const [name, icon] of [["assets.png/", symbols.icon("folder")], ...files]) {
+    const row = rows.find(line => line.trimEnd().endsWith(` ${name}`));
+    assert.equal(row?.slice(2, row.lastIndexOf(name)).trim(), icon, name);
+  }
 });
 
 test("q and Esc unwind directory selections and filters one level at a time", async t => {
@@ -294,7 +311,7 @@ test("q and Esc unwind directory selections and filters one level at a time", as
   await writeFile(join(dir, "nested", "first.txt"), "not selected");
   await writeFile(join(dir, "nested", "second.txt"), "selected content");
   viewer.handleInput("r");
-  await screen(viewer, s => s.includes("> nested/"));
+  await screen(viewer, s => /^> \S+ +nested\//m.test(s));
   viewer.handleInput("/"); type(viewer, "nest");
   viewer.handleInput("\r");
   await screen(viewer, s => s.includes("first.txt"));
@@ -304,9 +321,9 @@ test("q and Esc unwind directory selections and filters one level at a time", as
   viewer.handleInput("?"); viewer.handleInput("\x1b");
   await screen(viewer, s => s.includes("selected content"));
   viewer.handleInput("q");
-  await screen(viewer, s => s.includes("filter: second") && s.includes("> second.txt") && !s.includes("first.txt"), 200);
+  await screen(viewer, s => s.includes("filter: second") && /^> \S+ +second\.txt/m.test(s) && !s.includes("first.txt"), 200);
   viewer.handleInput("\x1b");
-  await screen(viewer, s => s.includes("filter: nest") && s.includes("> nested/"), 200);
+  await screen(viewer, s => s.includes("filter: nest") && /^> \S+ +nested\//m.test(s), 200);
   assert.equal(closes(), 0);
   viewer.handleInput("q");
   assert.equal(closes(), 1);
@@ -484,7 +501,7 @@ test("Help takes precedence over the hidden picker for keyboard scrolling and sl
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /· match \d/);
   viewer.handleInput("b");
   const picker = await screen(viewer, value => value.includes("solo.txt"));
-  assert.match(picker, /(^|\n)> solo\.txt/); // hidden selection never moved
+  assert.match(picker, /^> \S+ +solo\.txt/m); // hidden selection never moved
   assert.ok(!picker.includes("· filter:"), "filter must stay empty while searching help");
 });
 
