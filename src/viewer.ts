@@ -68,14 +68,14 @@ function markdownSourceUnits(source: string): string[] {
   for (const token of lexer(source)) { walk([token]); flush(); }
   return units;
 }
-const HELP = `pi-view — local previews; nothing is sent to the model
+const HELP = `omp-view — local previews; nothing is sent to the model
 
 /view <path> or /v <path>    Tab completes files and directories
 /view or /v                Quick Open: recent session files and paths
-Cmd+P / Ctrl+P on Windows   Quick Open (inside pi-view, Ctrl+P moves up)
+Cmd+P / Ctrl+P on Windows   Quick Open (inside omp-view, Ctrl+P moves up)
 /view --diagnostics        Terminal capabilities and PDF dependencies
 
-Emacs chords act as the keys they name on every pi-view screen:
+Emacs chords act as the keys they name on every omp-view screen:
 C-p C-n C-b C-f = Up Down Left Right · M-v C-v = PgUp PgDn · M-< M-> = Home End
 (Alt/Meta chords need Option sent as Alt in macOS terminals.)
 
@@ -299,12 +299,12 @@ export class PreviewViewer {
 
   private async showDiagnostics(): Promise<void> {
     const cap = capabilities();
-    this.panel = ["pi-view diagnostics", "", ...cap.details, "", "Checking PDF tools…"].join("\n");
+    this.panel = ["omp-view diagnostics", "", ...cap.details, "", "Checking PDF tools…"].join("\n");
     this.offset = 0; this.clearFrames(); this.redraw(true);
     const panel = this.panel;
     const media = await mediaDiagnostics();
     if (!this.closed && this.panel === panel) {
-      this.panel = ["pi-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
+      this.panel = ["omp-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
       this.redraw(true);
     }
   }
@@ -892,7 +892,7 @@ export class PreviewViewer {
   render(width: number): string[] {
     width = Math.max(1, width);
     const quit = this.parents.length || this.focusImage || (this.panel && (this.document || this.picker)) ? "back" : "close";
-    if (this.ui.size().rows < 6) return [truncateToWidth(`pi-view · enlarge terminal · Esc: ${quit}`, width)];
+    if (this.ui.size().rows < 6) return [truncateToWidth(`omp-view · enlarge terminal · Esc: ${quit}`, width)];
     this.requestedImages.clear();
     this.width = Math.max(1, width);
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
@@ -901,7 +901,7 @@ export class PreviewViewer {
     this.visibleImages = [];
     const document = this.document;
     let title = this.picker ? this.picker.directory : this.path;
-    if (this.panel) title = "pi-view";
+    if (this.panel) title = "omp-view";
     if (this.loading) body = ["Loading…"];
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();

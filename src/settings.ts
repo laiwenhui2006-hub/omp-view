@@ -1,4 +1,4 @@
-// Persistent viewer preference for pi-view.
+// Persistent viewer preference for omp-view.
 //
 // One user preference exists today (source line numbers). It lives in a small
 // JSON file under the user's config directory so it survives file switches,

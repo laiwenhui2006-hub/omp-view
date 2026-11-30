@@ -191,7 +191,7 @@ test("Windows defaults to Ctrl+P for both legacy and Kitty input encodings", asy
   await until(() => app.focused() instanceof QuickOpen);
   app.send("\x1b");
   await until(() => !app.hasOverlay());
-  // Inside a pi-view screen Ctrl+P is the Emacs "up" chord, not Quick Open.
+  // Inside a omp-view screen Ctrl+P is the Emacs "up" chord, not Quick Open.
   const path = join(app.cwd, "rows.txt"); await writeFile(path, "row\n".repeat(40));
   void app.commands.get("view")!.handler(path, app.context);
   await until(() => app.focused() instanceof PreviewViewer && stripVTControlCharacters(app.focused()!.render(80).join("\n")).includes("row"));

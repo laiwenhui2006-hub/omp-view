@@ -1,5 +1,5 @@
 /**
- * The single seam between pi-view and the OMP host UI library.
+ * The single seam between omp-view and the OMP host UI library.
  *
  * OMP (>= 19.2) removed the component-style `@earendil-works/pi-tui`; an
  * extension now draws through `ctx.ui.custom` with a rows object
@@ -50,7 +50,7 @@ export function isKeyRelease(data: string): boolean {
 }
 
 /**
- * Emacs motion chords and the keys they stand for. pi-view screens read key
+ * Emacs motion chords and the keys they stand for. omp-view screens read key
  * ids through `motionId`, so C-p/C-n/C-b/C-f, M-v/C-v and M-</M-> act exactly
  * like ↑/↓/←/→, PgUp/PgDn and Home/End everywhere.
  */
@@ -65,7 +65,7 @@ export function motionId(id: string): string {
   return Object.hasOwn(EMACS_MOTION, id) ? EMACS_MOTION[id] : id;
 }
 
-/** Chords pi-view screens use themselves: Emacs motion, C-s/C-r search, C-g cancel. */
+/** Chords omp-view screens use themselves: Emacs motion, C-s/C-r search, C-g cancel. */
 export function isViewChord(id: string): boolean {
   return Object.hasOwn(EMACS_MOTION, id) || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
 }

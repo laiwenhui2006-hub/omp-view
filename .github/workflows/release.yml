@@ -102,9 +102,9 @@ jobs:
 
           const archive = process.env.ARCHIVE;
           const pkg = JSON.parse(execFileSync("tar", ["-xOzf", archive, "package/package.json"], { encoding: "utf8" }));
-          assert.equal(pkg.name, "@boonlai/pi-view");
+          assert.equal(pkg.name, "omp-view");
           assert.match(pkg.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-          assert.equal(basename(archive), `boonlai-pi-view-${pkg.version}.tgz`);
+          assert.equal(basename(archive), `omp-view-${pkg.version}.tgz`);
           const integrity = `sha512-${createHash("sha512").update(readFileSync(archive)).digest("base64")}`;
           const url = `https://registry.npmjs.org/${encodeURIComponent(pkg.name)}/${encodeURIComponent(pkg.version)}`;
           const response = await fetch(url);

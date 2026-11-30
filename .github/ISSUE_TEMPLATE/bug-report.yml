@@ -1,12 +1,12 @@
 name: Bug report
-description: Report a problem with pi-view.
+description: Report a problem with omp-view.
 title: "[Bug]: "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Check whether the problem still occurs with the latest pi-view release and review the README's troubleshooting section before reporting.
+        Check whether the problem still occurs with the latest omp-view release and review the README's troubleshooting section before reporting.
         Remove credentials, personal paths, and private content from logs, screenshots, and sample files.
   - type: textarea
     id: problem
@@ -29,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: pi-view version
+      label: omp-view version
       description: For a Git or local installation, include the commit if known.
     validations:
       required: true

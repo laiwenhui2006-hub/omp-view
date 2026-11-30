@@ -353,7 +353,7 @@ test("Emacs chords move like the keys they name; C-s searches incrementally; C-g
   assert.equal(closes(), 0);
 
   viewer.handleInput("?");
-  await screen(viewer, value => value.includes("pi-view — local previews"));
+  await screen(viewer, value => value.includes("omp-view — local previews"));
   viewer.handleInput("q");
   await screen(viewer, value => value.includes("row 0"));
   assert.equal(closes(), 0);
@@ -492,9 +492,9 @@ test("Help takes precedence over the hidden picker for keyboard scrolling and sl
   viewer.handleInput("r");
   await screen(viewer, value => value.includes("solo.txt"));
   viewer.handleInput("?");
-  assert.match(await screen(viewer, value => value.includes("pi-view — local previews")), /pi-view · 1\//);
+  assert.match(await screen(viewer, value => value.includes("omp-view — local previews")), /omp-view · 1\//);
   viewer.handleInput("\x1b[B"); viewer.handleInput("\x1b[B"); viewer.handleInput("\x1b[B");
-  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /pi-view · 4\//);
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /omp-view · 4\//);
   viewer.handleInput("/");
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")).split("\n").at(-1) ?? "", /^search: /);
   type(viewer, "Quick Open");

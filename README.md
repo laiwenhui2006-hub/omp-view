@@ -1,13 +1,11 @@
 <div align="center">
 
-# pi-view
+# omp-view
 
 **Preview files without leaving your agent.**
 
-Preview Markdown, code, images, and PDFs inside [Pi](https://pi.dev) and [Oh My Pi](https://github.com/can1357/oh-my-pi). Opening a preview does not add the file's contents to the model context.
+Preview Markdown, code, images, and PDFs inside [Oh My Pi](https://github.com/can1357/oh-my-pi). This plugin is an OMP port of [pi-view](https://github.com/boonlai/pi-view); opening a preview does not add the file's contents to the model context.
 
-[![npm version](https://img.shields.io/npm/v/@boonlai/pi-view?color=cb3837)](https://www.npmjs.com/package/@boonlai/pi-view)
-[![Pi package](https://img.shields.io/badge/Pi-package-8b5cf6)](https://pi.dev/packages/@boonlai/pi-view)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
 </div>
@@ -18,7 +16,7 @@ Press **Cmd+P on macOS, Ctrl+P on Windows, or Super+P on Linux** to open Quick O
 
 Use Quick Open to find session files, search text, and inspect images without leaving your agent. Previews refresh when files change. Optional Emacs support lets you edit text and Markdown files.
 
-[![Animated pi-view tour showing file navigation, Markdown, search, code editing, image controls, PDFs and text](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)
+[![Animated omp-view tour showing file navigation, Markdown, search, code editing, image controls, PDFs and text](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)
 
 <details>
 <summary>See Markdown, code, image, and PDF previews</summary>
@@ -53,16 +51,14 @@ Press `x` in a Markdown preview (rendered or source) for a mind map of the docum
 
 ## Quick start
 
-Requires Node.js 22.19 or newer. For OMP's image worker, keep `node` on `PATH` or set `PI_VIEW_NODE` to its executable path. Package dependencies are installed with pi-view.
+Requires Node.js 22.19 or newer. For OMP's image worker, keep `node` on `PATH` or set `PI_VIEW_NODE` to its executable path. Package dependencies are installed with omp-view.
 
-Install the published package from [npm](https://www.npmjs.com/package/@boonlai/pi-view):
+From this fork's checkout, build the plugin and link it into OMP:
 
 ```bash
-# Pi
-pi install npm:@boonlai/pi-view
-
-# Oh My Pi
-omp plugin install @boonlai/pi-view
+npm ci
+npm run build
+omp plugin link .
 ```
 
 Restart your agent, then open a file:
@@ -74,28 +70,6 @@ Restart your agent, then open a file:
 The file opens in a full-screen preview. Press `/` to search, `s` to switch between rendered Markdown and source, and `Esc` to close. Use `/view` without a path for Quick Open; `/v` is an alias.
 
 Text, Markdown, and image decoding need no extra tools. PDF previews require Poppler, editing requires Emacs, and inline images require a graphics-capable terminal supported by your host. See [optional support](#optional-support) for setup and fallbacks.
-
-<details>
-<summary>Install from Git instead</summary>
-
-Git installs follow the repository rather than an npm release.
-
-```bash
-# Pi
-pi install git:github.com/boonlai/pi-view
-
-# Oh My Pi
-omp plugin install git+https://github.com/boonlai/pi-view.git
-```
-
-For SSH:
-
-```bash
-pi install git:git@github.com:boonlai/pi-view
-omp install git+ssh://git@github.com/boonlai/pi-view.git
-```
-
-</details>
 
 ## What you can view
 
@@ -129,7 +103,7 @@ Previews reload when the file changes; press `r` to reload manually. Press `o` t
 
 Press `?` in a preview for help. These controls apply to previews, not to Emacs while you edit.
 
-Every pi-view screen (previews, directories, Quick Open, mind maps) also accepts the Emacs motion chords as the keys they name, so muscle memory carries over:
+Every omp-view screen (previews, directories, Quick Open, mind maps) also accepts the Emacs motion chords as the keys they name, so muscle memory carries over:
 
 | Emacs chord | Same as |
 | --- | --- |
@@ -171,7 +145,7 @@ Search is case-insensitive and highlights each matching passage in black on brig
 
 Name and search prompts edit like the Emacs minibuffer: `C-a` / `C-e` line start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, `C-k` / `C-u` delete to the end / start.
 
-The keys are chosen so one key never means two things on the same screen: `h` / `l` always move left / right (scroll, pan, parent / open), which is why line numbers moved from `l` to `#`. While a pi-view screen is open, a Quick Open shortcut that is also one of these chords (Windows' default `Ctrl+P`) moves instead of opening Quick Open.
+The keys are chosen so one key never means two things on the same screen: `h` / `l` always move left / right (scroll, pan, parent / open), which is why line numbers moved from `l` to `#`. While a omp-view screen is open, a Quick Open shortcut that is also one of these chords (Windows' default `Ctrl+P`) moves instead of opening Quick Open.
 
 ### Managing files in a directory
 
@@ -191,7 +165,7 @@ After opening an entry, `q` or `Esc` returns to the directory listing with its f
 | Re-read the directory | `g` or `r` |
 | Filter by name | `/` or `C-s` |
 
-Names are single path components; pi-view never overwrites an existing entry when creating or renaming. Deleting is permanent (no Trash): a directory goes with everything in it, while a symbolic link is removed without touching its target. `Esc` or `C-g` cancels a name prompt or delete confirmation.
+Names are single path components; omp-view never overwrites an existing entry when creating or renaming. Deleting is permanent (no Trash): a directory goes with everything in it, while a symbolic link is removed without touching its target. `Esc` or `C-g` cancels a name prompt or delete confirmation.
 
 ## Optional support
 
@@ -229,7 +203,7 @@ Editing requires terminal Emacs, with `emacs` on `PATH`.
 | Debian / Ubuntu | `sudo apt install emacs-nox` |
 | Windows (Chocolatey) | `choco install emacs` |
 
-Press `e` in a text, code, or Markdown preview to edit the actual file on disk. The host hands the whole terminal to `emacs -nw <file>`; pi-view does not edit a rendered or sanitised preview copy. Files must first pass the viewer's format and size checks.
+Press `e` in a text, code, or Markdown preview to edit the actual file on disk. The host hands the whole terminal to `emacs -nw <file>`; omp-view does not edit a rendered or sanitised preview copy. Files must first pass the viewer's format and size checks.
 
 - `C-x C-s` saves and `C-x C-c` returns to the preview, which reloads the file. Emacs asks about unsaved buffers before it exits.
 - Emacs loads your init file and packages as usual. It is not a sandbox: commands you run can run programs.
@@ -295,13 +269,13 @@ keybind = super+p=csi:112;9u
 
 ## Files, network, and saved state
 
-Previewing does not modify the source file or submit its contents to the model. Editing with `e` is separate: Emacs reads the real file, and `C-x C-s` writes it. Your agent can still read files through its own tools independently of pi-view.
+Previewing does not modify the source file or submit its contents to the model. Editing with `e` is separate: Emacs reads the real file, and `C-x C-s` writes it. Your agent can still read files through its own tools independently of omp-view.
 
 Remote Markdown images stay blocked until you press `f`, then `y` to approve fetching. Only approve URLs you trust. Pressing `r` reloads the preview; it does not grant network permission. SVG external resources are rejected, and previews do not execute scripts.
 
 Quick Open finds file paths in the current session branch. Successful file opens add a `pi-view-open` entry containing the path to the host session, not the file contents. Session retention is managed by the host.
 
-The source line-number preference is shared across files and sessions in `pi-view/settings.json` under the first available configuration root: `XDG_CONFIG_HOME`, `APPDATA`, or `~/.config`. pi-view does not change Pi or OMP settings to store this preference. Preference I/O failures do not interrupt previews; failed reads use the default of no line numbers.
+The source line-number preference is shared across files and sessions in `pi-view/settings.json` under the first available configuration root: `XDG_CONFIG_HOME`, `APPDATA`, or `~/.config`. omp-view does not change Pi or OMP settings to store this preference. Preference I/O failures do not interrupt previews; failed reads use the default of no line numbers.
 
 ## Troubleshooting
 
@@ -331,24 +305,14 @@ If the issue persists, [open an issue](https://github.com/boonlai/pi-view/issues
 
 Choose the action you need; these are alternatives, not a sequence.
 
-| Action | Pi |
-| --- | --- |
-| Update | `pi update npm:@boonlai/pi-view` |
-| Enable or disable | `pi config` |
-| Remove | `pi remove npm:@boonlai/pi-view` |
-
-For a Git installation, pass the original Git source to `pi update` or `pi remove` instead.
-
 | Action | OMP |
 | --- | --- |
-| Update | `omp plugin install @boonlai/pi-view --force` |
-| Disable | `omp plugin disable @boonlai/pi-view` |
-| Re-enable | `omp plugin enable @boonlai/pi-view` |
-| Remove | `omp plugin uninstall @boonlai/pi-view` |
+| Update the linked checkout | `npm ci && npm run build` in the checkout |
+| Disable | `omp plugin disable omp-view` |
+| Re-enable | `omp plugin enable omp-view` |
+| Remove | `omp plugin uninstall omp-view` |
 
-For a Git installation, reinstall its original URL with `--force`. Use `omp plugin list` to find its installed name for enabling, disabling, or uninstalling.
-
-Restart the host after changing the installation. Uninstalling does not remove opened-file entries from existing host sessions or the saved line-number preference. To reset that preference, close the hosts and delete only pi-view's `settings.json` from the [configuration location above](#files-network-and-saved-state).
+Restart the host after changing the installation. Uninstalling does not remove opened-file entries from existing host sessions or the saved line-number preference. To reset that preference, close the hosts and delete only omp-view's `settings.json` from the [configuration location above](#files-network-and-saved-state).
 
 ## Development
 
@@ -369,6 +333,6 @@ omp -e ./dist/index.js
 
 Dependency updates that change bundled code also need rebuilt `dist/` files committed before merging; Dependabot does not generate them. Update the Pi SDK packages together and review their peer dependency ranges. Node.js type definitions stay on major 22 to match the minimum supported runtime.
 
-For maintainers, see [releasing pi-view](https://github.com/boonlai/pi-view/blob/main/docs/releasing.md) for the npm release process.
+The [upstream release notes](https://github.com/boonlai/pi-view/blob/main/docs/releasing.md) describe the original package, not an npm release of this fork.
 
 [MIT licensed](LICENSE).

@@ -1,4 +1,6 @@
-# Releasing pi-view
+# Upstream release history: pi-view
+
+These instructions refer to the original `@boonlai/pi-view` package, not the local `omp-view` fork. For the fork, use the [checkout installation instructions](../README.md#quick-start).
 
 The npm package is `@boonlai/pi-view`. Version `0.3.1` was published with owner authentication and has no GitHub Actions provenance; subsequent releases use trusted publishing. The historical `v0.3.0` tag refers to the unscoped name. Do not move it or run its publish job. See the README for installation instructions.
 

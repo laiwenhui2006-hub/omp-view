@@ -18,7 +18,7 @@ async function buildPackage() {
     external: ["@oh-my-pi/*", "sharp"],
     legalComments: "inline",
   })));
-  console.log("Built pi-view");
+  console.log("Built omp-view");
 }
 
 await buildPackage();
