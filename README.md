@@ -2,6 +2,8 @@
 
 # omp-view
 
+English · [简体中文](README.zh-CN.md)
+
 **Preview files without leaving your agent.**
 
 Preview Markdown, code, images, and PDFs inside [Oh My Pi](https://github.com/can1357/oh-my-pi). This plugin is an OMP port of [pi-view](https://github.com/boonlai/pi-view); opening a preview does not add the file's contents to the model context.
@@ -10,40 +12,40 @@ Preview Markdown, code, images, and PDFs inside [Oh My Pi](https://github.com/ca
 
 </div>
 
-> **OMP 19.3 port (`omp-19.3` branch, `1.1.0-omp.0`).** This fork runs only on Oh My Pi 19.3.x; upstream Pi and older OMP releases are not supported. OMP 19.3 does not deliver mouse events to extensions, so the wheel does nothing in previews or Quick Open; use the keyboard. Kitty images use Unicode placeholders where the host supports them.
+> **Compatibility:** `omp-view` targets Oh My Pi 19.3.x. Upstream Pi and older OMP releases are not supported. Use the keyboard for navigation: OMP 19.3 does not deliver mouse wheel events to extensions.
 
 Press **Cmd+P on macOS, Ctrl+P on Windows, or Super+P on Linux** to open Quick Open.
 
 Use Quick Open to find session files, search text, and inspect images without leaving your agent. Previews refresh when files change. Optional Emacs support lets you edit text and Markdown files.
 
-[![Animated omp-view tour showing file navigation, Markdown, search, code editing, image controls, PDFs and text](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif)
+[![Upstream pi-view tour: Markdown, search, images and PDFs](docs/assets/showcase.gif)](docs/assets/showcase.gif)
 
 <details>
 <summary>See Markdown, code, image, and PDF previews</summary>
 
 ### Quick Open
 
-[![Quick Open showing path completion and a selected image file](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/quick-open.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/quick-open.png)
+[![Quick Open and path completion](docs/assets/screenshots/quick-open.png)](docs/assets/screenshots/quick-open.png)
 
 Quick Open completes paths and opens files without leaving your session. Select a screenshot to view it at full size.
 
 ### Markdown
 
-[![Rendered Markdown preview with headings, links, code blocks, and keyboard controls](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/markdown.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/markdown.png)
+[![Rendered Markdown preview](docs/assets/screenshots/markdown.png)](docs/assets/screenshots/markdown.png)
 
 Press `x` in a Markdown preview (rendered or source) for a mind map of the document; `/mindmap <file.md>` opens one directly. The map holds headings, list items, code blocks, tables and images, following [markmap](https://markmap.js.org/) rules and front-matter options. Terminals with an image protocol get a rasterized picture; others, or `v`, get a box-drawing text map. In the map: arrows or `h`/`j`/`k`/`l` move, `Space` folds, `1`–`9` expand to a depth, `0` expands all, `+` / `-` zoom, `/` and `n` / `N` search, `r` reloads, and `q` / `Esc` return to the preview. The map follows edits to the file.
 
 ### Code
 
-[![TypeScript preview with syntax highlighting and source line numbers](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/code.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/code.png)
+[![Source code with syntax highlighting](docs/assets/screenshots/code.png)](docs/assets/screenshots/code.png)
 
 ### Images
 
-[![Image preview fitted to the terminal with zoom and pan controls](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/image.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/image.png)
+[![Image preview](docs/assets/screenshots/image.png)](docs/assets/screenshots/image.png)
 
 ### PDFs
 
-[![PDF page preview with page count, zoom, and navigation controls](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/pdf.png)](https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/screenshots/pdf.png)
+[![PDF page preview](docs/assets/screenshots/pdf.png)](docs/assets/screenshots/pdf.png)
 
 </details>
 
@@ -53,9 +55,11 @@ Press `x` in a Markdown preview (rendered or source) for a mind map of the docum
 
 Requires Node.js 22.19 or newer. For OMP's image worker, keep `node` on `PATH` or set `PI_VIEW_NODE` to its executable path. Package dependencies are installed with omp-view.
 
-From this fork's checkout, build the plugin and link it into OMP:
+Clone the repository, build the plugin and link the checkout into OMP:
 
 ```bash
+git clone https://github.com/laiwenhui2006-hub/omp-view.git
+cd omp-view
 npm ci
 npm run build
 omp plugin link .
@@ -183,7 +187,7 @@ PDFs require all three Poppler tools on `PATH`: `pdfinfo`, `pdftoppm`, and `pdft
 
 On Windows, Chocolatey's Poppler package does not add its tools directory to `PATH`. Add the installed `Library\bin` directory, typically `C:\ProgramData\chocolatey\lib\poppler\tools\poppler-<version>\Library\bin`, to your user `PATH`. Use the actual installed version directory, not the placeholder.
 
-Check from the terminal where you start Pi or OMP:
+Check from the terminal where you start OMP:
 
 ```bash
 pdfinfo -v
@@ -211,7 +215,7 @@ Press `e` in a text, code, or Markdown preview to edit the actual file on disk. 
 
 ### Inline graphics
 
-Inline images, Markdown images, and PDF page images follow the host's detected image protocol. There is no separate image-conversion utility to install. Terminal and multiplexer support can differ between Pi and OMP; `/view --diagnostics` reports the detected protocol rather than assuming support from the terminal name.
+Inline images and PDF pages use the host's detected image protocol. No separate image-conversion utility is needed. Run `/view --diagnostics` inside the terminal or multiplexer you use.
 
 Markdown images keep their natural raster size, shrinking to fit the available space. Small images such as badges do not expand to fill the preview. Press `i` or `Enter` to focus an image and use the zoom controls.
 
@@ -219,17 +223,14 @@ Unsupported terminals fall back to image labels and PDF text. Set `PI_VIEW_IMAGE
 
 ## Compatibility
 
-Both hosts load the same extension bundle, with host-specific handling for overlays, input, and graphics.
-
 | Component | Requirement or project target |
 | --- | --- |
 | Node.js | 22.19+; OMP's image worker needs a Node executable |
-| Pi | Declared SDK ranges: `>=0.85.1 <0.86.0`, `>=0.99.2 <0.100.0` or `>=1.0.0 <1.1.0`; development SDK: 1.0.0 |
-| Oh My Pi | CI runtime pin: 18.2.4 |
+| Oh My Pi | 19.3.x (`>=19.3.0 <19.4.0`); development SDK: 19.3.0 |
 | Operating systems | CI is configured for Linux, macOS, and Windows |
 | Terminal graphics | Depends on the host's detected protocol; text fallbacks are available |
 
-These SDK and CI targets do not establish compatibility with every host release or terminal. See the [CI runs](https://github.com/boonlai/pi-view/actions/workflows/ci.yml) for results. Previewing requires an interactive terminal session.
+Previewing requires an interactive terminal. The inherited [CI workflow](.github/workflows/ci.yml) still pins an older OMP runtime and does not establish compatibility with OMP 19.3 on every platform.
 
 ## Configuration
 
@@ -289,7 +290,7 @@ The source line-number preference is shared across files and sessions in `pi-vie
 | `e` cannot start the editor | Check `emacs --version` works and the host can find it on `PATH`. |
 | Quick Open's shortcut does nothing | Use `/view`, change the binding, or configure the terminal to forward it. |
 
-If the issue persists, [open an issue](https://github.com/boonlai/pi-view/issues) with your host/version, operating system, terminal/version, file type, steps, and expected versus actual result. Include relevant `/view --diagnostics` output and a minimal sample file where possible. Redact personal paths, private content, and credentials from samples, diagnostics, and screenshots.
+If the issue persists, [open an issue](https://github.com/laiwenhui2006-hub/omp-view/issues) with your OMP version, operating system, terminal, and steps to reproduce. Include relevant `/view --diagnostics` output; redact private paths, contents, and credentials.
 
 <details>
 <summary>File and rendering limits</summary>
@@ -316,7 +317,7 @@ Restart the host after changing the installation. Uninstalling does not remove o
 
 ## Development
 
-Use Node.js 22.19+ and npm:
+Use Node.js 22.19+ and npm to build. The test script also requires Bun on `PATH`.
 
 ```bash
 npm ci
@@ -324,14 +325,12 @@ npm run check
 npm run build
 npm test
 
-pi -e ./dist/index.js
-# or
 omp -e ./dist/index.js
 ```
 
 `npm run watch` rebuilds on edits. Restart the host to load a changed bundle, and commit updated `dist/` files with source changes. Full integration coverage needs OMP and Poppler; tool-dependent tests can skip when those prerequisites are absent. CI installs its pinned tools before running the suite and checks that committed bundles match the build.
 
-Dependency updates that change bundled code also need rebuilt `dist/` files committed before merging; Dependabot does not generate them. Update the Pi SDK packages together and review their peer dependency ranges. Node.js type definitions stay on major 22 to match the minimum supported runtime.
+When a dependency update changes bundled code, rebuild and commit `dist/`. Keep both OMP SDK packages within the declared peer range.
 
 The [upstream release notes](https://github.com/boonlai/pi-view/blob/main/docs/releasing.md) describe the original package, not an npm release of this fork.
 

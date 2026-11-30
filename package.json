@@ -5,11 +5,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/boonlai/pi-view.git"
+    "url": "git+https://github.com/laiwenhui2006-hub/omp-view.git"
   },
-  "homepage": "https://github.com/boonlai/pi-view#readme",
+  "homepage": "https://github.com/laiwenhui2006-hub/omp-view#readme",
   "bugs": {
-    "url": "https://github.com/boonlai/pi-view/issues"
+    "url": "https://github.com/laiwenhui2006-hub/omp-view/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -26,7 +26,7 @@
     "dist"
   ],
   "pi": {
-    "image": "https://raw.githubusercontent.com/boonlai/pi-view/main/docs/assets/showcase.gif"
+    "image": "https://raw.githubusercontent.com/laiwenhui2006-hub/omp-view/main/docs/assets/showcase.gif"
   },
   "omp": {
     "extensions": [
