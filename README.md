@@ -1,61 +1,16 @@
-<div align="center">
-
 # omp-view
 
 English · [简体中文](README.zh-CN.md)
 
-**Preview files without leaving your agent.**
+Browse directories and preview files inside [Oh My Pi](https://github.com/can1357/oh-my-pi), without adding preview contents to the model context. Open Markdown as an interactive mind map without leaving the viewer.
 
-Preview Markdown, code, images, and PDFs inside [Oh My Pi](https://github.com/can1357/oh-my-pi). This plugin is an OMP port of [pi-view](https://github.com/boonlai/pi-view); opening a preview does not add the file's contents to the model context.
+![Directory, Markdown, and mind map walkthrough](docs/assets/showcase.gif)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+Recorded in OMP 19.3.0: open a folder, filter by name, search a Markdown file, then fold a mind-map branch. Watch `q` and `Esc` bring you back to the same filtered list. The demo uses text-mode graphics; terminal paths are shortened for readability.
 
-</div>
+## Install and compatibility
 
-> **Compatibility:** `omp-view` targets Oh My Pi 19.3.x. Upstream Pi and older OMP releases are not supported. Use the keyboard for navigation: OMP 19.3 does not deliver mouse wheel events to extensions.
-
-Press **Cmd+P on macOS, Ctrl+P on Windows, or Super+P on Linux** to open Quick Open.
-
-Use Quick Open to find session files, search text, and inspect images without leaving your agent. Previews refresh when files change. Optional Emacs support lets you edit text and Markdown files.
-
-[![Upstream pi-view tour: Markdown, search, images and PDFs](docs/assets/showcase.gif)](docs/assets/showcase.gif)
-
-<details>
-<summary>See Markdown, code, image, and PDF previews</summary>
-
-### Quick Open
-
-[![Quick Open and path completion](docs/assets/screenshots/quick-open.png)](docs/assets/screenshots/quick-open.png)
-
-Quick Open completes paths and opens files without leaving your session. Select a screenshot to view it at full size.
-
-### Markdown
-
-[![Rendered Markdown preview](docs/assets/screenshots/markdown.png)](docs/assets/screenshots/markdown.png)
-
-Press `x` in a Markdown preview (rendered or source) for a mind map of the document; `/mindmap <file.md>` opens one directly. The map holds headings, list items, code blocks, tables and images, following [markmap](https://markmap.js.org/) rules and front-matter options. Terminals with an image protocol get a rasterized picture; others, or `v`, get a box-drawing text map. In the map: arrows or `h`/`j`/`k`/`l` move, `Space` folds, `1`–`9` expand to a depth, `0` expands all, `+` / `-` zoom, `/` and `n` / `N` search, `r` reloads, and `q` / `Esc` return to the preview. The map follows edits to the file.
-
-### Code
-
-[![Source code with syntax highlighting](docs/assets/screenshots/code.png)](docs/assets/screenshots/code.png)
-
-### Images
-
-[![Image preview](docs/assets/screenshots/image.png)](docs/assets/screenshots/image.png)
-
-### PDFs
-
-[![PDF page preview](docs/assets/screenshots/pdf.png)](docs/assets/screenshots/pdf.png)
-
-</details>
-
-[Quick start](#quick-start) · [Formats](#what-you-can-view) · [Keys](#keyboard-controls) · [Optional support](#optional-support) · [Troubleshooting](#troubleshooting)
-
-## Quick start
-
-Requires Node.js 22.19 or newer. For OMP's image worker, keep `node` on `PATH` or set `PI_VIEW_NODE` to its executable path. Package dependencies are installed with omp-view.
-
-Clone the repository, build the plugin and link the checkout into OMP:
+Requires an interactive OMP 19.3.x session (`>=19.3.0 <19.4.0`) and Node.js 22.19 or later. Upstream Pi and older OMP versions are not supported. OMP 19.3 does not deliver mouse-wheel events to extensions; use the keyboard. The inherited CI pins an older OMP runtime and does not establish 19.3 compatibility on every platform.
 
 ```bash
 git clone https://github.com/laiwenhui2006-hub/omp-view.git
@@ -65,273 +20,137 @@ npm run build
 omp plugin link .
 ```
 
-Restart your agent, then open a file:
+Keep the linked checkout and restart OMP. Try `/view README.md`. To update, pull the latest changes in that checkout, run `npm ci && npm run build`, then restart OMP.
 
-```text
-/view README.md
-```
-
-The file opens in a full-screen preview. Press `/` to search, `s` to switch between rendered Markdown and source, and `Esc` to close. Use `/view` without a path for Quick Open; `/v` is an alias.
-
-Text, Markdown, and image decoding need no extra tools. PDF previews require Poppler, editing requires Emacs, and inline images require a graphics-capable terminal supported by your host. See [optional support](#optional-support) for setup and fallbacks.
-
-## What you can view
-
-| Format | Preview | Extra requirement |
-| --- | --- | --- |
-| Markdown | Rendered text, local images, source toggle | Graphics-capable terminal for inline images |
-| UTF-8 text and code | Syntax highlighting where available, search, wrapping, source line numbers | None |
-| PNG, JPEG, GIF, WebP | Zoom and pan; GIFs are static | Graphics-capable terminal |
-| SVG | Rasterised image; external resources are rejected | Graphics-capable terminal |
-| PDF | Page images and searchable extracted text | Poppler; graphics-capable terminal for page images |
-
-Without terminal graphics, images appear as labels and PDFs use extracted text. PDF text still requires Poppler and does not include OCR. HTML/webpages are not supported.
-
-## Everyday use
+## Getting started
 
 | Task | Command or action |
 | --- | --- |
-| Pick a file mentioned or opened in the current session | `/view` |
-| Open source code | `/v src/index.ts` |
-| Browse and manage a directory | `/view src/` |
-| Open a path containing spaces | `/view "design files/mockup.png"` |
-| Read a PDF after installing Poppler | `/view reports/summary.pdf` |
-| Inspect terminal and tool support | `/view --diagnostics` |
-| Show a Markdown file as a mind map | `/mindmap notes.md`, or `x` in its preview |
+| Open Quick Open | `/view` or `/v` |
+| Browse a directory | `/view .` |
+| Open a file | `/v src/index.ts` |
+| Open a path with spaces | `/view "design files/mockup.png"` |
+| Open a Markdown mind map | `/mindmap README.md` or `x` in its preview |
+| Inspect capabilities | `/view --diagnostics` or `d` in the viewer |
+| Show help | `/view --help` or `?` in the viewer |
 
-Quick Open and command Tab completion match filename prefixes case-insensitively, preserving their original spelling. In Quick Open, use arrows or `C-p` / `C-n` to select, `Tab` to complete, and `Enter` to open. The default Quick Open shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` on other platforms. If your terminal intercepts it, use `/view` or [choose another shortcut](#configuration).
+Quick Open shows up to 20 existing files mentioned or opened in the current session branch. Type a path to complete it; filename prefixes match case-insensitively. Use `↑` / `↓` or `C-p` / `C-n` to select, `Tab` to complete, and `Enter` to open. `Esc` clears input before closing. Command path completion also uses `Tab`; hidden names require a `.` prefix. The default shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` elsewhere. A shortcut that is also a motion chord moves inside the viewer instead.
 
-Previews reload when the file changes; press `r` to reload manually. Press `o` to browse the file's directory.
+## Formats and limits
 
-## Keyboard controls
+| Format | Behavior | Limits or requirements |
+| --- | --- | --- |
+| Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`) | Rendered text, local and embedded images, source and mind map | 2 MiB text; images require terminal graphics |
+| UTF-8 text and code | Search, wrapping, source line numbers, syntax highlighting where available | 2 MiB; binary and non-UTF-8 files are rejected |
+| PNG, JPEG, GIF, WebP, SVG | Zoom and pan; GIF displays its first frame | 32 MiB input, 40 megapixels, raster downsampled to 4096 pixels per side; SVG external resources rejected |
+| PDF | Page images and extracted, searchable text | 128 MiB file; pages rendered at up to 2400 pixels on the longest side; extracted text up to 2 MiB; Poppler required |
 
-Press `?` in a preview for help. These controls apply to previews, not to Emacs while you edit.
+Without terminal graphics, images use labels and PDF uses extracted text. PDF extraction is not OCR. HTML/webpages, animation, and scripts are not supported. Image actual-size zoom refers to the rendered raster, not necessarily the original. Directory listings are capped at 10,000 entries and completion at 500 matches.
 
-Every omp-view screen (previews, directories, Quick Open, mind maps) also accepts the Emacs motion chords as the keys they name, so muscle memory carries over:
+## Directory browsing and file management
 
-| Emacs chord | Same as |
-| --- | --- |
-| `C-p` / `C-n` | `↑` / `↓` |
-| `C-b` / `C-f` | `←` / `→` |
-| `M-v` / `C-v` | `PgUp` / `PgDn` |
-| `M-<` / `M->` | `Home` / `End` |
-
-`M-` chords are Alt chords; on macOS let the terminal send Option as Alt (Ghostty: `macos-option-as-alt = true`; iTerm2: Profiles → Keys → Left Option key → Esc+).
+Directories appear before files; each row uses the OMP theme's folder or file-type icon, with a generic icon for unknown types and a trailing `/` for directories. Opening a child and pressing `q` or `Esc` returns one level and restores the directory's filter and selection. Further presses return through the browsing stack and close at its outermost level; a directly opened file has no directory stack. `Ctrl+C` closes the entire viewer.
 
 | Action | Keys |
 | --- | --- |
-| Go back one level; close at the outermost view | `q` or `Esc` |
-| Close the entire viewer immediately | `Ctrl+C` |
-| Cancel a prompt or confirmation without closing | `Esc` or `C-g` |
-| Scroll text | Arrows, `j` / `k`, `PgUp` / `PgDn`, `Space` |
-| Start / end of text | `Home` / `End` |
-| Scroll long lines sideways (wrapping off) | `←` / `→`, `h` / `l` |
-| Search (filters a directory) | `/` or `C-s` |
-| Next / previous match while typing the query | `C-s` / `C-r` (the prompt stays open; `Enter` closes it) |
-| Next / previous match afterwards | `n` / `N` |
-| Toggle line wrapping | `w` |
-| Toggle source line numbers (remembered) | `#` |
-| Markdown source / PDF text view | `s` |
-| Edit the file in Emacs (`C-x C-c` returns) | `e` (text / Markdown previews) |
-| Mind map of the Markdown file (`q` / `Esc` returns) | `x` (Markdown previews) |
-| Focus a Markdown image / return | `Enter` or `i` / `b` or `q` |
-| Fetch remote Markdown images | `f`, then `y` to confirm |
-| Zoom; fit / actual raster size | `+` / `-`; `0` / `1` |
-| Pan a zoomed image or PDF | Arrows, `h` `j` `k` `l` |
-| Turn PDF pages in image view | `[` / `]`, `PgUp` / `PgDn` |
-| Jump to a PDF page | `g`, page number, `Enter` |
-| Reload / browse the directory | `r` / `o` |
-| Help / diagnostics (`q` or `b` returns) | `?` / `d` |
-
-In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or extracted PDF text.
-
-Search is case-insensitive and highlights each matching passage in black on bright yellow, including across wrapped lines. Like Emacs incremental search, press `C-s` (or `/`), type, and press `C-s` / `C-r` to step through matches; `Enter` keeps the position, and `n` / `N` continue later. Submit an empty query to clear the highlights.
-
-Name and search prompts edit like the Emacs minibuffer: `C-a` / `C-e` line start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, `C-k` / `C-u` delete to the end / start.
-
-The keys are chosen so one key never means two things on the same screen: `h` / `l` always move left / right (scroll, pan, parent / open), which is why line numbers moved from `l` to `#`. While a omp-view screen is open, a Quick Open shortcut that is also one of these chords (Windows' default `Ctrl+P`) moves instead of opening Quick Open.
-
-### Managing files in a directory
-
-`/view <directory>` (or `o` in a preview) lists directories first. Each row shows the current OMP theme's folder or file-type icon beside the name. Unrecognized files use a generic file icon; directories keep their trailing `/`. The keys follow Emacs Dired and act on the selected entry.
-
-After opening an entry, `q` or `Esc` returns to the directory listing with its filter and selection restored. For example, from `project/src/file.ts`, opened by browsing `/view project`, successive presses return to `src/`, then `project/`, then the composer. A file opened directly has no directory level to return to.
-
-| Action | Keys |
-| --- | --- |
-| Open a file's preview, or enter a directory | `Enter`, `→`, `l`, `C-f` |
-| Parent directory (the directory you left stays selected) | `←`, `h`, `Backspace`, `^`, `C-b` |
+| Open selected entry | `Enter`, `→`, `l`, `C-f` |
+| Parent directory, keeping the child selected | `←`, `h`, `Backspace`, `^`, `C-b` |
 | Next / previous entry | `↓` / `↑`, `j` / `k`, `n` / `p`, `C-n` / `C-p` |
 | First / last entry | `Home` / `End`, `M-<` / `M->` |
-| New file / new directory | `a` / `A` or `+`, name, `Enter` |
-| Rename | `R`, edit the name, `Enter` |
-| Delete | `D` or `Delete`, then `y` |
-| Re-read the directory | `g` or `r` |
 | Filter by name | `/` or `C-s` |
+| Create file / directory | `a` / `A` or `+`, name, `Enter` |
+| Rename selected entry | `R`, name, `Enter` |
+| Delete selected entry | `D` or `Delete`, then `y` |
+| Reload listing | `g` or `r` |
 
-Names are single path components; omp-view never overwrites an existing entry when creating or renaming. Deleting is permanent (no Trash): a directory goes with everything in it, while a symbolic link is removed without touching its target. `Esc` or `C-g` cancels a name prompt or delete confirmation.
+Names must be single path components; creating or renaming rejects existing names. **Deletion is permanent, not Trash:** deleting a directory recursively deletes its contents; deleting a symbolic link removes the link, not its target. `Esc` or `C-g` cancels a prompt or confirmation.
 
-## Optional support
+## File preview and search
 
-Install only the tools for the features you want. After installing tools or changing `PATH`, open a new terminal and restart your agent.
+Previews reload when the source changes; `r` reloads manually. `o` browses the file's directory. Search is case-insensitive and highlights matches, including across wrapped lines. Submit an empty search to clear highlights.
 
-### PDF previews with Poppler
-
-PDFs require all three Poppler tools on `PATH`: `pdfinfo`, `pdftoppm`, and `pdftotext`.
-
-| Platform | Install |
+| Action | Keys |
 | --- | --- |
-| macOS (Homebrew) | `brew install poppler` |
-| Debian / Ubuntu | `sudo apt install poppler-utils` |
-| Windows (Chocolatey) | `choco install poppler` |
+| Scroll text; start / end | `↑` / `↓`, `j` / `k`, `PgUp` / `PgDn`, `Space`; `Home` / `End` |
+| Scroll sideways with wrapping off | `←` / `→`, `h` / `l` |
+| Search; next / previous while typing | `/` or `C-s`; `C-s` / `C-r` |
+| Keep position; next / previous afterwards | `Enter`; `n` / `N` |
+| Toggle wrapping / source line numbers | `w` / `#` |
+| Toggle Markdown source / PDF text | `s` |
+| Focus first visible Markdown image / return | `Enter` or `i` / `b` or `q` |
+| Zoom image or PDF; fit / actual raster | `+` / `-`; `0` / `1` |
+| Pan image or PDF | `↑` / `↓` / `←` / `→`, `h` / `j` / `k` / `l` |
+| Previous / next PDF page in image view | `[` / `]`, `PgUp` / `PgDn` |
+| Jump to PDF page | `g`, page number, `Enter` |
+| Edit text or Markdown in Emacs | `e` |
+| Help / diagnostics; return | `?` / `d`; `q` or `b` |
 
-On Windows, Chocolatey's Poppler package does not add its tools directory to `PATH`. Add the installed `Library\bin` directory, typically `C:\ProgramData\chocolatey\lib\poppler\tools\poppler-<version>\Library\bin`, to your user `PATH`. Use the actual installed version directory, not the placeholder.
+In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or PDF text. In a name or search prompt, `C-a` / `C-e` move to start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, and `C-k` / `C-u` delete to end / start.
 
-Check from the terminal where you start OMP:
+## Mind maps
 
-```bash
-pdfinfo -v
-pdftoppm -v
-pdftotext -v
-```
+Use `/mindmap README.md` directly or press `x` in a rendered or source Markdown preview. The map includes headings, lists, code blocks, tables and images, and supports markmap-style front matter and fold comments. It follows file changes. A supported terminal displays an image; otherwise a box-drawing text view is used.
 
-The output should identify Poppler, not similarly named Xpdf tools. Without Poppler, PDFs cannot be previewed; text, Markdown, and image previews still work.
-
-### Editing with Emacs
-
-Editing requires terminal Emacs, with `emacs` on `PATH`.
-
-| Platform | Install |
+| Action | Keys |
 | --- | --- |
-| macOS (Homebrew) | `brew install emacs` |
-| Debian / Ubuntu | `sudo apt install emacs-nox` |
-| Windows (Chocolatey) | `choco install emacs` |
+| Select nodes / parent / child | `↑` / `↓` / `←` / `→` or `h` / `j` / `k` / `l` |
+| Fold / unfold selected node | `Space` or `Enter` |
+| Expand to depth / expand all | `1`–`9` / `0` |
+| Zoom image view | `+` / `-` |
+| Search; next / previous | `/`, `C-s` / `C-r`; `n` / `N` |
+| Toggle image / text view | `v` |
+| Reload / return one level | `r` / `q` or `Esc` |
 
-Press `e` in a text, code, or Markdown preview to edit the actual file on disk. The host hands the whole terminal to `emacs -nw <file>`; omp-view does not edit a rendered or sanitised preview copy. Files must first pass the viewer's format and size checks.
+Emacs motion chords work across viewer screens: `C-p` / `C-n` are `↑` / `↓`, `C-b` / `C-f` are `←` / `→`, `M-v` / `C-v` are `PgUp` / `PgDn`, and `M-<` / `M->` are `Home` / `End`. `M-` means Alt; on macOS configure the terminal to send Option as Alt.
 
-- `C-x C-s` saves and `C-x C-c` returns to the preview, which reloads the file. Emacs asks about unsaved buffers before it exits.
-- Emacs loads your init file and packages as usual. It is not a sandbox: commands you run can run programs.
-- An Emacs that cannot start or exits with an error leaves the preview usable and shows why in the status line. After fixing the installation, press `e` again to retry.
+## Optional tools and configuration
 
-### Inline graphics
-
-Inline images and PDF pages use the host's detected image protocol. No separate image-conversion utility is needed. Run `/view --diagnostics` inside the terminal or multiplexer you use.
-
-Markdown images keep their natural raster size, shrinking to fit the available space. Small images such as badges do not expand to fill the preview. Press `i` or `Enter` to focus an image and use the zoom controls.
-
-Unsupported terminals fall back to image labels and PDF text. Set `PI_VIEW_IMAGES=off` before starting the host to force those fallbacks; PDF text still requires Poppler.
-
-## Compatibility
-
-| Component | Requirement or project target |
+| Feature | Requirement or setting |
 | --- | --- |
-| Node.js | 22.19+; OMP's image worker needs a Node executable |
-| Oh My Pi | 19.3.x (`>=19.3.0 <19.4.0`); development SDK: 19.3.0 |
-| Operating systems | CI is configured for Linux, macOS, and Windows |
-| Terminal graphics | Depends on the host's detected protocol; text fallbacks are available |
+| PDF | Poppler tools `pdfinfo`, `pdftoppm`, and `pdftotext` on `PATH` |
+| Edit | Terminal `emacs` on `PATH`; `e` edits the real file, `C-x C-s` saves, `C-x C-c` returns |
+| Graphics | A terminal image protocol; `PI_VIEW_IMAGES=off` forces text/label fallbacks |
+| Image worker | Node.js 22.19+ on `PATH`, or executable path in `PI_VIEW_NODE` |
+| Quick Open shortcut | `PI_VIEW_SHORTCUT`, for example `ctrl+alt+p` |
 
-Previewing requires an interactive terminal. The inherited [CI workflow](.github/workflows/ci.yml) still pins an older OMP runtime and does not establish compatibility with OMP 19.3 on every platform.
+For Poppler use `brew install poppler`, `sudo apt install poppler-utils`, or `choco install poppler`. On Windows add the installed Poppler `Library\bin` directory to `PATH`. For Emacs use `brew install emacs`, `sudo apt install emacs-nox`, or `choco install emacs`. Emacs loads its normal configuration and is not a sandbox.
 
-## Configuration
-
-Set environment variables before starting the host, then restart after changing them.
-
-| Variable | Purpose |
-| --- | --- |
-| `PI_VIEW_SHORTCUT` | Override the Quick Open shortcut |
-| `PI_VIEW_NODE` | Select the Node executable for OMP's image worker |
-| `PI_VIEW_IMAGES=off` | Disable inline graphics and use text fallbacks |
-
-For example, choose a shortcut that your terminal forwards:
+Set variables before starting OMP, and restart after changing them or installing tools:
 
 ```bash
 PI_VIEW_SHORTCUT=ctrl+alt+p omp
 ```
-
-In PowerShell:
 
 ```powershell
 $env:PI_VIEW_SHORTCUT = "ctrl+alt+p"
 omp
 ```
 
-Bindings accept `ctrl`, `alt`, `shift`, or `super` with a key. The binding takes precedence over host shortcuts, including Ctrl+P model cycling on Windows.
-
-<details>
-<summary>Forward Cmd+P in Ghostty</summary>
-
-Add this to your Ghostty configuration if the terminal intercepts the shortcut:
+If Ghostty intercepts the default shortcut, configure forwarding:
 
 ```ini
 keybind = super+p=csi:112;9u
 ```
 
-</details>
+## Privacy and saved state
 
-## Files, network, and saved state
+Previewing does not modify the file or add its contents to model context; the agent can still read files independently using its own tools. Editing writes the real file. Remote Markdown images are blocked until `f` then `y` grants permission for that preview; approve only trusted URLs. `r` does not grant permission. SVG external resources are rejected.
 
-Previewing does not modify the source file or submit its contents to the model. Editing with `e` is separate: Emacs reads the real file, and `C-x C-s` writes it. Your agent can still read files through its own tools independently of omp-view.
-
-Remote Markdown images stay blocked until you press `f`, then `y` to approve fetching. Only approve URLs you trust. Pressing `r` reloads the preview; it does not grant network permission. SVG external resources are rejected, and previews do not execute scripts.
-
-Quick Open finds file paths in the current session branch. Successful file opens add a `pi-view-open` entry containing the path to the host session, not the file contents. Session retention is managed by the host.
-
-The source line-number preference is shared across files and sessions in `pi-view/settings.json` under the first available configuration root: `XDG_CONFIG_HOME`, `APPDATA`, or `~/.config`. omp-view does not change Pi or OMP settings to store this preference. Preference I/O failures do not interrupt previews; failed reads use the default of no line numbers.
+Successful file opens append a `pi-view-open` session entry containing the path, not contents; host session retention applies. The source-line-number preference is saved in `pi-view/settings.json` under `XDG_CONFIG_HOME`, `APPDATA`, or `~/.config`, in that order. Uninstalling does not erase session entries or this preference.
 
 ## Troubleshooting
 
-| Symptom | What to check |
+| Symptom | Check |
 | --- | --- |
-| `/view` is unavailable | Restart the host after installing and check that the extension is enabled. |
-| Images appear as labels | Run `/view --diagnostics`; check the detected protocol and whether `PI_VIEW_IMAGES=off` is set. |
-| A remote Markdown image remains blocked | Press `f`, then `y` if you trust the URL. Reloading with `r` is not approval. |
-| PDFs will not open | Verify all three Poppler tools on `PATH`, then restart the host. |
-| A scanned PDF has no searchable text | Text extraction does not perform OCR; use page images in a graphics-capable terminal. |
-| `e` cannot start the editor | Check `emacs --version` works and the host can find it on `PATH`. |
-| Quick Open's shortcut does nothing | Use `/view`, change the binding, or configure the terminal to forward it. |
+| `/view` unavailable | Restart OMP and check the plugin is enabled. |
+| Images show labels | Run `/view --diagnostics`, check terminal protocol and `PI_VIEW_IMAGES=off`. |
+| Remote image blocked | Press `f`, then `y` only if trusted. |
+| PDF unavailable or has no searchable text | Check all three Poppler tools on `PATH`; scanned pages need OCR, which is not included. |
+| Editor fails | Check `emacs --version` and `PATH`. |
+| Shortcut intercepted | Use `/view`, configure `PI_VIEW_SHORTCUT`, or forward the key in the terminal. |
 
-If the issue persists, [open an issue](https://github.com/laiwenhui2006-hub/omp-view/issues) with your OMP version, operating system, terminal, and steps to reproduce. Include relevant `/view --diagnostics` output; redact private paths, contents, and credentials.
+For an [issue](https://github.com/laiwenhui2006-hub/omp-view/issues), include OMP version, OS, terminal, reproduction steps and relevant `/view --diagnostics` output; redact private paths, content and credentials.
 
-<details>
-<summary>File and rendering limits</summary>
+## License
 
-- Text files and extracted PDF text: 2 MiB.
-- Image files: 32 MiB. Source images are capped at 40 MP and downsampled to 4096 px per side.
-- PDF files: 128 MiB. Rendered pages are capped at 2400 px on the longest side.
-- Actual-size zoom uses the rendered raster, which may be smaller than the source image.
-
-</details>
-
-## Update, disable, or remove
-
-Choose the action you need; these are alternatives, not a sequence.
-
-| Action | OMP |
-| --- | --- |
-| Update the linked checkout | `npm ci && npm run build` in the checkout |
-| Disable | `omp plugin disable omp-view` |
-| Re-enable | `omp plugin enable omp-view` |
-| Remove | `omp plugin uninstall omp-view` |
-
-Restart the host after changing the installation. Uninstalling does not remove opened-file entries from existing host sessions or the saved line-number preference. To reset that preference, close the hosts and delete only omp-view's `settings.json` from the [configuration location above](#files-network-and-saved-state).
-
-## Development
-
-Use Node.js 22.19+ and npm to build. The test script also requires Bun on `PATH`.
-
-```bash
-npm ci
-npm run check
-npm run build
-npm test
-
-omp -e ./dist/index.js
-```
-
-`npm run watch` rebuilds on edits. Restart the host to load a changed bundle, and commit updated `dist/` files with source changes. Full integration coverage needs OMP and Poppler; tool-dependent tests can skip when those prerequisites are absent. CI installs its pinned tools before running the suite and checks that committed bundles match the build.
-
-When a dependency update changes bundled code, rebuild and commit `dist/`. Keep both OMP SDK packages within the declared peer range.
-
-The [upstream release notes](https://github.com/boonlai/pi-view/blob/main/docs/releasing.md) describe the original package, not an npm release of this fork.
-
-[MIT licensed](LICENSE).
+Ported from [pi-view](https://github.com/boonlai/pi-view). Distributed under the [MIT License](LICENSE), with the original copyright notice retained.
