@@ -72,7 +72,7 @@ async function renderRaster(image, options, signal) {
     top: visibleTop - cropTop,
     bottom: cropTop + cropHeight - visibleBottom,
     background: "#00000000"
-  }).png({ compressionLevel: 1 }).toBuffer();
+  }).png({ compressionLevel: 2 }).toBuffer();
   signal?.throwIfAborted();
   return result;
 }

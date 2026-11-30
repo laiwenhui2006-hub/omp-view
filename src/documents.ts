@@ -25,6 +25,10 @@ const PDF_LIMIT = 128 * 1024 * 1024;
 const REFERENCE_BUDGET = 1024 * 1024;
 const imageExtensions: Record<string, true> = { ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".svg": true };
 
+export function isImagePath(path: string): boolean {
+  return Object.hasOwn(imageExtensions, extname(path).toLowerCase());
+}
+
 export function safeText(text: string): string {
   return stripVTControlCharacters(text.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, ""))
     .replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
@@ -188,11 +192,11 @@ export function markdownBlocks(source: string): DocumentBlock[] {
 }
 
 export async function loadDocument(path: string, signal?: AbortSignal): Promise<PreviewDocument> {
+  if (isImagePath(path)) return { kind: "image", path, image: await loadImage(pathToFileURL(path).href, dirname(path), false, signal) };
   const extension = extname(path).toLowerCase();
   if ([".html", ".htm", ".xhtml", ".mhtml", ".mht"].includes(extension)) {
     throw new Error("HTML and webpage preview are intentionally not supported");
   }
-  if (imageExtensions[extension]) return { kind: "image", path, image: await loadImage(pathToFileURL(path).href, dirname(path), false, signal) };
   if (extension === ".pdf") {
     await checkPdf(path, signal);
     const info = await run("pdfinfo", [path], signal);

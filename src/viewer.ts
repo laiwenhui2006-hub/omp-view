@@ -6,7 +6,7 @@ import { lexer, type Token } from "marked";
 import { highlightCode, isKeyRelease, keyOf, markdownLines, motionId, sliceByColumn, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
 import { LineInput } from "./line-input.ts";
 import { listDirectory, MAX_LIST_ENTRIES, type FileEntry } from "./paths.ts";
-import { loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
+import { isImagePath, loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
 import { capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
 import { runEmacs } from "./emacs.ts";
 import { flushLineNumbersSave, queueLineNumbersSave, readLineNumbers } from "./settings.ts";
@@ -35,6 +35,10 @@ function languageFromPath(path: string): string | undefined {
   return Object.hasOwn(LANGUAGE_ALIASES, extension) ? LANGUAGE_ALIASES[extension] : extension || undefined;
 }
 type LoadedImage = { image?: ImageSource; error?: string; promise?: Promise<ImageSource>; abort?: AbortController };
+
+function isGalleryEntry(entry: FileEntry): boolean {
+  return !entry.directory && isImagePath(entry.name);
+}
 
 function markdownSourceUnits(source: string): string[] {
   const units: string[] = [];
@@ -95,7 +99,7 @@ Enter or i                 Focus the first visible Markdown image
 b                          Return from an image/help/diagnostics
 + / -                      Zoom a focused image or PDF page
 0 / 1                      Fit / actual raster size
-[ / ] or PgUp/PgDn         Previous / next PDF page
+[ / ] or PgUp/PgDn         Previous / next directory image (wraps) or PDF page
 g                          Jump to a PDF page
 r                          Reload (source file changes also reload)
 f                          Ask to fetch remote Markdown images
@@ -169,6 +173,7 @@ export class PreviewViewer {
   private query = "";
   private filter = "";
   private picker?: { directory: string; entries: FileEntry[]; selected: number };
+  private gallery?: { entries: FileEntry[]; index: number };
   private readonly parents: { directory: string; filter: string }[] = [];
   private editorRunning = false;
   private _focused = true;
@@ -250,6 +255,7 @@ export class PreviewViewer {
         this.stopWatching();
         const entries = await listDirectory(path);
         if (controller.signal.aborted) return;
+        this.gallery = undefined;
         this.picker = { directory: path, entries, selected: 0 };
         if (select && !this.filteredEntries().some(entry => entry.path === select)) this.filter = "";
         this.picker.selected = Math.max(0, this.filteredEntries().findIndex(entry => entry.path === previous));
@@ -276,6 +282,7 @@ export class PreviewViewer {
   }
 
   private openParent(restoreFilter = false): void {
+    this.gallery = undefined;
     const parent = this.parents.pop();
     void this.open(parent?.directory ?? dirname(this.path), false, this.path, restoreFilter ? parent?.filter : "");
   }
@@ -426,6 +433,10 @@ export class PreviewViewer {
       const last = Math.max(0, entries.length - 1);
       if ((id === "enter" || id === "right" || data === "l") && entry) {
         this.parents.push({ directory: this.picker.directory, filter: this.filter });
+        if (isGalleryEntry(entry)) {
+          const images = entries.filter(isGalleryEntry);
+          this.gallery = { entries: images, index: images.indexOf(entry) };
+        }
         void this.open(entry.path);
       } else if (id === "backspace" || id === "left" || data === "h" || data === "^") this.openParent();
       else if (data === "g") void this.open(this.path, true);
@@ -447,6 +458,20 @@ export class PreviewViewer {
       this.source = !this.source; this.focusImage = undefined; this.visibleImages = []; this.offset = 0; this.clearFrames();
       if (this.source && this.document.kind === "pdf" && this.pdfSource === undefined) void this.loadPdfText();
       this.redraw(true); return;
+    }
+    // The cursor belongs to the directory snapshot, not the decoded document:
+    // a second key can skip a pending or unreadable image.
+    const gallery = this.gallery;
+    if (gallery && !this.panel) {
+      const previous = data === "[" || id === "pageUp";
+      if (previous || data === "]" || id === "pageDown") {
+        const count = gallery.entries.length;
+        if (count > 1) {
+          gallery.index = (gallery.index + (previous ? count - 1 : 1)) % count;
+          void this.open(gallery.entries[gallery.index].path);
+        }
+        return;
+      }
     }
     if (this.document?.kind === "pdf" && !this.panel) {
       if (data === "g") { this.startInput("page"); return; }
@@ -901,6 +926,7 @@ export class PreviewViewer {
     this.visibleImages = [];
     const document = this.document;
     let title = this.picker ? this.picker.directory : this.path;
+    if (this.gallery) title = `Image ${this.gallery.index + 1}/${this.gallery.entries.length} · ${basename(this.path)}`;
     if (this.panel) title = "omp-view";
     if (this.loading) body = ["Loading…"];
     else if (this.picker && !this.panel) {
@@ -957,7 +983,7 @@ export class PreviewViewer {
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
       : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete · any other key: cancel`
-      : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · q/Esc: ${quit}`
+      : this.message || (this.imageMode() || (this.gallery && !this.panel) ? `${this.gallery ? "[: prev · ]: next · " : ""}+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · q/Esc: ${quit}`
       : this.picker && !this.panel ? `Enter/→: open · ←/^: parent · a/A: new file/dir · R: rename · D: delete · /: filter · q/Esc: ${quit}`
       : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · q/Esc: ${quit}`);
     if (this.inputMode) {

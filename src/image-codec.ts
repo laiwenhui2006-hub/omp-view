@@ -79,7 +79,7 @@ export async function renderRaster(image: ImageSource, options: RasterOptions, s
     left: padLeft, right: widthPx - outW - padLeft,
     top: visibleTop - cropTop, bottom: cropTop + cropHeight - visibleBottom,
     background: "#00000000",
-  }).png({ compressionLevel: 1 }).toBuffer();
+  }).png({ compressionLevel: 2 }).toBuffer(); // Lossless; fewer bytes through the worker and terminal PTYs.
   signal?.throwIfAborted();
   return result;
 }

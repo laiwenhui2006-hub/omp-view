@@ -51,6 +51,8 @@ Without terminal graphics, images use labels and PDF uses extracted text. PDF ex
 
 Directories appear before files; each row uses the OMP theme's folder or file-type icon, with a generic icon for unknown types and a trailing `/` for directories. Opening a child and pressing `q` or `Esc` returns one level and restores the directory's filter and selection. Further presses return through the browsing stack and close at its outermost level; a directly opened file has no directory stack. `Ctrl+C` closes the entire viewer.
 
+Open an image from the directory to browse the images in the current filtered list, in the order shown. Use `[` / `]` or `PgUp` / `PgDn` for the previous / next image; moving past either end wraps around. Arrow keys still pan. Press `q` or `Esc` to return with the current image selected. Opening an image file directly shows only that file.
+
 | Action | Keys |
 | --- | --- |
 | Open selected entry | `Enter`, `→`, `l`, `C-f` |

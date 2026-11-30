@@ -603,6 +603,88 @@ function rasterPng(width: number, height: number, color: string): Promise<Buffer
   return sharp({ create: { width, height, channels: 3, background: color } }).png().toBuffer();
 }
 
+async function galleryFrame(viewer: PreviewViewer, name: string, rgb: number[]): Promise<string> {
+  let rendered = "";
+  for (let attempt = 0; attempt < 200; attempt++) {
+    rendered = rawRender(viewer);
+    const title = stripVTControlCharacters(rendered).split("\n")[0];
+    if (title.includes(name) && frameIds(rendered).length === 1 && !rendered.includes("— loading")) {
+      const png = framePng(rendered);
+      const metadata = await sharp(png).metadata();
+      assert.ok(metadata.width && metadata.height);
+      const pixel = await sharp(png).extract({
+        left: Math.floor(metadata.width / 2), top: Math.floor(metadata.height / 2), width: 1, height: 1,
+      }).ensureAlpha().raw().toBuffer();
+      if (pixel[0] === rgb[0] && pixel[1] === rgb[1] && pixel[2] === rgb[2] && pixel[3] === 255) return rendered;
+    }
+    await delay(20);
+  }
+  assert.fail(`Viewer never displayed ${name} with the expected image pixels:\n${stripVTControlCharacters(rendered)}`);
+}
+
+test("Directory image gallery follows the filtered order, wraps, and restores the last selection", { timeout: 30_000 }, async t => {
+  const { viewer, dir, closes } = await setup(t, undefined, undefined, { images: true });
+  const red = [255, 0, 0], green = [0, 255, 0], blue = [0, 0, 255];
+  await writeFile(join(dir, "set-01.png"), await rasterPng(60, 40, "#ff0000"));
+  await writeFile(join(dir, "set-02.PNG"), await rasterPng(60, 40, "#00ff00"));
+  await writeFile(join(dir, "set-03.png"), await rasterPng(60, 40, "#0000ff"));
+  await writeFile(join(dir, "set-04.txt"), "not an image");
+  await writeFile(join(dir, "hidden.png"), await rasterPng(60, 40, "#ffffff"));
+  await mkdir(join(dir, "set-folder.png"));
+  await writeFile(join(dir, "set-folder.png", "set-nested.png"), await rasterPng(60, 40, "#ffffff"));
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("set-04.txt"));
+  viewer.handleInput("/"); type(viewer, "set-");
+  await screen(viewer, text => text.includes("filter: set-") && /^> \S+ +set-folder\.png\//m.test(text), 160);
+  viewer.handleInput("j"); viewer.handleInput("j");
+  assert.match(stripVTControlCharacters(rawRender(viewer)), /^> \S+ +set-02\.PNG/m);
+  viewer.handleInput("\r");
+  await galleryFrame(viewer, "set-02.PNG", green);
+
+  viewer.handleInput("]");
+  await galleryFrame(viewer, "set-03.png", blue);
+  viewer.handleInput("]");
+  await galleryFrame(viewer, "set-01.png", red);
+  viewer.handleInput("[");
+  await galleryFrame(viewer, "set-03.png", blue);
+  viewer.handleInput("\x1b[5~"); // Page Up
+  await galleryFrame(viewer, "set-02.PNG", green);
+  viewer.handleInput("\x1b[6~"); // Page Down
+  await galleryFrame(viewer, "set-03.png", blue);
+
+  // Neither pending loads nor the preceding displayed frame may win this burst.
+  viewer.handleInput("]"); viewer.handleInput("]");
+  await galleryFrame(viewer, "set-02.PNG", green);
+  viewer.handleInput("\x1b[D"); viewer.handleInput("\x1b[C");
+  viewer.handleInput("h"); viewer.handleInput("j"); viewer.handleInput("k"); viewer.handleInput("l");
+  await galleryFrame(viewer, "set-02.PNG", green);
+  viewer.handleInput("q");
+  await screen(viewer, text => text.includes("filter: set-") && /^> \S+ +set-02\.PNG/m.test(text) && !text.includes("hidden.png"), 160);
+  assert.equal(closes(), 0);
+
+  viewer.handleInput("\r");
+  await galleryFrame(viewer, "set-02.PNG", green);
+  viewer.handleInput("]");
+  await galleryFrame(viewer, "set-03.png", blue);
+  viewer.handleInput("\x1b");
+  await screen(viewer, text => text.includes("filter: set-") && /^> \S+ +set-03\.png/m.test(text) && !text.includes("hidden.png"), 160);
+  assert.equal(closes(), 0);
+});
+
+test("A directly opened image does not acquire a sibling gallery", { timeout: 30_000 }, async t => {
+  const { viewer, dir, closes } = await setup(t, "direct.png", await rasterPng(60, 40, "#ff0000"), { images: true });
+  await writeFile(join(dir, "sibling.png"), await rasterPng(60, 40, "#0000ff"));
+  const original = await galleryFrame(viewer, "direct.png", [255, 0, 0]);
+  for (const key of ["]", "[", "\x1b[6~", "\x1b[5~"]) {
+    viewer.handleInput(key);
+    await delay(100);
+    const stillDirect = await galleryFrame(viewer, "direct.png", [255, 0, 0]);
+    assert.deepEqual(frameIds(stillDirect), frameIds(original));
+  }
+  viewer.handleInput("q");
+  assert.equal(closes(), 1);
+});
+
 function multiPagePdf(labels: string[]): Buffer {
   const colors = ["0.9 0.25 0.2", "0.2 0.7 0.3", "0.25 0.4 0.9"];
   const streams = labels.map((label, index) => `${colors[index % colors.length]} rg 0 0 200 100 re f 0 0 0 rg BT /F1 18 Tf 20 70 Td (${label} page) Tj ET`);

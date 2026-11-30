@@ -9803,6 +9803,7 @@ var Tn = R.lex;
 
 // src/image-client.ts
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 var worker;
@@ -9811,6 +9812,24 @@ var stopping = false;
 var nextId = 0;
 var idle;
 var queue = [];
+var recent = /* @__PURE__ */ new Map();
+var REPLY_BUDGET = 24 * 1024 * 1024;
+var recentSize = 0;
+function remember(key, reply) {
+  if (reply.data.length > REPLY_BUDGET || recent.get(key)) return;
+  const repeated = recent.delete(key);
+  const added = repeated ? reply.data.length : 0;
+  while (recent.size >= 16 || recentSize + added > REPLY_BUDGET) {
+    const oldest = recent.keys().next().value;
+    recentSize -= recent.get(oldest)?.data.length ?? 0;
+    recent.delete(oldest);
+  }
+  recent.set(key, repeated ? reply : void 0);
+  recentSize += added;
+}
+function unpack(reply) {
+  return { ...reply, data: Buffer.from(reply.data, "base64") };
+}
 function settle(error, value) {
   const job = active;
   active = void 0;
@@ -9864,9 +9883,13 @@ function pump() {
       if (worker !== current || stopping) return;
       try {
         const result = JSON.parse(line);
-        if (result.id !== active?.id) return;
+        if (!active || result.id !== active.id) return;
         if (result.error) settle(new Error(result.error));
-        else settle(void 0, { ...result, data: Buffer.from(result.data, "base64") });
+        else {
+          const value = unpack(result);
+          remember(active.key, result);
+          settle(void 0, value);
+        }
         pump();
       } catch (error) {
         stop(error);
@@ -9883,6 +9906,8 @@ function pump() {
       lines.close();
       worker = void 0;
       stopping = false;
+      recent.clear();
+      recentSize = 0;
       settle(new Error(`Image worker stopped${stderr ? `: ${stderr.trim()}` : ""}`));
       pump();
     });
@@ -9898,10 +9923,24 @@ function request(operation, data, metadata, signal2) {
   signal2?.throwIfAborted();
   if (data.length > 32 * 1024 * 1024) throw new Error("Image exceeds the 32 MiB worker limit");
   if (queue.length >= 16) throw new Error("Too many pending image previews");
+  const key = createHash("sha256").update(JSON.stringify([operation, metadata])).update("\0").update(data).digest("hex");
+  const hit = !stopping && recent.get(key);
+  if (hit) {
+    recent.delete(key);
+    recent.set(key, hit);
+    if (!active) idle?.refresh();
+    const current = worker;
+    return Promise.resolve().then(() => {
+      signal2?.throwIfAborted();
+      if (stopping || worker !== current) throw new Error("Image viewer shut down");
+      return unpack(hit);
+    });
+  }
   const deferred = Promise.withResolvers();
   const id = ++nextId;
   const job = {
     id,
+    key,
     payload: JSON.stringify({ id, operation, data: data.toString("base64"), ...metadata }),
     resolve: deferred.resolve,
     reject: deferred.reject,
@@ -9944,6 +9983,9 @@ var IMAGE_LIMIT = 32 * 1024 * 1024;
 var PDF_LIMIT = 128 * 1024 * 1024;
 var REFERENCE_BUDGET = 1024 * 1024;
 var imageExtensions = { ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".svg": true };
+function isImagePath(path4) {
+  return Object.hasOwn(imageExtensions, extname(path4).toLowerCase());
+}
 function safeText(text2) {
   return stripVTControlCharacters(text2.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, "")).replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
 }
@@ -10103,11 +10145,11 @@ ${lines.join("\n")}
   return blocks;
 }
 async function loadDocument(path4, signal2) {
+  if (isImagePath(path4)) return { kind: "image", path: path4, image: await loadImage(pathToFileURL(path4).href, dirname(path4), false, signal2) };
   const extension = extname(path4).toLowerCase();
   if ([".html", ".htm", ".xhtml", ".mhtml", ".mht"].includes(extension)) {
     throw new Error("HTML and webpage preview are intentionally not supported");
   }
-  if (imageExtensions[extension]) return { kind: "image", path: path4, image: await loadImage(pathToFileURL(path4).href, dirname(path4), false, signal2) };
   if (extension === ".pdf") {
     await checkPdf(path4, signal2);
     const info = await run("pdfinfo", [path4], signal2);
@@ -10592,6 +10634,9 @@ function languageFromPath(path4) {
   const extension = extname2(name).slice(1);
   return Object.hasOwn(LANGUAGE_ALIASES, extension) ? LANGUAGE_ALIASES[extension] : extension || void 0;
 }
+function isGalleryEntry(entry) {
+  return !entry.directory && isImagePath(entry.name);
+}
 function markdownSourceUnits(source) {
   const units = [];
   let content = "";
@@ -10663,7 +10708,7 @@ Enter or i                 Focus the first visible Markdown image
 b                          Return from an image/help/diagnostics
 + / -                      Zoom a focused image or PDF page
 0 / 1                      Fit / actual raster size
-[ / ] or PgUp/PgDn         Previous / next PDF page
+[ / ] or PgUp/PgDn         Previous / next directory image (wraps) or PDF page
 g                          Jump to a PDF page
 r                          Reload (source file changes also reload)
 f                          Ask to fetch remote Markdown images
@@ -10753,6 +10798,7 @@ var PreviewViewer = class {
   query = "";
   filter = "";
   picker;
+  gallery;
   parents = [];
   editorRunning = false;
   _focused = true;
@@ -10839,6 +10885,7 @@ var PreviewViewer = class {
         this.stopWatching();
         const entries = await listDirectory(path4);
         if (controller.signal.aborted) return;
+        this.gallery = void 0;
         this.picker = { directory: path4, entries, selected: 0 };
         if (select && !this.filteredEntries().some((entry) => entry.path === select)) this.filter = "";
         this.picker.selected = Math.max(0, this.filteredEntries().findIndex((entry) => entry.path === previous));
@@ -10867,6 +10914,7 @@ var PreviewViewer = class {
     }
   }
   openParent(restoreFilter = false) {
+    this.gallery = void 0;
     const parent = this.parents.pop();
     void this.open(parent?.directory ?? dirname3(this.path), false, this.path, restoreFilter ? parent?.filter : "");
   }
@@ -11071,6 +11119,10 @@ var PreviewViewer = class {
       const last = Math.max(0, entries.length - 1);
       if ((id === "enter" || id === "right" || data === "l") && entry) {
         this.parents.push({ directory: this.picker.directory, filter: this.filter });
+        if (isGalleryEntry(entry)) {
+          const images = entries.filter(isGalleryEntry);
+          this.gallery = { entries: images, index: images.indexOf(entry) };
+        }
         void this.open(entry.path);
       } else if (id === "backspace" || id === "left" || data === "h" || data === "^") this.openParent();
       else if (data === "g") void this.open(this.path, true);
@@ -11104,6 +11156,18 @@ var PreviewViewer = class {
       if (this.source && this.document.kind === "pdf" && this.pdfSource === void 0) void this.loadPdfText();
       this.redraw(true);
       return;
+    }
+    const gallery = this.gallery;
+    if (gallery && !this.panel) {
+      const previous = data === "[" || id === "pageUp";
+      if (previous || data === "]" || id === "pageDown") {
+        const count = gallery.entries.length;
+        if (count > 1) {
+          gallery.index = (gallery.index + (previous ? count - 1 : 1)) % count;
+          void this.open(gallery.entries[gallery.index].path);
+        }
+        return;
+      }
     }
     if (this.document?.kind === "pdf" && !this.panel) {
       if (data === "g") {
@@ -11596,6 +11660,7 @@ var PreviewViewer = class {
     this.visibleImages = [];
     const document = this.document;
     let title = this.picker ? this.picker.directory : this.path;
+    if (this.gallery) title = `Image ${this.gallery.index + 1}/${this.gallery.entries.length} \xB7 ${basename2(this.path)}`;
     if (this.panel) title = "omp-view";
     if (this.loading) body = ["Loading\u2026"];
     else if (this.picker && !this.panel) {
@@ -11658,7 +11723,7 @@ var PreviewViewer = class {
       }
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
-    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 q/Esc: ${quit}` : this.picker && !this.panel ? `Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q/Esc: ${quit}` : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q/Esc: ${quit}`);
+    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() || this.gallery && !this.panel ? `${this.gallery ? "[: prev \xB7 ]: next \xB7 " : ""}+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 q/Esc: ${quit}` : this.picker && !this.panel ? `Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q/Esc: ${quit}` : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q/Esc: ${quit}`);
     if (this.inputMode) {
       this.input.focused = this.focused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
@@ -11672,7 +11737,7 @@ import { stat as stat3 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
 import { relative, sep as sep2 } from "node:path";
 var QuickOpen = class {
-  constructor(ui, theme, cwd, recent, done) {
+  constructor(ui, theme, cwd, recent2, done) {
     this.ui = ui;
     this.theme = theme;
     this.cwd = cwd;
@@ -11680,7 +11745,7 @@ var QuickOpen = class {
     this.input.onSubmit = () => {
       void this.choose();
     };
-    void recent.then((paths) => {
+    void recent2.then((paths) => {
       if (this.closed) return;
       this.recent = paths.slice(0, 20);
       this.loading = false;
@@ -12627,7 +12692,7 @@ function collapseFromDepth(tree, depth) {
 }
 
 // src/mindmap/markdown.ts
-import { createHash } from "node:crypto";
+import { createHash as createHash2 } from "node:crypto";
 
 // node_modules/markdown-it/lib/common/utils.mjs
 var utils_exports = {};
@@ -18392,7 +18457,7 @@ function assignIds(node, id) {
   const seen = /* @__PURE__ */ new Map();
   for (const child of node.children) {
     const text2 = child.kind === "code" ? child.code?.lines.join("\n") ?? "" : child.kind === "table" ? JSON.stringify(child.table?.header) : plainText(child.runs);
-    const key = `${child.kind}:${createHash("sha1").update(text2).digest("base64url").slice(0, 11)}`;
+    const key = `${child.kind}:${createHash2("sha1").update(text2).digest("base64url").slice(0, 11)}`;
     const n2 = seen.get(key) ?? 0;
     seen.set(key, n2 + 1);
     assignIds(child, `${id}/${key}${n2 ? `~${n2}` : ""}`);

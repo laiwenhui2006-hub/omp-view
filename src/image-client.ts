@@ -1,11 +1,13 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import type { ImageSource, RasterOptions } from "./documents.ts";
 
 interface Result { data: Buffer; width?: number; height?: number; label?: string }
+type EncodedResult = Omit<Result, "data"> & { data: string };
 interface Job {
-  id: number; payload: string; resolve: (value: Result) => void; reject: (error: Error) => void;
+  id: number; key: string; payload: string; resolve: (value: Result) => void; reject: (error: Error) => void;
   signal?: AbortSignal; cancel: () => void; timer?: NodeJS.Timeout;
 }
 let worker: ChildProcessWithoutNullStreams | undefined;
@@ -14,6 +16,31 @@ let stopping = false;
 let nextId = 0;
 let idle: NodeJS.Timeout | undefined;
 const queue: Job[] = [];
+
+// Keep immutable worker replies, not caller-owned Buffers or terminal placements.
+// Both decode and render are keyed on the bytes actually read, not a file's path or mtime.
+// First visits retain only a digest. A one-way gallery scan or zoom sweep
+// must not fill the JS heap with multi-megabyte single-use replies.
+const recent = new Map<string, EncodedResult | undefined>();
+const REPLY_BUDGET = 24 * 1024 * 1024; // base64 characters
+let recentSize = 0;
+
+function remember(key: string, reply: EncodedResult): void {
+  if (reply.data.length > REPLY_BUDGET || recent.get(key)) return;
+  const repeated = recent.delete(key);
+  const added = repeated ? reply.data.length : 0;
+  while (recent.size >= 16 || recentSize + added > REPLY_BUDGET) {
+    const oldest = recent.keys().next().value!;
+    recentSize -= recent.get(oldest)?.data.length ?? 0;
+    recent.delete(oldest);
+  }
+  recent.set(key, repeated ? reply : undefined);
+  recentSize += added;
+}
+
+function unpack(reply: EncodedResult): Result {
+  return { ...reply, data: Buffer.from(reply.data, "base64") };
+}
 
 function settle(error?: Error, value?: Result): void {
   const job = active;
@@ -56,9 +83,13 @@ function pump(): void {
       if (worker !== current || stopping) return;
       try {
         const result = JSON.parse(line);
-        if (result.id !== active?.id) return;
+        if (!active || result.id !== active.id) return;
         if (result.error) settle(new Error(result.error));
-        else settle(undefined, { ...result, data: Buffer.from(result.data, "base64") });
+        else {
+          const value = unpack(result);
+          remember(active.key, result);
+          settle(undefined, value);
+        }
         pump();
       } catch (error) { stop(error as Error); }
     });
@@ -71,6 +102,7 @@ function pump(): void {
     current.on("close", () => {
       if (worker !== current) return;
       lines.close(); worker = undefined; stopping = false;
+      recent.clear(); recentSize = 0;
       settle(new Error(`Image worker stopped${stderr ? `: ${stderr.trim()}` : ""}`));
       pump();
     });
@@ -87,10 +119,22 @@ function request(operation: string, data: Buffer, metadata: object, signal?: Abo
   signal?.throwIfAborted();
   if (data.length > 32 * 1024 * 1024) throw new Error("Image exceeds the 32 MiB worker limit");
   if (queue.length >= 16) throw new Error("Too many pending image previews");
+  const key = createHash("sha256").update(JSON.stringify([operation, metadata])).update("\0").update(data).digest("hex");
+  const hit = !stopping && recent.get(key);
+  if (hit) {
+    recent.delete(key); recent.set(key, hit);
+    if (!active) idle?.refresh();
+    const current = worker;
+    return Promise.resolve().then(() => {
+      signal?.throwIfAborted();
+      if (stopping || worker !== current) throw new Error("Image viewer shut down");
+      return unpack(hit);
+    });
+  }
   const deferred = Promise.withResolvers<Result>();
   const id = ++nextId;
   const job: Job = {
-    id, payload: JSON.stringify({ id, operation, data: data.toString("base64"), ...metadata }),
+    id, key, payload: JSON.stringify({ id, operation, data: data.toString("base64"), ...metadata }),
     resolve: deferred.resolve, reject: deferred.reject, signal,
     cancel: () => {
       const error = new Error("Image preview aborted");
