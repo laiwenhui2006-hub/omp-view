@@ -10646,8 +10646,8 @@ Emacs chords act as the keys they name on every pi-view screen:
 C-p C-n C-b C-f = Up Down Left Right \xB7 M-v C-v = PgUp PgDn \xB7 M-< M-> = Home End
 (Alt/Meta chords need Option sent as Alt in macOS terminals.)
 
-Esc / Ctrl+C               Close (Esc or C-g first cancels a prompt)
-q                          Close, or leave help/diagnostics/a focused image
+q / Esc                    Back one level; close only at the outermost view
+Ctrl+C                     Close immediately (Esc or C-g cancels a prompt)
 Up/Down, j/k, PgUp/PgDn    Scroll text (Space pages down); arrows/hjkl pan an image
 Left/Right, h/l            Scroll long lines sideways when wrapping is off
 Home / End                 Start / end of text
@@ -10752,6 +10752,7 @@ var PreviewViewer = class {
   query = "";
   filter = "";
   picker;
+  parents = [];
   editorRunning = false;
   _focused = true;
   get focused() {
@@ -10801,7 +10802,7 @@ var PreviewViewer = class {
    * before a reload, else the previously open path (the file or child directory
    * just left).
    */
-  async open(path4, reload = false, select) {
+  async open(path4, reload = false, select, filter = "") {
     const previous = select ?? (reload ? this.filteredEntries()[this.picker?.selected ?? -1]?.path : this.path);
     clearTimeout(this.reloadTimer);
     this.abort.abort();
@@ -10822,7 +10823,7 @@ var PreviewViewer = class {
       this.source = false;
       this.page = 1;
       this.query = "";
-      this.filter = "";
+      this.filter = filter;
       this.focusImage = void 0;
       this.remoteAllowed = false;
       this.resetZoom();
@@ -10864,6 +10865,10 @@ var PreviewViewer = class {
       }
     }
   }
+  openParent(restoreFilter = false) {
+    const parent = this.parents.pop();
+    void this.open(parent?.directory ?? dirname3(this.path), false, this.path, restoreFilter ? parent?.filter : "");
+  }
   watchPath(path4) {
     const listener = () => {
       clearTimeout(this.reloadTimer);
@@ -10894,7 +10899,7 @@ var PreviewViewer = class {
     const panel = this.panel;
     const media = await mediaDiagnostics();
     if (!this.closed && this.panel === panel) {
-      this.panel = ["pi-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "b: back \xB7 Esc: close"].join("\n");
+      this.panel = ["pi-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
       this.redraw(true);
     }
   }
@@ -10979,11 +10984,9 @@ var PreviewViewer = class {
         this.confirmDelete = void 0;
         this.remotePrompt = false;
         this.redraw();
-      } else if (id === "escape") {
-        this.dispose();
-        this.done();
+        return;
       }
-      return;
+      if (id === "ctrl+g") return;
     }
     if (this.confirmDelete) {
       const entry = this.confirmDelete;
@@ -11012,9 +11015,13 @@ var PreviewViewer = class {
       this.redraw();
       return;
     }
-    if (data === "q" && !this.panel && !this.focusImage) {
-      this.dispose();
-      this.done();
+    const back = data === "q" || id === "escape";
+    if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.parents.length || this.loading))) {
+      if (this.parents.length) this.openParent(true);
+      else {
+        this.dispose();
+        this.done();
+      }
       return;
     }
     if (data === "?") {
@@ -11028,11 +11035,13 @@ var PreviewViewer = class {
       void this.showDiagnostics();
       return;
     }
-    if (data === "b" || data === "q") {
-      this.panel = void 0;
-      this.focusImage = void 0;
+    if (data === "b" || back) {
+      if (this.panel) this.panel = void 0;
+      else {
+        this.focusImage = void 0;
+        this.resetZoom();
+      }
       this.offset = 0;
-      this.resetZoom();
       if (!this.document && !this.picker) void this.open(this.path);
       this.redraw(true);
       return;
@@ -11042,7 +11051,8 @@ var PreviewViewer = class {
       return;
     }
     if (data === "o") {
-      void this.open(this.picker?.directory ?? dirname3(this.path));
+      if (this.picker) void this.open(this.picker.directory);
+      else this.openParent();
       return;
     }
     if (data === "f" && this.document?.kind === "markdown") {
@@ -11058,8 +11068,10 @@ var PreviewViewer = class {
       const entries = this.filteredEntries();
       const entry = entries[this.picker.selected];
       const last = Math.max(0, entries.length - 1);
-      if ((id === "enter" || id === "right" || data === "l") && entry) void this.open(entry.path);
-      else if (id === "backspace" || id === "left" || data === "h" || data === "^") void this.open(dirname3(this.picker.directory));
+      if ((id === "enter" || id === "right" || data === "l") && entry) {
+        this.parents.push({ directory: this.picker.directory, filter: this.filter });
+        void this.open(entry.path);
+      } else if (id === "backspace" || id === "left" || data === "h" || data === "^") this.openParent();
       else if (data === "g") void this.open(this.path, true);
       else if (data === "a") this.startInput("new file");
       else if (data === "A" || data === "+") this.startInput("new directory");
@@ -11573,7 +11585,8 @@ var PreviewViewer = class {
   }
   render(width) {
     width = Math.max(1, width);
-    if (this.ui.size().rows < 6) return [truncateToWidth("pi-view \xB7 enlarge terminal \xB7 Esc: close", width)];
+    const quit = this.parents.length || this.focusImage || this.panel && (this.document || this.picker) ? "back" : "close";
+    if (this.ui.size().rows < 6) return [truncateToWidth(`pi-view \xB7 enlarge terminal \xB7 Esc: ${quit}`, width)];
     this.requestedImages.clear();
     this.width = Math.max(1, width);
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
@@ -11638,7 +11651,7 @@ var PreviewViewer = class {
       }
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
-    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 b: back \xB7 Esc: close` : this.picker && !this.panel ? "Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q: close" : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q: close`);
+    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() ? `+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 q/Esc: ${quit}` : this.picker && !this.panel ? `Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q/Esc: ${quit}` : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q/Esc: ${quit}`);
     if (this.inputMode) {
       this.input.focused = this.focused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;

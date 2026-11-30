@@ -288,6 +288,30 @@ test("Directory view deletes a symlink but not its target, and navigation keeps 
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /(^|\n)> real\//);
 });
 
+test("q and Esc unwind directory selections and filters one level at a time", async t => {
+  const { viewer, dir, closes } = await setup(t);
+  await mkdir(join(dir, "nested"));
+  await writeFile(join(dir, "nested", "first.txt"), "not selected");
+  await writeFile(join(dir, "nested", "second.txt"), "selected content");
+  viewer.handleInput("r");
+  await screen(viewer, s => s.includes("> nested/"));
+  viewer.handleInput("/"); type(viewer, "nest");
+  viewer.handleInput("\r");
+  await screen(viewer, s => s.includes("first.txt"));
+  viewer.handleInput("/"); type(viewer, "second");
+  viewer.handleInput("\r");
+  await screen(viewer, s => s.includes("selected content"));
+  viewer.handleInput("?"); viewer.handleInput("\x1b");
+  await screen(viewer, s => s.includes("selected content"));
+  viewer.handleInput("q");
+  await screen(viewer, s => s.includes("filter: second") && s.includes("> second.txt") && !s.includes("first.txt"), 200);
+  viewer.handleInput("\x1b");
+  await screen(viewer, s => s.includes("filter: nest") && s.includes("> nested/"), 200);
+  assert.equal(closes(), 0);
+  viewer.handleInput("q");
+  assert.equal(closes(), 1);
+});
+
 test("Emacs chords move like the keys they name; C-s searches incrementally; C-g cancels; q leaves help, then closes", async t => {
   const { viewer, closes } = await setup(t, "rows.txt", Array.from({ length: 60 }, (_, i) => `row ${i}${i % 20 === 7 ? " needle" : ""}`).join("\n"));
   await screen(viewer, value => value.includes("row 0"));

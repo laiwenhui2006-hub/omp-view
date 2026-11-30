@@ -315,6 +315,9 @@ test("Recents record regular-file opens through the viewer callback, not directo
   await delay(50);
   assert.equal(app.entries.length, 1);
   app.send("\x1b");
+  await until(() => app.focused()?.render(80).some(line => stripVTControlCharacters(line).startsWith("> note.md")) ?? false);
+  assert.equal(app.entries.length, 1);
+  app.send("q");
   await until(() => !app.hasOverlay());
   await dirPreview;
   // Help panels and failed loads record nothing.

@@ -78,8 +78,8 @@ Emacs chords act as the keys they name on every pi-view screen:
 C-p C-n C-b C-f = Up Down Left Right · M-v C-v = PgUp PgDn · M-< M-> = Home End
 (Alt/Meta chords need Option sent as Alt in macOS terminals.)
 
-Esc / Ctrl+C               Close (Esc or C-g first cancels a prompt)
-q                          Close, or leave help/diagnostics/a focused image
+q / Esc                    Back one level; close only at the outermost view
+Ctrl+C                     Close immediately (Esc or C-g cancels a prompt)
 Up/Down, j/k, PgUp/PgDn    Scroll text (Space pages down); arrows/hjkl pan an image
 Left/Right, h/l            Scroll long lines sideways when wrapping is off
 Home / End                 Start / end of text
@@ -168,6 +168,7 @@ export class PreviewViewer {
   private query = "";
   private filter = "";
   private picker?: { directory: string; entries: FileEntry[]; selected: number };
+  private readonly parents: { directory: string; filter: string }[] = [];
   private editorRunning = false;
   private _focused = true;
 
@@ -220,7 +221,7 @@ export class PreviewViewer {
    * before a reload, else the previously open path (the file or child directory
    * just left).
    */
-  private async open(path: string, reload = false, select?: string): Promise<void> {
+  private async open(path: string, reload = false, select?: string, filter = ""): Promise<void> {
     const previous = select ?? (reload ? this.filteredEntries()[this.picker?.selected ?? -1]?.path : this.path);
     clearTimeout(this.reloadTimer);
     this.abort.abort();
@@ -235,7 +236,7 @@ export class PreviewViewer {
     if (!reload) {
       this.document = undefined; this.picker = undefined; this.panel = undefined;
       this.offset = 0; this.horizontal = 0; this.source = false; this.page = 1;
-      this.query = ""; this.filter = ""; this.focusImage = undefined; this.remoteAllowed = false;
+      this.query = ""; this.filter = filter; this.focusImage = undefined; this.remoteAllowed = false;
       this.resetZoom();
     }
     this.pdfSource = undefined;
@@ -273,6 +274,11 @@ export class PreviewViewer {
     }
   }
 
+  private openParent(restoreFilter = false): void {
+    const parent = this.parents.pop();
+    void this.open(parent?.directory ?? dirname(this.path), false, this.path, restoreFilter ? parent?.filter : "");
+  }
+
   private watchPath(path: string): void {
     const listener = (): void => {
       clearTimeout(this.reloadTimer);
@@ -297,7 +303,7 @@ export class PreviewViewer {
     const panel = this.panel;
     const media = await mediaDiagnostics();
     if (!this.closed && this.panel === panel) {
-      this.panel = ["pi-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "b: back · Esc: close"].join("\n");
+      this.panel = ["pi-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
       this.redraw(true);
     }
   }
@@ -370,8 +376,9 @@ export class PreviewViewer {
       if (this.inputMode || this.confirmDelete || this.remotePrompt) {
         this.inputMode = undefined; this.input.focused = false; this.confirmDelete = undefined; this.remotePrompt = false;
         this.redraw();
-      } else if (id === "escape") { this.dispose(); this.done(); }
-      return;
+        return;
+      }
+      if (id === "ctrl+g") return;
     }
     if (this.confirmDelete) {
       const entry = this.confirmDelete;
@@ -389,25 +396,37 @@ export class PreviewViewer {
     }
     if (this.inputMode === "search" && (id === "ctrl+s" || id === "ctrl+r")) { this.isearch(id === "ctrl+s" ? 1 : -1); return; }
     if (this.inputMode) { this.input.handleInput(raw); this.redraw(); return; }
-    // Like q in an Emacs *Help* buffer: leave help, diagnostics or a focused image first.
-    if (data === "q" && !this.panel && !this.focusImage) { this.dispose(); this.done(); return; }
+    const back = data === "q" || id === "escape";
+    if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.parents.length || this.loading))) {
+      if (this.parents.length) this.openParent(true);
+      else { this.dispose(); this.done(); }
+      return;
+    }
     if (data === "?") { this.panel = HELP; this.offset = 0; this.clearFrames(); this.redraw(true); return; }
     if (data === "d") { void this.showDiagnostics(); return; }
-    if (data === "b" || data === "q") {
-      this.panel = undefined; this.focusImage = undefined; this.offset = 0; this.resetZoom();
+    if (data === "b" || back) {
+      if (this.panel) this.panel = undefined;
+      else { this.focusImage = undefined; this.resetZoom(); }
+      this.offset = 0;
       if (!this.document && !this.picker) void this.open(this.path);
       this.redraw(true); return;
     }
     if (data === "r") { void this.open(this.path, true); return; }
-    if (data === "o") { void this.open(this.picker?.directory ?? dirname(this.path)); return; }
+    if (data === "o") {
+      if (this.picker) void this.open(this.picker.directory);
+      else this.openParent();
+      return;
+    }
     if (data === "f" && this.document?.kind === "markdown") { this.remotePrompt = true; this.redraw(); return; }
     if (data === "/" || id === "ctrl+s" || id === "ctrl+r") { this.startInput(this.picker && !this.panel ? "filter" : "search"); return; }
     if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
       const entry = entries[this.picker.selected];
       const last = Math.max(0, entries.length - 1);
-      if ((id === "enter" || id === "right" || data === "l") && entry) void this.open(entry.path);
-      else if (id === "backspace" || id === "left" || data === "h" || data === "^") void this.open(dirname(this.picker.directory));
+      if ((id === "enter" || id === "right" || data === "l") && entry) {
+        this.parents.push({ directory: this.picker.directory, filter: this.filter });
+        void this.open(entry.path);
+      } else if (id === "backspace" || id === "left" || data === "h" || data === "^") this.openParent();
       else if (data === "g") void this.open(this.path, true);
       else if (data === "a") this.startInput("new file");
       else if (data === "A" || data === "+") this.startInput("new directory");
@@ -871,7 +890,8 @@ export class PreviewViewer {
 
   render(width: number): string[] {
     width = Math.max(1, width);
-    if (this.ui.size().rows < 6) return [truncateToWidth("pi-view · enlarge terminal · Esc: close", width)];
+    const quit = this.parents.length || this.focusImage || (this.panel && (this.document || this.picker)) ? "back" : "close";
+    if (this.ui.size().rows < 6) return [truncateToWidth(`pi-view · enlarge terminal · Esc: ${quit}`, width)];
     this.requestedImages.clear();
     this.width = Math.max(1, width);
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
@@ -930,9 +950,9 @@ export class PreviewViewer {
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
       : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete · any other key: cancel`
-      : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · b: back · Esc: close`
-      : this.picker && !this.panel ? "Enter/→: open · ←/^: parent · a/A: new file/dir · R: rename · D: delete · /: filter · q: close"
-      : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · q: close`);
+      : this.message || (this.imageMode() ? `+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · q/Esc: ${quit}`
+      : this.picker && !this.panel ? `Enter/→: open · ←/^: parent · a/A: new file/dir · R: rename · D: delete · /: filter · q/Esc: ${quit}`
+      : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · q/Esc: ${quit}`);
     if (this.inputMode) {
       this.input.focused = this.focused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
