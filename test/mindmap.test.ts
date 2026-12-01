@@ -95,6 +95,12 @@ test("front matter gives the empty root its title and the markmap options", () =
 	assert.notEqual(c.get(find(doc.root, "A").id), c.get(find(doc.root, "B").id)!);
 });
 
+test("only known picture layouts are selected by markmap front matter", () => {
+	const read = (value: string) => parseMarkdown(`---\nmarkmap:\n  layout: ${value}\n---\n# Root`);
+	for (const layout of ["branch", "tree", "fishbone", "classic"]) assert.equal(read(layout).options.layout, layout);
+	for (const invalid of ["unknown", "null", "[tree]"]) assert.equal(read(invalid).options.layout, undefined);
+});
+
 test("an untitled document with several sections has an empty root; one without nodes is empty", () => {
 	const root = tree("# A\n# B");
 	assert.deepEqual(root.runs, []);

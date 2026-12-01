@@ -24,7 +24,7 @@ import type Token from "markdown-it/lib/token.mjs";
 import markPlugin from "markdown-it-mark";
 import { parse as parseYaml } from "yaml";
 import type { Align, MarkmapOptions, MindNode, NodeKind, ParsedDoc, Run } from "./model.ts";
-import { plainText } from "./model.ts";
+import { MAP_STYLES, plainText } from "./model.ts";
 
 const md = new MarkdownIt({ html: true, breaks: true }).use(markPlugin);
 
@@ -177,6 +177,8 @@ function frontMatter(source: string): { body: string; offset: number; title?: st
 	const record = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
 	const raw = record.markmap && typeof record.markmap === "object" ? (record.markmap as Record<string, unknown>) : {};
 	const options: MarkmapOptions = {};
+	const layout = MAP_STYLES.find(style => style === raw.layout);
+	if (layout) options.layout = layout;
 	for (const key of NUMERIC_OPTIONS) {
 		const value = raw[key];
 		if (typeof value === "number" && Number.isFinite(value)) options[key] = value;

@@ -9,7 +9,8 @@
  */
 import { type Box, CELL_PAD, CHECKBOX_PX, type FlexLayout, lineWidth, type PxView, ROW_PX } from "./flex.ts";
 import { CODE_FONT_PX, CODE_PAD, type Line, LINE_PX, MONO, runPx, SANS } from "./measure.ts";
-import type { Run } from "./model.ts";
+import type { MapStyle, Run } from "./model.ts";
+import { fishboneLinks } from "./fishbone.ts";
 
 export interface SvgColours {
 	text: string;
@@ -142,13 +143,22 @@ export function mindmapSvg(
 	selectedId: string | undefined,
 	matches: ReadonlySet<string>,
 	c: SvgColours,
+	style: MapStyle = "classic",
 ): string {
+	// Palette and node colours may come from user-configured front matter.
+	c = {
+		text: escapeXml(c.text), muted: escapeXml(c.muted), accent: escapeXml(c.accent),
+		mark: escapeXml(c.mark), open: escapeXml(c.open), link: escapeXml(c.link),
+		codeBg: escapeXml(c.codeBg), codeText: escapeXml(c.codeText),
+		highlightBg: escapeXml(c.highlightBg), highlightText: escapeXml(c.highlightText),
+	};
 	const slack = 40;
 	const vx1 = view.left - slack;
 	const vy1 = view.top - slack;
 	const vx2 = view.left + view.width + slack;
 	const vy2 = view.top + view.height + slack;
-	const visible = (x1: number, y1: number, x2: number, y2: number) => x2 >= vx1 && x1 <= vx2 && y2 >= vy1 && y1 <= vy2;
+	const visible = (x1: number, y1: number, x2: number, y2: number) =>
+		Math.max(x1, x2) >= vx1 && Math.min(x1, x2) <= vx2 && Math.max(y1, y2) >= vy1 && Math.min(y1, y2) <= vy2;
 	const lineY = (b: Box) => b.y + b.height + lineWidth(b.depth) / 2;
 
 	const links: string[] = [];
@@ -156,26 +166,67 @@ export function mindmapSvg(
 	const circles: string[] = [];
 	const marks: string[] = [];
 	const labels: string[] = [];
+	const backgrounds: string[] = [];
+
+	if (style === "fishbone") links.push(fishboneLinks(layout, view));
 
 	for (const b of layout.order) {
 		const sx = b.x + b.width;
 		const sy = lineY(b);
-		for (const child of b.children) {
-			const tx = child.x;
-			const ty = lineY(child);
-			if (!visible(sx, Math.min(sy, ty), tx, Math.max(sy, ty))) continue;
-			const mx = (sx + tx) / 2;
-			links.push(
-				`<path d="M${n(sx)},${n(sy)}C${n(mx)},${n(sy)} ${n(mx)},${n(ty)} ${n(tx)},${n(ty)}" stroke="${child.color}" stroke-width="${n(lineWidth(child.depth))}"/>`,
-			);
+		if (style === "tree" && b.children.length) {
+			// One shared trunk per parent, with a rounded elbow into each child.
+			const tx = b.children[0]!.x; // structureLayout puts all siblings in the same column.
+			const trunkX = (sx + tx) / 2;
+			const elbow = Math.min(8, Math.abs(tx - trunkX) / 2);
+			const elbowStart = (ty: number) => ty - Math.sign(ty - sy) * Math.min(elbow, Math.abs(ty - sy));
+			let top = sy, bottom = sy;
+			for (const child of b.children) {
+				const start = elbowStart(lineY(child));
+				top = Math.min(top, start);
+				bottom = Math.max(bottom, start);
+			}
+			if (visible(sx, sy, trunkX, sy))
+				links.push(`<path d="M${n(sx)},${n(sy)}H${n(trunkX)}" stroke="${escapeXml(b.color)}" stroke-width="${n(lineWidth(b.depth))}"/>`);
+			if (top !== bottom && visible(trunkX, top, trunkX, bottom))
+				links.push(`<path d="M${n(trunkX)},${n(top)}V${n(bottom)}" stroke="${escapeXml(b.color)}" stroke-width="${n(lineWidth(b.depth))}"/>`);
+			for (const child of b.children) {
+				const ty = lineY(child);
+				const start = elbowStart(ty);
+				if (!visible(trunkX, start, child.x, ty)) continue;
+				const d = start === ty
+					? `M${n(trunkX)},${n(ty)}H${n(child.x)}`
+					: `M${n(trunkX)},${n(start)}Q${n(trunkX)},${n(ty)} ${n(trunkX + Math.abs(ty - start))},${n(ty)}H${n(child.x)}`;
+				links.push(`<path d="${d}" stroke="${escapeXml(child.color)}" stroke-width="${n(lineWidth(child.depth))}"/>`);
+			}
+		} else if (style !== "fishbone") {
+			for (const child of b.children) {
+				const tx = child.x;
+				const ty = lineY(child);
+				if (!visible(sx, sy, tx, ty)) continue;
+				const mx = (sx + tx) / 2;
+				const color = escapeXml(child.color);
+				if (style === "branch") {
+					const sourceWidth = lineWidth(b.depth) * 2;
+					const targetWidth = lineWidth(child.depth);
+					links.push(`<path d="M${n(sx)},${n(sy - sourceWidth / 2)}C${n(mx)},${n(sy - sourceWidth / 2)} ${n(mx)},${n(ty - targetWidth / 2)} ${n(tx)},${n(ty - targetWidth / 2)}L${n(tx)},${n(ty + targetWidth / 2)}C${n(mx)},${n(ty + targetWidth / 2)} ${n(mx)},${n(sy + sourceWidth / 2)} ${n(sx)},${n(sy + sourceWidth / 2)}Z" fill="${color}" stroke="none"/>`);
+				} else {
+					links.push(`<path d="M${n(sx)},${n(sy)}C${n(mx)},${n(sy)} ${n(mx)},${n(ty)} ${n(tx)},${n(ty)}" stroke="${color}" stroke-width="${n(lineWidth(child.depth))}"/>`);
+				}
+			}
 		}
 		if (!visible(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8)) continue;
 		const lw = lineWidth(b.depth);
-		if (b.width > 0)
-			lines.push(`<line x1="${n(b.x - 1)}" y1="${n(sy)}" x2="${n(sx + 2)}" y2="${n(sy)}" stroke="${b.color}" stroke-width="${n(lw)}"/>`);
+		const color = escapeXml(b.color);
+		if (style === "branch" && b === layout.root && b.width > 0)
+			backgrounds.push(`<rect x="${n(b.x - 4)}" y="${n(b.y - 3)}" width="${n(b.width + 8)}" height="${n(b.height + 6)}" rx="6" fill="${color}" fill-opacity="0.12"/>`);
+		if (b.width > 0) {
+			const x1 = style === "fishbone" ? b.x : b.x - 1;
+			const x2 = style === "fishbone" ? sx : sx + 2;
+			lines.push(`<line x1="${n(x1)}" y1="${n(sy)}" x2="${n(x2)}" y2="${n(sy)}" stroke="${color}" stroke-width="${n(lw)}"/>`);
+		}
 		if (b.node.children.length > 0) {
-			const fill = b.hidden > 0 ? b.color : c.open;
-			circles.push(`<circle cx="${n(sx)}" cy="${n(sy)}" r="6" fill="${fill}" stroke="${b.color}" stroke-width="1.5"/>`);
+			const fill = b.hidden > 0 ? color : c.open;
+			circles.push(`<circle cx="${n(sx)}" cy="${n(sy)}" r="6" fill="${fill}" stroke="${color}" stroke-width="1.5"/>`);
 		}
 		const selected = b.node.id === selectedId;
 		if (selected || matches.has(b.node.id)) {
@@ -193,6 +244,7 @@ export function mindmapSvg(
 
 	return [
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n(view.left)} ${n(view.top)} ${n(view.width)} ${n(view.height)}">`,
+		backgrounds.join(""),
 		marks.join(""),
 		`<g fill="none">${links.join("")}${lines.join("")}</g>`,
 		circles.join(""),

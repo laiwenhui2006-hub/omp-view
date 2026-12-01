@@ -142,7 +142,7 @@ test("Escaped, collapsed and shortcut references resolve across fragments", () =
   ]);
 });
 
-test("Text and media reject terminal controls, unsupported HTML, binary and oversized input", async t => {
+test("Source is inert, terminal controls are stripped, and file limits still apply", async t => {
   const dir = await fixture(t);
   assert.equal(safeText("before\x1b]52;c;clipboard\x07\x1b_Gpayload\x1b\\\x1b[31mred\x1b[0m\x00\r\nafter"), "beforered\nafter");
   const text = join(dir, "source.ts");
@@ -150,15 +150,27 @@ test("Text and media reject terminal controls, unsupported HTML, binary and over
   const doc = await loadDocument(text);
   assert.equal(doc.kind, "text");
   if (doc.kind === "text") assert.equal(doc.source, "const x = 1;");
-  await writeFile(join(dir, "page.html"), "<h1>Not supported</h1>");
-  await assert.rejects(loadDocument(join(dir, "page.html")), /not supported/);
-  await writeFile(join(dir, "binary"), Buffer.from([0, 255, 1]));
-  await assert.rejects(loadDocument(join(dir, "binary")), /not a supported|Binary/);
+  const html = '<script>alert(1)</script><img src="https://example.invalid/a.png">';
+  await writeFile(join(dir, "page.html"), html);
+  const page = await loadDocument(join(dir, "page.html"));
+  assert.equal(page.kind, "text");
+  if (page.kind === "text") assert.deepEqual(page.blocks, [{ kind: "text", text: html }]);
   await truncate(text, 3 * 1024 * 1024);
   await assert.rejects(loadDocument(text), /preview limit/);
   await assert.rejects(loadImage("https://example.invalid/a.png", dir, false), /not fetched/);
   const abort = new AbortController(); abort.abort();
   await assert.rejects(loadDocument(text, abort.signal), /abort/i);
+});
+
+test("Binary previews preserve the original bytes even with a source extension", async t => {
+  const dir = await fixture(t);
+  const path = join(dir, "sample.md");
+  for (const bytes of [Buffer.from([65, 0, 66]), Buffer.from([0xc3, 0x28]), Buffer.from([1, 2, 3, 65])]) {
+    await writeFile(path, bytes);
+    const doc = await loadDocument(path);
+    assert.equal(doc.kind, "binary");
+    if (doc.kind === "binary") assert.deepEqual(doc.bytes, bytes);
+  }
 });
 
 test("Markdown image targets accept URL query and fragment suffixes", async t => {

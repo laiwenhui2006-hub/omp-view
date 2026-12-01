@@ -38,9 +38,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../../../../../Develop/pi-view-omp/node_modules/d3-flextree/build/d3-flextree.js
+// node_modules/d3-flextree/build/d3-flextree.js
 var require_d3_flextree = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/d3-flextree/build/d3-flextree.js"(exports, module) {
+  "node_modules/d3-flextree/build/d3-flextree.js"(exports, module) {
     (function(global, factory) {
       typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : factory(global.d3 = global.d3 || {});
     })(exports, (function(exports2) {
@@ -55,12 +55,12 @@ var require_d3_flextree = __commonJS({
         return this.eachAfter(count);
       }
       function node_each(callback) {
-        var node = this, current, next = [node], children, i, n2;
+        var node = this, current, next = [node], children, i, n3;
         do {
           current = next.reverse(), next = [];
           while (node = current.pop()) {
             callback(node), children = node.children;
-            if (children) for (i = 0, n2 = children.length; i < n2; ++i) {
+            if (children) for (i = 0, n3 = children.length; i < n3; ++i) {
               next.push(children[i]);
             }
           }
@@ -78,10 +78,10 @@ var require_d3_flextree = __commonJS({
         return this;
       }
       function node_eachAfter(callback) {
-        var node = this, nodes = [node], next = [], children, i, n2;
+        var node = this, nodes = [node], next = [], children, i, n3;
         while (node = nodes.pop()) {
           next.push(node), children = node.children;
-          if (children) for (i = 0, n2 = children.length; i < n2; ++i) {
+          if (children) for (i = 0, n3 = children.length; i < n3; ++i) {
             nodes.push(children[i]);
           }
         }
@@ -162,13 +162,13 @@ var require_d3_flextree = __commonJS({
         return links;
       }
       function hierarchy(data, children) {
-        var root = new Node(data), valued = +data.value && (root.value = data.value), node, nodes = [root], child, childs, i, n2;
+        var root = new Node(data), valued = +data.value && (root.value = data.value), node, nodes = [root], child, childs, i, n3;
         if (children == null) children = defaultChildren;
         while (node = nodes.pop()) {
           if (valued) node.value = +node.data.value;
-          if ((childs = children(node.data)) && (n2 = childs.length)) {
-            node.children = new Array(n2);
-            for (i = n2 - 1; i >= 0; --i) {
+          if ((childs = children(node.data)) && (n3 = childs.length)) {
+            node.children = new Array(n3);
+            for (i = n3 - 1; i >= 0; --i) {
               nodes.push(child = node.children[i] = new Node(childs[i]));
               child.parent = node;
               child.depth = node.depth + 1;
@@ -663,9 +663,9 @@ var require_d3_flextree = __commonJS({
       };
       var distributeExtra = function distributeExtra2(w, curSubtreeI, leftSibI, dist) {
         var curSubtree = w.children[curSubtreeI];
-        var n2 = curSubtreeI - leftSibI;
-        if (n2 > 1) {
-          var delta = dist / n2;
+        var n3 = curSubtreeI - leftSibI;
+        if (n3 > 1) {
+          var delta = dist / n3;
           w.children[leftSibI + 1].shift += delta;
           curSubtree.shift -= delta;
           curSubtree.change -= dist - delta;
@@ -729,9 +729,9 @@ var require_d3_flextree = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/punycode.js/punycode.js
+// node_modules/punycode.js/punycode.js
 var require_punycode = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/punycode.js/punycode.js"(exports, module) {
+  "node_modules/punycode.js/punycode.js"(exports, module) {
     "use strict";
     var maxInt = 2147483647;
     var base = 36;
@@ -825,7 +825,7 @@ var require_punycode = __commonJS({
       const output = [];
       const inputLength = input.length;
       let i = 0;
-      let n2 = initialN;
+      let n3 = initialN;
       let bias = initialBias;
       let basic = input.lastIndexOf(delimiter);
       if (basic < 0) {
@@ -863,12 +863,12 @@ var require_punycode = __commonJS({
         }
         const out = output.length + 1;
         bias = adapt(i - oldi, out, oldi == 0);
-        if (floor(i / out) > maxInt - n2) {
+        if (floor(i / out) > maxInt - n3) {
           error("overflow");
         }
-        n2 += floor(i / out);
+        n3 += floor(i / out);
         i %= out;
-        output.splice(i++, 0, n2);
+        output.splice(i++, 0, n3);
       }
       return String.fromCodePoint(...output);
     };
@@ -876,7 +876,7 @@ var require_punycode = __commonJS({
       const output = [];
       input = ucs2decode(input);
       const inputLength = input.length;
-      let n2 = initialN;
+      let n3 = initialN;
       let delta = 0;
       let bias = initialBias;
       for (const currentValue of input) {
@@ -892,21 +892,21 @@ var require_punycode = __commonJS({
       while (handledCPCount < inputLength) {
         let m = maxInt;
         for (const currentValue of input) {
-          if (currentValue >= n2 && currentValue < m) {
+          if (currentValue >= n3 && currentValue < m) {
             m = currentValue;
           }
         }
         const handledCPCountPlusOne = handledCPCount + 1;
-        if (m - n2 > floor((maxInt - delta) / handledCPCountPlusOne)) {
+        if (m - n3 > floor((maxInt - delta) / handledCPCountPlusOne)) {
           error("overflow");
         }
-        delta += (m - n2) * handledCPCountPlusOne;
-        n2 = m;
+        delta += (m - n3) * handledCPCountPlusOne;
+        n3 = m;
         for (const currentValue of input) {
-          if (currentValue < n2 && ++delta > maxInt) {
+          if (currentValue < n3 && ++delta > maxInt) {
             error("overflow");
           }
-          if (currentValue === n2) {
+          if (currentValue === n3) {
             let q2 = delta;
             for (let k2 = base; ; k2 += base) {
               const t = k2 <= bias ? tMin : k2 >= bias + tMax ? tMax : k2 - bias;
@@ -927,7 +927,7 @@ var require_punycode = __commonJS({
           }
         }
         ++delta;
-        ++n2;
+        ++n3;
       }
       return output.join("");
     };
@@ -968,9 +968,9 @@ var require_punycode = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/identity.js
+// node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/identity.js"(exports) {
+  "node_modules/yaml/dist/nodes/identity.js"(exports) {
     "use strict";
     var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
     var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
@@ -1025,9 +1025,9 @@ var require_identity = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/visit.js
+// node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/visit.js"(exports) {
+  "node_modules/yaml/dist/visit.js"(exports) {
     "use strict";
     var identity = require_identity();
     var BREAK = /* @__PURE__ */ Symbol("break visit");
@@ -1183,9 +1183,9 @@ var require_visit = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/directives.js
+// node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/directives.js"(exports) {
+  "node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -1354,9 +1354,9 @@ var require_directives = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/anchors.js
+// node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/anchors.js"(exports) {
+  "node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -1424,9 +1424,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/applyReviver.js
+// node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/applyReviver.js"(exports) {
+  "node_modules/yaml/dist/doc/applyReviver.js"(exports) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -1474,9 +1474,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/toJS.js
+// node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/toJS.js"(exports) {
+  "node_modules/yaml/dist/nodes/toJS.js"(exports) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -1504,9 +1504,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Node.js
+// node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Node.js"(exports) {
+  "node_modules/yaml/dist/nodes/Node.js"(exports) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -1545,9 +1545,9 @@ var require_Node = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Alias.js
+// node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Alias.js"(exports) {
+  "node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var visit = require_visit();
@@ -1663,9 +1663,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Scalar.js
+// node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Scalar.js"(exports) {
+  "node_modules/yaml/dist/nodes/Scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -1693,9 +1693,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/createNode.js
+// node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/createNode.js"(exports) {
+  "node_modules/yaml/dist/doc/createNode.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -1768,9 +1768,9 @@ var require_createNode = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Collection.js
+// node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Collection.js"(exports) {
+  "node_modules/yaml/dist/nodes/Collection.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var identity = require_identity();
@@ -1872,8 +1872,8 @@ var require_Collection = __commonJS({
         return this.items.every((node) => {
           if (!identity.isPair(node))
             return false;
-          const n2 = node.value;
-          return n2 == null || allowScalar && identity.isScalar(n2) && n2.value == null && !n2.commentBefore && !n2.comment && !n2.tag;
+          const n3 = node.value;
+          return n3 == null || allowScalar && identity.isScalar(n3) && n3.value == null && !n3.commentBefore && !n3.comment && !n3.tag;
         });
       }
       /**
@@ -1911,9 +1911,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyComment.js
+// node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment2, indent) {
@@ -1928,9 +1928,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/foldFlowLines.js
+// node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
+  "node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -2064,9 +2064,9 @@ ${indent}${text2.slice(fold + 1, end2)}`;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyString.js
+// node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -2347,9 +2347,9 @@ ${indent}`);
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringify.js
+// node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringify.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringify.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -2471,9 +2471,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyPair.js
+// node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -2604,9 +2604,9 @@ ${ctx.indent}`;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/log.js
+// node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/log.js"(exports) {
+  "node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
     function debug(logLevel, ...messages) {
@@ -2626,9 +2626,9 @@ var require_log = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -2686,9 +2686,9 @@ var require_merge = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/addPairToJSMap.js
+// node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
+  "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
     var log = require_log();
     var merge = require_merge();
@@ -2750,9 +2750,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Pair.js
+// node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/Pair.js"(exports) {
+  "node_modules/yaml/dist/nodes/Pair.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -2790,9 +2790,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyCollection.js
+// node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -2941,9 +2941,9 @@ ${indent}${end}`;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/YAMLMap.js
+// node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
+  "node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -3085,9 +3085,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/map.js
+// node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/map.js"(exports) {
+  "node_modules/yaml/dist/schema/common/map.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLMap = require_YAMLMap();
@@ -3107,9 +3107,9 @@ var require_map = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/YAMLSeq.js
+// node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
+  "node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -3223,9 +3223,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/seq.js
+// node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/seq.js"(exports) {
+  "node_modules/yaml/dist/schema/common/seq.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -3245,9 +3245,9 @@ var require_seq = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/string.js
+// node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/string.js"(exports) {
+  "node_modules/yaml/dist/schema/common/string.js"(exports) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string = {
@@ -3264,9 +3264,9 @@ var require_string = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/null.js
+// node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/common/null.js"(exports) {
+  "node_modules/yaml/dist/schema/common/null.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -3282,9 +3282,9 @@ var require_null = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/bool.js
+// node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/bool.js"(exports) {
+  "node_modules/yaml/dist/schema/core/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -3306,9 +3306,9 @@ var require_bool = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyNumber.js
+// node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
     "use strict";
     function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
@@ -3316,26 +3316,26 @@ var require_stringifyNumber = __commonJS({
       const num = typeof value === "number" ? value : Number(value);
       if (!isFinite(num))
         return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
-      let n2 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
-      if (!format2 && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n2) && !n2.includes("e")) {
-        let i = n2.indexOf(".");
+      let n3 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
+      if (!format2 && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n3) && !n3.includes("e")) {
+        let i = n3.indexOf(".");
         if (i < 0) {
-          i = n2.length;
-          n2 += ".";
+          i = n3.length;
+          n3 += ".";
         }
-        let d = minFractionDigits - (n2.length - i - 1);
+        let d = minFractionDigits - (n3.length - i - 1);
         while (d-- > 0)
-          n2 += "0";
+          n3 += "0";
       }
-      return n2;
+      return n3;
     }
     exports.stringifyNumber = stringifyNumber;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/float.js
+// node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/float.js"(exports) {
+  "node_modules/yaml/dist/schema/core/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -3379,9 +3379,9 @@ var require_float = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/int.js
+// node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/int.js"(exports) {
+  "node_modules/yaml/dist/schema/core/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -3424,9 +3424,9 @@ var require_int = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/schema.js
+// node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/core/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/core/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3452,9 +3452,9 @@ var require_schema = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/json/schema.js
+// node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/json/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/json/schema.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var map = require_map();
@@ -3519,9 +3519,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
     "use strict";
     var node_buffer = __require("buffer");
     var Scalar = require_Scalar();
@@ -3571,9 +3571,9 @@ var require_binary = __commonJS({
         type ?? (type = Scalar.Scalar.BLOCK_LITERAL);
         if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
           const lineWidth2 = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
-          const n2 = Math.ceil(str.length / lineWidth2);
-          const lines = new Array(n2);
-          for (let i = 0, o = 0; i < n2; ++i, o += lineWidth2) {
+          const n3 = Math.ceil(str.length / lineWidth2);
+          const lines = new Array(n3);
+          for (let i = 0, o = 0; i < n3; ++i, o += lineWidth2) {
             lines[i] = str.substr(o, lineWidth2);
           }
           str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
@@ -3585,9 +3585,9 @@ var require_binary = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3663,9 +3663,9 @@ ${cn.comment}` : item.comment;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -3741,9 +3741,9 @@ var require_omap = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -3773,9 +3773,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/float.js
+// node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -3822,9 +3822,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/int.js
+// node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -3845,11 +3845,11 @@ var require_int2 = __commonJS({
             str = `0x${str}`;
             break;
         }
-        const n3 = BigInt(str);
-        return sign === "-" ? BigInt(-1) * n3 : n3;
+        const n4 = BigInt(str);
+        return sign === "-" ? BigInt(-1) * n4 : n4;
       }
-      const n2 = parseInt(str, radix);
-      return sign === "-" ? -1 * n2 : n2;
+      const n3 = parseInt(str, radix);
+      return sign === "-" ? -1 * n3 : n3;
     }
     function intStringify(node, radix, prefix) {
       const { value } = node;
@@ -3901,9 +3901,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/set.js
+// node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3990,23 +3990,23 @@ var require_set = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
       const sign = str[0];
       const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
-      const num = (n2) => asBigInt ? BigInt(n2) : Number(n2);
+      const num = (n3) => asBigInt ? BigInt(n3) : Number(n3);
       const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num(60) + num(p), num(0));
       return sign === "-" ? num(-1) * res : res;
     }
     function stringifySexagesimal(node) {
       let { value } = node;
-      let num = (n2) => n2;
+      let num = (n3) => n3;
       if (typeof value === "bigint")
-        num = (n2) => BigInt(n2);
+        num = (n3) => BigInt(n3);
       else if (isNaN(value) || !isFinite(value))
         return stringifyNumber.stringifyNumber(node);
       let sign = "";
@@ -4026,7 +4026,7 @@ var require_timestamp = __commonJS({
           parts.unshift(value);
         }
       }
-      return sign + parts.map((n2) => String(n2).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
+      return sign + parts.map((n3) => String(n3).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
     }
     var intTime = {
       identify: (value) => typeof value === "bigint" || Number.isInteger(value),
@@ -4078,9 +4078,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -4122,9 +4122,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/tags.js
+// node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/tags.js"(exports) {
+  "node_modules/yaml/dist/schema/tags.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -4216,9 +4216,9 @@ var require_tags = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/Schema.js
+// node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/schema/Schema.js"(exports) {
+  "node_modules/yaml/dist/schema/Schema.js"(exports) {
     "use strict";
     var identity = require_identity();
     var map = require_map();
@@ -4248,9 +4248,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyDocument.js
+// node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -4328,9 +4328,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/Document.js
+// node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/doc/Document.js"(exports) {
+  "node_modules/yaml/dist/doc/Document.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -4637,9 +4637,9 @@ var require_Document = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/errors.js
+// node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/errors.js"(exports) {
+  "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code2, message) {
@@ -4702,9 +4702,9 @@ ${pointer}
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-props.js
+// node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-props.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
     function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -4836,9 +4836,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-contains-newline.js
+// node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
+  "node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -4878,9 +4878,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-flow-indent-check.js
+// node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
+  "node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent, fc, onError) {
@@ -4896,9 +4896,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-map-includes.js
+// node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
+  "node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search) {
@@ -4912,9 +4912,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-block-map.js
+// node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap = require_YAMLMap();
@@ -5020,9 +5020,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-block-seq.js
+// node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -5071,9 +5071,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-end.js
+// node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-end.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-end.js"(exports) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment2 = "";
@@ -5114,9 +5114,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-flow-collection.js
+// node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -5308,9 +5308,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-collection.js
+// node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-collection.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -5373,9 +5373,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-block-scalar.js
+// node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -5497,9 +5497,9 @@ var require_resolve_block_scalar = __commonJS({
         if (!chomp && (ch === "-" || ch === "+"))
           chomp = ch;
         else {
-          const n2 = Number(ch);
-          if (!indent && n2)
-            indent = n2;
+          const n3 = Number(ch);
+          if (!indent && n3)
+            indent = n3;
           else if (error === -1)
             error = offset + i;
         }
@@ -5556,9 +5556,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -5777,9 +5777,9 @@ var require_resolve_flow_scalar = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-scalar.js
+// node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -5858,9 +5858,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
+  "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -5888,9 +5888,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-node.js
+// node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-node.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-node.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -5994,9 +5994,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-doc.js
+// node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/compose-doc.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-doc.js"(exports) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -6037,9 +6037,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/composer.js
+// node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/compose/composer.js"(exports) {
+  "node_modules/yaml/dist/compose/composer.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var directives = require_directives();
@@ -6245,9 +6245,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst-scalar.js
+// node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -6430,9 +6430,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst-stringify.js
+// node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -6491,9 +6491,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst-visit.js
+// node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst-visit.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-visit.js"(exports) {
     "use strict";
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
@@ -6508,8 +6508,8 @@ var require_cst_visit = __commonJS({
     visit.REMOVE = REMOVE;
     visit.itemAtPath = (cst, path4) => {
       let item = cst;
-      for (const [field, index] of path4) {
-        const tok = item?.[field];
+      for (const [field2, index] of path4) {
+        const tok = item?.[field2];
         if (tok && "items" in tok) {
           item = tok.items[index];
         } else
@@ -6519,8 +6519,8 @@ var require_cst_visit = __commonJS({
     };
     visit.parentCollection = (cst, path4) => {
       const parent = visit.itemAtPath(cst, path4.slice(0, -1));
-      const field = path4[path4.length - 1][0];
-      const coll = parent?.[field];
+      const field2 = path4[path4.length - 1][0];
+      const coll = parent?.[field2];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
@@ -6529,11 +6529,11 @@ var require_cst_visit = __commonJS({
       let ctrl = visitor(item, path4);
       if (typeof ctrl === "symbol")
         return ctrl;
-      for (const field of ["key", "value"]) {
-        const token = item[field];
+      for (const field2 of ["key", "value"]) {
+        const token = item[field2];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path4.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path4.concat([[field2, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -6543,7 +6543,7 @@ var require_cst_visit = __commonJS({
               i -= 1;
             }
           }
-          if (typeof ctrl === "function" && field === "key")
+          if (typeof ctrl === "function" && field2 === "key")
             ctrl = ctrl(item, path4);
         }
       }
@@ -6553,9 +6553,9 @@ var require_cst_visit = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst.js
+// node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/cst.js"(exports) {
+  "node_modules/yaml/dist/parse/cst.js"(exports) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -6655,9 +6655,9 @@ var require_cst = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/lexer.js
+// node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/lexer.js"(exports) {
+  "node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
     function isEmpty2(ch) {
@@ -6720,8 +6720,8 @@ var require_lexer = __commonJS({
           return this.buffer[i + 1] === "\n";
         return false;
       }
-      charAt(n2) {
-        return this.buffer[this.pos + n2];
+      charAt(n3) {
+        return this.buffer[this.pos + n3];
       }
       continueScalar(offset) {
         let ch = this.buffer[offset];
@@ -6755,8 +6755,8 @@ var require_lexer = __commonJS({
           end -= 1;
         return this.buffer.substring(this.pos, end);
       }
-      hasChars(n2) {
-        return this.pos + n2 <= this.buffer.length;
+      hasChars(n3) {
+        return this.pos + n3 <= this.buffer.length;
       }
       setNext(state) {
         this.buffer = this.buffer.substring(this.pos);
@@ -6765,8 +6765,8 @@ var require_lexer = __commonJS({
         this.next = state;
         return null;
       }
-      peek(n2) {
-        return this.buffer.substr(this.pos, n2);
+      peek(n3) {
+        return this.buffer.substr(this.pos, n3);
       }
       *parseNext(next) {
         switch (next) {
@@ -6815,8 +6815,8 @@ var require_lexer = __commonJS({
             else
               break;
           }
-          const n2 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
-          yield* this.pushCount(line.length - n2);
+          const n3 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
+          yield* this.pushCount(line.length - n3);
           this.pushNewline();
           return "stream";
         }
@@ -6854,9 +6854,9 @@ var require_lexer = __commonJS({
         if (!ch1 && !this.atEnd)
           return this.setNext("block-start");
         if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty2(ch1)) {
-          const n2 = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
+          const n3 = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
           this.indentNext = this.indentValue + 1;
-          this.indentValue += n2;
+          this.indentValue += n3;
           return "block-start";
         }
         return "doc";
@@ -6866,10 +6866,10 @@ var require_lexer = __commonJS({
         const line = this.getLine();
         if (line === null)
           return this.setNext("doc");
-        let n2 = yield* this.pushIndicators();
-        switch (line[n2]) {
+        let n3 = yield* this.pushIndicators();
+        switch (line[n3]) {
           case "#":
-            yield* this.pushCount(line.length - n2);
+            yield* this.pushCount(line.length - n3);
           // fallthrough
           case void 0:
             yield* this.pushNewline();
@@ -6892,9 +6892,9 @@ var require_lexer = __commonJS({
             return yield* this.parseQuotedScalar();
           case "|":
           case ">":
-            n2 += yield* this.parseBlockScalarHeader();
-            n2 += yield* this.pushSpaces(true);
-            yield* this.pushCount(line.length - n2);
+            n3 += yield* this.parseBlockScalarHeader();
+            n3 += yield* this.pushSpaces(true);
+            yield* this.pushCount(line.length - n3);
             yield* this.pushNewline();
             return yield* this.parseBlockScalar();
           default:
@@ -6925,18 +6925,18 @@ var require_lexer = __commonJS({
             return yield* this.parseLineStart();
           }
         }
-        let n2 = 0;
-        while (line[n2] === ",") {
-          n2 += yield* this.pushCount(1);
-          n2 += yield* this.pushSpaces(true);
+        let n3 = 0;
+        while (line[n3] === ",") {
+          n3 += yield* this.pushCount(1);
+          n3 += yield* this.pushSpaces(true);
           this.flowKey = false;
         }
-        n2 += yield* this.pushIndicators();
-        switch (line[n2]) {
+        n3 += yield* this.pushIndicators();
+        switch (line[n3]) {
           case void 0:
             return "flow";
           case "#":
-            yield* this.pushCount(line.length - n2);
+            yield* this.pushCount(line.length - n3);
             return "flow";
           case "{":
           case "[":
@@ -6980,10 +6980,10 @@ var require_lexer = __commonJS({
             end = this.buffer.indexOf("'", end + 2);
         } else {
           while (end !== -1) {
-            let n2 = 0;
-            while (this.buffer[end - 1 - n2] === "\\")
-              n2 += 1;
-            if (n2 % 2 === 0)
+            let n3 = 0;
+            while (this.buffer[end - 1 - n3] === "\\")
+              n3 += 1;
+            if (n3 % 2 === 0)
               break;
             end = this.buffer.indexOf('"', end + 1);
           }
@@ -7137,11 +7137,11 @@ var require_lexer = __commonJS({
         yield* this.pushToIndex(end + 1, true);
         return inFlow ? "flow" : "doc";
       }
-      *pushCount(n2) {
-        if (n2 > 0) {
-          yield this.buffer.substr(this.pos, n2);
-          this.pos += n2;
-          return n2;
+      *pushCount(n3) {
+        if (n3 > 0) {
+          yield this.buffer.substr(this.pos, n3);
+          this.pos += n3;
+          return n3;
         }
         return 0;
       }
@@ -7156,16 +7156,16 @@ var require_lexer = __commonJS({
         return 0;
       }
       *pushIndicators() {
-        let n2 = 0;
+        let n3 = 0;
         loop: while (true) {
           switch (this.charAt(0)) {
             case "!":
-              n2 += yield* this.pushTag();
-              n2 += yield* this.pushSpaces(true);
+              n3 += yield* this.pushTag();
+              n3 += yield* this.pushSpaces(true);
               continue loop;
             case "&":
-              n2 += yield* this.pushUntil(isNotAnchorChar);
-              n2 += yield* this.pushSpaces(true);
+              n3 += yield* this.pushUntil(isNotAnchorChar);
+              n3 += yield* this.pushSpaces(true);
               continue loop;
             case "-":
             // this is an error
@@ -7179,15 +7179,15 @@ var require_lexer = __commonJS({
                   this.indentNext = this.indentValue + 1;
                 else if (this.flowKey)
                   this.flowKey = false;
-                n2 += yield* this.pushCount(1);
-                n2 += yield* this.pushSpaces(true);
+                n3 += yield* this.pushCount(1);
+                n3 += yield* this.pushSpaces(true);
                 continue loop;
               }
             }
           }
           break loop;
         }
-        return n2;
+        return n3;
       }
       *pushTag() {
         if (this.charAt(1) === "<") {
@@ -7225,12 +7225,12 @@ var require_lexer = __commonJS({
         do {
           ch = this.buffer[++i];
         } while (ch === " " || allowTabs && ch === "	");
-        const n2 = i - this.pos;
-        if (n2 > 0) {
-          yield this.buffer.substr(this.pos, n2);
+        const n3 = i - this.pos;
+        if (n3 > 0) {
+          yield this.buffer.substr(this.pos, n3);
           this.pos = i;
         }
-        return n2;
+        return n3;
       }
       *pushUntil(test2) {
         let i = this.pos;
@@ -7244,9 +7244,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/line-counter.js
+// node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/line-counter.js"(exports) {
+  "node_modules/yaml/dist/parse/line-counter.js"(exports) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -7275,9 +7275,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/parser.js
+// node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/parse/parser.js"(exports) {
+  "node_modules/yaml/dist/parse/parser.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var cst = require_cst();
@@ -7505,8 +7505,8 @@ var require_parser = __commonJS({
         }
         yield* this.pop();
       }
-      peek(n2) {
-        return this.stack[this.stack.length - n2];
+      peek(n3) {
+        return this.stack[this.stack.length - n3];
       }
       *pop(error) {
         const token = error ?? this.stack.pop();
@@ -8149,9 +8149,9 @@ var require_parser = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/public-api.js
+// node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/public-api.js"(exports) {
+  "node_modules/yaml/dist/public-api.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -8246,9 +8246,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/index.js
+// node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "../../../../../../Develop/pi-view-omp/node_modules/yaml/dist/index.js"(exports) {
+  "node_modules/yaml/dist/index.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -8478,7 +8478,7 @@ import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
 
-// ../../../../../../Develop/pi-view-omp/node_modules/marked/lib/marked.esm.js
+// node_modules/marked/lib/marked.esm.js
 function I() {
   return { async: false, breaks: false, extensions: null, gfm: true, hooks: null, pedantic: false, renderer: null, silent: false, tokenizer: null, walkTokens: null };
 }
@@ -8490,16 +8490,16 @@ var A = { exec: () => null };
 function C(l3) {
   let e = [];
   return (t) => {
-    let n2 = Math.max(0, Math.min(3, t - 1)), s = e[n2];
-    return s || (s = l3(n2), e[n2] = s), s;
+    let n3 = Math.max(0, Math.min(3, t - 1)), s = e[n3];
+    return s || (s = l3(n3), e[n3] = s), s;
   };
 }
 function h(l3, e = "") {
-  let t = typeof l3 == "string" ? l3 : l3.source, n2 = { replace: (s, r) => {
+  let t = typeof l3 == "string" ? l3 : l3.source, n3 = { replace: (s, r) => {
     let o = typeof r == "string" ? r : r.source;
-    return o = o.replace(x.caret, "$1"), t = t.replace(s, o), n2;
+    return o = o.replace(x.caret, "$1"), t = t.replace(s, o), n3;
   }, getRegex: () => new RegExp(t, e) };
-  return n2;
+  return n3;
 }
 var _e = ((l3 = "") => {
   try {
@@ -8594,8 +8594,8 @@ function O(l3, e) {
   return l3;
 }
 function Re(l3) {
-  return l3.replace(x.numericCharacterReference, (e, t, n2) => {
-    let s = t === void 0 ? Number.parseInt(n2, 16) : Number.parseInt(t, 10);
+  return l3.replace(x.numericCharacterReference, (e, t, n3) => {
+    let s = t === void 0 ? Number.parseInt(n3, 16) : Number.parseInt(t, 10);
     return s === 0 || s > 1114111 || s >= 55296 && s <= 57343 ? "\uFFFD" : String.fromCodePoint(s);
   });
 }
@@ -8612,23 +8612,23 @@ function se(l3, e) {
     let u = false, a = o;
     for (; --a >= 0 && i[a] === "\\"; ) u = !u;
     return u ? "|" : " |";
-  }), n2 = t.split(x.splitPipe), s = 0;
-  if (n2[0].trim() || n2.shift(), n2.length > 0 && !n2.at(-1)?.trim() && n2.pop(), e) if (n2.length > e) n2.splice(e);
-  else for (; n2.length < e; ) n2.push("");
-  for (; s < n2.length; s++) n2[s] = n2[s].trim().replace(x.slashPipe, "|");
-  return n2;
+  }), n3 = t.split(x.splitPipe), s = 0;
+  if (n3[0].trim() || n3.shift(), n3.length > 0 && !n3.at(-1)?.trim() && n3.pop(), e) if (n3.length > e) n3.splice(e);
+  else for (; n3.length < e; ) n3.push("");
+  for (; s < n3.length; s++) n3[s] = n3[s].trim().replace(x.slashPipe, "|");
+  return n3;
 }
 function L(l3, e, t) {
-  let n2 = l3.length;
-  if (n2 === 0) return "";
+  let n3 = l3.length;
+  if (n3 === 0) return "";
   let s = 0;
-  for (; s < n2; ) {
-    let r = l3.charAt(n2 - s - 1);
+  for (; s < n3; ) {
+    let r = l3.charAt(n3 - s - 1);
     if (r === e && !t) s++;
     else if (r !== e && t) s++;
     else break;
   }
-  return l3.slice(0, n2 - s);
+  return l3.slice(0, n3 - s);
 }
 function ie(l3) {
   let e = l3.split(`
@@ -8643,38 +8643,38 @@ function q(l3) {
 function Te(l3, e) {
   if (l3.indexOf(e[1]) === -1) return -1;
   let t = 0;
-  for (let n2 = 0; n2 < l3.length; n2++) if (l3[n2] === "\\") n2++;
-  else if (l3[n2] === e[0]) t++;
-  else if (l3[n2] === e[1] && (t--, t < 0)) return n2;
+  for (let n3 = 0; n3 < l3.length; n3++) if (l3[n3] === "\\") n3++;
+  else if (l3[n3] === e[0]) t++;
+  else if (l3[n3] === e[1] && (t--, t < 0)) return n3;
   return t > 0 ? -2 : -1;
 }
 function oe(l3, e = 0) {
-  let t = e, n2 = "";
+  let t = e, n3 = "";
   for (let s of l3) if (s === "	") {
     let r = 4 - t % 4;
-    n2 += " ".repeat(r), t += r;
-  } else n2 += s, t++;
-  return n2;
+    n3 += " ".repeat(r), t += r;
+  } else n3 += s, t++;
+  return n3;
 }
-function Oe(l3, e, t, n2, s) {
+function Oe(l3, e, t, n3, s) {
   let r = e.href, o = e.title || null, i = l3[1].replace(s.other.outputLinkReplace, "$1"), u = l3[0].charAt(0) === "!";
-  n2.state.inLink = true;
-  let a = n2.state.linkEmitted, p = n2.state.inRawBlock;
-  n2.state.linkEmitted = false;
-  let c = n2.inlineTokens(i), d = n2.state.linkEmitted;
-  if (n2.state.linkEmitted = a, n2.state.inLink = false, !u) {
+  n3.state.inLink = true;
+  let a = n3.state.linkEmitted, p = n3.state.inRawBlock;
+  n3.state.linkEmitted = false;
+  let c = n3.inlineTokens(i), d = n3.state.linkEmitted;
+  if (n3.state.linkEmitted = a, n3.state.inLink = false, !u) {
     if (d) {
-      n2.state.inRawBlock = p;
+      n3.state.inRawBlock = p;
       return;
     }
-    n2.state.linkEmitted = true;
+    n3.state.linkEmitted = true;
   }
   return { type: u ? "image" : "link", raw: t, href: r, title: o, text: i, tokens: c };
 }
 function yt(l3, e, t) {
-  let n2 = l3.match(t.other.indentCodeCompensation);
-  if (n2 === null) return e;
-  let s = n2[1];
+  let n3 = l3.match(t.other.indentCodeCompensation);
+  if (n3 === null) return e;
+  let s = n3[1];
   return e.split(`
 `).map((r) => {
     let o = r.match(t.other.beginningSpace);
@@ -8684,7 +8684,7 @@ function yt(l3, e, t) {
   }).join(`
 `);
 }
-function we(l3, e, t, n2) {
+function we(l3, e, t, n3) {
   if (!e.includes("<")) return false;
   for (let s = 0; s < e.length; s++) {
     if (e[s] === "\\") {
@@ -8692,14 +8692,14 @@ function we(l3, e, t, n2) {
       continue;
     }
     if (e[s] === "`") {
-      let i = n2.inline.code.exec(e.slice(s));
+      let i = n3.inline.code.exec(e.slice(s));
       if (i) {
         s += i[0].length - 1;
         continue;
       }
     }
     if (e[s] !== "<") continue;
-    let r = l3.slice(t + s), o = n2.inline.tag.exec(r) || n2.inline.autolink.exec(r);
+    let r = l3.slice(t + s), o = n3.inline.tag.exec(r) || n3.inline.autolink.exec(r);
     if (o) {
       if (o[0].length > e.length - s) return true;
       s += o[0].length - 1;
@@ -8721,27 +8721,27 @@ var P = class {
   code(e) {
     let t = this.rules.block.code.exec(e);
     if (t) {
-      let n2 = this.options.pedantic ? t[0] : ie(t[0]), s = n2.replace(this.rules.other.codeRemoveIndent, "");
-      return { type: "code", raw: n2, codeBlockStyle: "indented", text: s };
+      let n3 = this.options.pedantic ? t[0] : ie(t[0]), s = n3.replace(this.rules.other.codeRemoveIndent, "");
+      return { type: "code", raw: n3, codeBlockStyle: "indented", text: s };
     }
   }
   fences(e) {
     let t = this.rules.block.fences.exec(e);
     if (t) {
-      let n2 = t[0], s = yt(n2, t[3] || "", this.rules);
-      return { type: "code", raw: n2, lang: t[2] ? t[2].trim().replace(this.rules.inline.anyPunctuation, "$1") : t[2], text: s };
+      let n3 = t[0], s = yt(n3, t[3] || "", this.rules);
+      return { type: "code", raw: n3, lang: t[2] ? t[2].trim().replace(this.rules.inline.anyPunctuation, "$1") : t[2], text: s };
     }
   }
   heading(e) {
     let t = this.rules.block.heading.exec(e);
     if (t) {
-      let n2 = t[2].trim();
-      if (this.rules.other.endingHash.test(n2)) {
-        let s = L(n2, "#");
-        (this.options.pedantic || !s || this.rules.other.endingSpaceTabChar.test(s)) && (n2 = s.trim());
+      let n3 = t[2].trim();
+      if (this.rules.other.endingHash.test(n3)) {
+        let s = L(n3, "#");
+        (this.options.pedantic || !s || this.rules.other.endingSpaceTabChar.test(s)) && (n3 = s.trim());
       }
       return { type: "heading", raw: L(t[0], `
-`), depth: t[1].length, text: n2, tokens: this.lexer.inline(n2) };
+`), depth: t[1].length, text: n3, tokens: this.lexer.inline(n3) };
     }
   }
   hr(e) {
@@ -8752,15 +8752,15 @@ var P = class {
   blockquote(e) {
     let t = this.rules.block.blockquote.exec(e);
     if (t) {
-      let n2 = L(t[0], `
+      let n3 = L(t[0], `
 `).split(`
 `), s = "", r = "", o = [];
-      for (; n2.length > 0; ) {
+      for (; n3.length > 0; ) {
         let i = false, u = [], a;
-        for (a = 0; a < n2.length; a++) if (this.rules.other.blockquoteStart.test(n2[a])) u.push(n2[a]), i = true;
-        else if (!i) u.push(n2[a]);
+        for (a = 0; a < n3.length; a++) if (this.rules.other.blockquoteStart.test(n3[a])) u.push(n3[a]), i = true;
+        else if (!i) u.push(n3[a]);
         else break;
-        n2 = n2.slice(a);
+        n3 = n3.slice(a);
         let p = u.join(`
 `), c = p.replace(this.rules.other.blockquoteSetextReplace, `
     $1`).replace(this.rules.other.blockquoteSetextReplace2, "");
@@ -8768,25 +8768,25 @@ var P = class {
 ${p}` : p, r = r ? `${r}
 ${c}` : c;
         let d = this.lexer.state.top;
-        if (this.lexer.state.top = true, this.lexer.blockTokens(c, o, true), this.lexer.state.top = d, n2.length === 0) break;
+        if (this.lexer.state.top = true, this.lexer.blockTokens(c, o, true), this.lexer.state.top = d, n3.length === 0) break;
         let m = o.at(-1);
         if (m?.type === "code") break;
         if (m?.type === "blockquote") {
-          let b = m, g = n2.join(`
+          let b = m, g = n3.join(`
 `), w = b.raw + `
 ` + g.replace(this.rules.other.blockquoteSetextReplace2, ""), f = this.blockquote(w);
           o[o.length - 1] = f;
           let M = w.substring(f.raw.length).replace(/^\n/, ""), v = M ? M.split(`
-`).length : 0, Z = v ? n2.slice(0, -v) : n2;
+`).length : 0, Z = v ? n3.slice(0, -v) : n3;
           Z.length > 0 && (s = `${s}
 ${Z.join(`
 `)}`), r = r.substring(0, r.length - b.text.length) + f.text;
           break;
         } else if (m?.type === "list") {
           let b = m, g = b.raw + `
-` + n2.join(`
+` + n3.join(`
 `), w = this.list(g);
-          o[o.length - 1] = w, s = s.substring(0, s.length - m.raw.length) + w.raw, r = r.substring(0, r.length - b.raw.length) + w.raw, n2 = g.substring(o.at(-1).raw.length).split(`
+          o[o.length - 1] = w, s = s.substring(0, s.length - m.raw.length) + w.raw, r = r.substring(0, r.length - b.raw.length) + w.raw, n3 = g.substring(o.at(-1).raw.length).split(`
 `);
           continue;
         }
@@ -8797,9 +8797,9 @@ ${Z.join(`
   list(e) {
     let t = this.rules.block.list.exec(e);
     if (t) {
-      let n2 = t[1].trim(), s = n2.length > 1, r = { type: "list", raw: "", ordered: s, start: s ? +n2.slice(0, -1) : "", loose: false, items: [] };
-      n2 = s ? `\\d{1,9}\\${n2.slice(-1)}` : `\\${n2}`, this.options.pedantic && (n2 = s ? n2 : "[*+-]");
-      let o = this.rules.other.listItemRegex(n2), i = false;
+      let n3 = t[1].trim(), s = n3.length > 1, r = { type: "list", raw: "", ordered: s, start: s ? +n3.slice(0, -1) : "", loose: false, items: [] };
+      n3 = s ? `\\d{1,9}\\${n3.slice(-1)}` : `\\${n3}`, this.options.pedantic && (n3 = s ? n3 : "[*+-]");
+      let o = this.rules.other.listItemRegex(n3), i = false;
       for (; e; ) {
         let a = false, p = "", c = "";
         if (!(t = o.exec(e)) || this.rules.block.hr.test(e)) break;
@@ -8860,27 +8860,27 @@ ${Z.join(`
   html(e) {
     let t = this.rules.block.html.exec(e);
     if (t) {
-      let n2 = ie(t[0]);
-      return { type: "html", block: true, raw: n2, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: n2 };
+      let n3 = ie(t[0]);
+      return { type: "html", block: true, raw: n3, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: n3 };
     }
   }
   def(e) {
     let t = this.rules.block.def.exec(e);
     if (t) {
-      let n2 = q(t[1]).replace(this.rules.other.multipleSpaceGlobal, " "), s = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", r = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
-      return { type: "def", tag: n2, raw: L(t[0], `
+      let n3 = q(t[1]).replace(this.rules.other.multipleSpaceGlobal, " "), s = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", r = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
+      return { type: "def", tag: n3, raw: L(t[0], `
 `), href: s, title: r };
     }
   }
   table(e) {
     let t = this.rules.block.table.exec(e);
     if (!t || !this.rules.other.tableDelimiter.test(t[2])) return;
-    let n2 = se(t[1]), s = t[2].replace(this.rules.other.tableAlignChars, "").split("|"), r = t[3]?.trim() ? t[3].replace(this.rules.other.tableRowBlankLine, "").split(`
+    let n3 = se(t[1]), s = t[2].replace(this.rules.other.tableAlignChars, "").split("|"), r = t[3]?.trim() ? t[3].replace(this.rules.other.tableRowBlankLine, "").split(`
 `) : [], o = { type: "table", raw: L(t[0], `
 `), header: [], align: [], rows: [] };
-    if (n2.length === s.length) {
+    if (n3.length === s.length) {
       for (let i of s) this.rules.other.tableAlignRight.test(i) ? o.align.push("right") : this.rules.other.tableAlignCenter.test(i) ? o.align.push("center") : this.rules.other.tableAlignLeft.test(i) ? o.align.push("left") : o.align.push(null);
-      for (let i = 0; i < n2.length; i++) o.header.push({ text: n2[i], tokens: this.lexer.inline(n2[i]), header: true, align: o.align[i] });
+      for (let i = 0; i < n3.length; i++) o.header.push({ text: n3[i], tokens: this.lexer.inline(n3[i]), header: true, align: o.align[i] });
       for (let i of r) o.rows.push(se(i, o.header.length).map((u, a) => ({ text: u, tokens: this.lexer.inline(u), header: false, align: o.align[a] })));
       return o;
     }
@@ -8888,17 +8888,17 @@ ${Z.join(`
   lheading(e) {
     let t = this.rules.block.lheading.exec(e);
     if (t) {
-      let n2 = t[1].trim();
+      let n3 = t[1].trim();
       return { type: "heading", raw: L(t[0], `
-`), depth: t[2].charAt(0) === "=" ? 1 : 2, text: n2, tokens: this.lexer.inline(n2) };
+`), depth: t[2].charAt(0) === "=" ? 1 : 2, text: n3, tokens: this.lexer.inline(n3) };
     }
   }
   paragraph(e) {
     let t = this.rules.block.paragraph.exec(e);
     if (t) {
-      let n2 = t[1].charAt(t[1].length - 1) === `
+      let n3 = t[1].charAt(t[1].length - 1) === `
 ` ? t[1].slice(0, -1) : t[1];
-      return { type: "paragraph", raw: t[0], text: n2, tokens: this.lexer.inline(n2) };
+      return { type: "paragraph", raw: t[0], text: n3, tokens: this.lexer.inline(n3) };
     }
   }
   text(e) {
@@ -8916,8 +8916,8 @@ ${Z.join(`
   link(e) {
     let t = this.rules.inline.link.exec(e);
     if (t) {
-      let n2 = t[0].charAt(0) === "!" ? 2 : 1;
-      if (!this.options.pedantic && we(e, t[1], n2, this.rules)) return;
+      let n3 = t[0].charAt(0) === "!" ? 2 : 1;
+      if (!this.options.pedantic && we(e, t[1], n3, this.rules)) return;
       let s = t[2].trim();
       if (!this.options.pedantic && this.rules.other.startAngleBracket.test(s)) {
         if (!this.rules.other.endAngleBracket.test(s)) return;
@@ -8940,23 +8940,23 @@ ${Z.join(`
     }
   }
   reflink(e, t) {
-    let n2;
-    if ((n2 = this.rules.inline.reflink.exec(e)) || (n2 = this.rules.inline.nolink.exec(e))) {
-      let s = n2[0].charAt(0) === "!" ? 2 : 1;
-      if (!this.options.pedantic && we(e, n2[1], s, this.rules)) return;
-      let r = (n2[2] || n2[1]).replace(this.rules.other.multipleSpaceGlobal, " "), o = t[q(r)];
+    let n3;
+    if ((n3 = this.rules.inline.reflink.exec(e)) || (n3 = this.rules.inline.nolink.exec(e))) {
+      let s = n3[0].charAt(0) === "!" ? 2 : 1;
+      if (!this.options.pedantic && we(e, n3[1], s, this.rules)) return;
+      let r = (n3[2] || n3[1]).replace(this.rules.other.multipleSpaceGlobal, " "), o = t[q(r)];
       if (!o) {
-        let i = n2[0].charAt(0);
+        let i = n3[0].charAt(0);
         return { type: "text", raw: i, text: i };
       }
-      return Oe(n2, o, n2[0], this.lexer, this.rules);
+      return Oe(n3, o, n3[0], this.lexer, this.rules);
     }
   }
-  emStrong(e, t, n2 = "") {
+  emStrong(e, t, n3 = "") {
     let s = this.rules.inline.emStrongLDelim.exec(e);
-    if (!s || !s[1] && !s[2] && !s[3] && !s[4] || s[4] && n2.match(this.rules.other.unicodeAlphaNumeric)) return;
-    if (!(s[1] || s[3] || "") || !n2 || this.rules.inline.punctuation.exec(n2)) {
-      let o = [...s[0]].length - 1, i, u, a = o, p = 0, c = s[0][0], d = n2 === c, m = c === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
+    if (!s || !s[1] && !s[2] && !s[3] && !s[4] || s[4] && n3.match(this.rules.other.unicodeAlphaNumeric)) return;
+    if (!(s[1] || s[3] || "") || !n3 || this.rules.inline.punctuation.exec(n3)) {
+      let o = [...s[0]].length - 1, i, u, a = o, p = 0, c = s[0][0], d = n3 === c, m = c === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
       for (m.lastIndex = 0, t = t.slice(-1 * e.length + o); (s = m.exec(t)) !== null; ) {
         if (i = s[1] || s[2] || s[3] || s[4] || s[5] || s[6], !i) continue;
         if (u = [...i].length, s[3] || s[4]) {
@@ -8984,18 +8984,18 @@ ${Z.join(`
   codespan(e) {
     let t = this.rules.inline.code.exec(e);
     if (t) {
-      let n2 = t[2].replace(this.rules.other.newLineCharGlobal, " "), s = this.rules.other.nonSpaceChar.test(n2), r = this.rules.other.startingSpaceChar.test(n2) && this.rules.other.endingSpaceChar.test(n2);
-      return s && r && (n2 = n2.substring(1, n2.length - 1)), { type: "codespan", raw: t[0], text: n2 };
+      let n3 = t[2].replace(this.rules.other.newLineCharGlobal, " "), s = this.rules.other.nonSpaceChar.test(n3), r = this.rules.other.startingSpaceChar.test(n3) && this.rules.other.endingSpaceChar.test(n3);
+      return s && r && (n3 = n3.substring(1, n3.length - 1)), { type: "codespan", raw: t[0], text: n3 };
     }
   }
   br(e) {
     let t = this.rules.inline.br.exec(e);
     if (t) return { type: "br", raw: t[0] };
   }
-  del(e, t, n2 = "") {
+  del(e, t, n3 = "") {
     let s = this.rules.inline.delLDelim.exec(e);
     if (!s) return;
-    if (!(s[1] || "") || !n2 || this.rules.inline.punctuation.exec(n2)) {
+    if (!(s[1] || "") || !n3 || this.rules.inline.punctuation.exec(n3)) {
       let o = [...s[0]].length - 1, i, u, a = o, p = this.rules.inline.delRDelim;
       for (p.lastIndex = 0, t = t.slice(-1 * e.length + o); (s = p.exec(t)) !== null; ) {
         if (i = s[1] || s[2] || s[3] || s[4] || s[5] || s[6], !i || (u = [...i].length, u !== o)) continue;
@@ -9013,30 +9013,30 @@ ${Z.join(`
   autolink(e) {
     let t = this.rules.inline.autolink.exec(e);
     if (t) {
-      let n2, s;
-      return t[2] === "@" ? (n2 = t[1], s = "mailto:" + n2) : (n2 = t[1], s = n2), { type: "link", raw: t[0], text: n2, href: s, autolink: true, tokens: [{ type: "text", raw: n2, text: n2 }] };
+      let n3, s;
+      return t[2] === "@" ? (n3 = t[1], s = "mailto:" + n3) : (n3 = t[1], s = n3), { type: "link", raw: t[0], text: n3, href: s, autolink: true, tokens: [{ type: "text", raw: n3, text: n3 }] };
     }
   }
   url(e) {
     let t;
     if (t = this.rules.inline.url.exec(e)) {
-      let n2, s;
-      if (t[2] === "@") n2 = t[0], s = "mailto:" + n2;
+      let n3, s;
+      if (t[2] === "@") n3 = t[0], s = "mailto:" + n3;
       else {
         let r;
         do
           r = t[0], t[0] = this.rules.inline._backpedal.exec(t[0])?.[0] ?? "";
         while (r !== t[0]);
-        n2 = t[0], t[1] === "www." ? s = "http://" + t[0] : s = t[0];
+        n3 = t[0], t[1] === "www." ? s = "http://" + t[0] : s = t[0];
       }
-      return { type: "link", raw: t[0], text: n2, href: s, autolink: true, tokens: [{ type: "text", raw: n2, text: n2 }] };
+      return { type: "link", raw: t[0], text: n3, href: s, autolink: true, tokens: [{ type: "text", raw: n3, text: n3 }] };
     }
   }
   inlineText(e) {
     let t = this.rules.inline.text.exec(e);
     if (t) {
-      let n2 = this.lexer.state.inRawBlock;
-      return { type: "text", raw: t[0], text: n2 ? t[0] : Re(t[0]), escaped: n2 };
+      let n3 = this.lexer.state.inRawBlock;
+      return { type: "text", raw: t[0], text: n3 ? t[0] : Re(t[0]), escaped: n3 };
     }
   }
 };
@@ -9064,12 +9064,12 @@ var R = class l {
     e = e.replace(x.carriageReturn, `
 `), this.blockTokens(e, this.tokens);
     for (let t = 0; t < this.inlineQueue.length; t++) {
-      let n2 = this.inlineQueue[t];
-      this.inlineTokens(n2.src, n2.tokens);
+      let n3 = this.inlineQueue[t];
+      this.inlineTokens(n3.src, n3.tokens);
     }
     return this.inlineQueue = [], this.tokens;
   }
-  blockTokens(e, t = [], n2 = false) {
+  blockTokens(e, t = [], n3 = false) {
     this.tokenizer.lexer = this, this.options.pedantic && (e = e.replace(x.tabCharGlobal, "    ").replace(x.spaceLine, ""));
     let s = 1 / 0;
     for (; e; ) {
@@ -9146,10 +9146,10 @@ var R = class l {
       }
       if (this.state.top && (r = this.tokenizer.paragraph(o))) {
         let i = t.at(-1);
-        n2 && i?.type === "paragraph" ? (i.raw += (i.raw.endsWith(`
+        n3 && i?.type === "paragraph" ? (i.raw += (i.raw.endsWith(`
 `) ? "" : `
 `) + r.raw, i.text += `
-` + r.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = i.text) : t.push(r), n2 = o.length !== e.length, e = e.substring(r.raw.length);
+` + r.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = i.text) : t.push(r), n3 = o.length !== e.length, e = e.substring(r.raw.length);
         continue;
       }
       if (r = this.tokenizer.text(e)) {
@@ -9174,16 +9174,16 @@ var R = class l {
   linkInText(e) {
     if (!e.includes("[")) return false;
     let t = this.tokenizer.rules.inline.link;
-    for (let n2 of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n2[0]) && e.charAt(n2.index - 1) !== "!") return true;
-    for (let n2 of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
-      let s = n2[0], r = s.lastIndexOf("[");
+    for (let n3 of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n3[0]) && e.charAt(n3.index - 1) !== "!") return true;
+    for (let n3 of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
+      let s = n3[0], r = s.lastIndexOf("[");
       if (!(s.charAt(0) === "!" || !Object.hasOwn(this.tokens.links, q(s.slice(r + 1, -1)))) && !(r > 1 && this.linkInText(s.slice(1, r - 1)))) return true;
     }
     return false;
   }
   inlineTokens(e, t = []) {
     this.tokenizer.lexer = this;
-    let n2 = e;
+    let n3 = e;
     if (this.tokens.links && e.includes("[")) {
       let i = this.tokenizer.rules.inline.reflinkSearch, u = (a) => {
         let p = a.lastIndexOf("[");
@@ -9194,12 +9194,12 @@ var R = class l {
         }
         return "[" + "a".repeat(a.length - 2) + "]";
       };
-      n2 = n2.replace(i, u);
+      n3 = n3.replace(i, u);
     }
-    n2 = n2.replace(this.tokenizer.rules.inline.anyPunctuation, (i) => "+".repeat(i.length)), n2 = n2.replace(this.tokenizer.rules.inline.blockSkip, (i, u, a) => {
+    n3 = n3.replace(this.tokenizer.rules.inline.anyPunctuation, (i) => "+".repeat(i.length)), n3 = n3.replace(this.tokenizer.rules.inline.blockSkip, (i, u, a) => {
       let p = a ? a.length : 0;
       return i.slice(0, p) + "[" + "a".repeat(i.length - p - 2) + "]";
-    }), n2 = this.options.hooks?.emStrongMask?.call({ lexer: this }, n2) ?? n2;
+    }), n3 = this.options.hooks?.emStrongMask?.call({ lexer: this }, n3) ?? n3;
     let s = false, r = "", o = 1 / 0;
     for (; e; ) {
       if (e.length < o) o = e.length;
@@ -9228,7 +9228,7 @@ var R = class l {
         i.type === "text" && a?.type === "text" ? (a.raw += i.raw, a.text += i.text) : t.push(i);
         continue;
       }
-      if (i = this.tokenizer.emStrong(e, n2, r)) {
+      if (i = this.tokenizer.emStrong(e, n3, r)) {
         e = e.substring(i.raw.length), t.push(i);
         continue;
       }
@@ -9240,7 +9240,7 @@ var R = class l {
         e = e.substring(i.raw.length), t.push(i);
         continue;
       }
-      if (i = this.tokenizer.del(e, n2, r)) {
+      if (i = this.tokenizer.del(e, n3, r)) {
         e = e.substring(i.raw.length), t.push(i);
         continue;
       }
@@ -9287,11 +9287,11 @@ var S = class {
   space(e) {
     return "";
   }
-  code({ text: e, lang: t, escaped: n2 }) {
+  code({ text: e, lang: t, escaped: n3 }) {
     let s = (t || "").match(x.notSpaceStart)?.[0], r = e ? e.replace(x.endingNewline, "") + `
 ` : "";
-    return s ? '<pre><code class="language-' + O(s) + '">' + (n2 ? r : O(r, true)) + `</code></pre>
-` : "<pre><code>" + (n2 ? r : O(r, true)) + `</code></pre>
+    return s ? '<pre><code class="language-' + O(s) + '">' + (n3 ? r : O(r, true)) + `</code></pre>
+` : "<pre><code>" + (n3 ? r : O(r, true)) + `</code></pre>
 `;
   }
   blockquote({ tokens: e }) {
@@ -9314,12 +9314,12 @@ ${this.parser.parse(e)}</blockquote>
 `;
   }
   list(e) {
-    let t = e.ordered, n2 = e.start, s = "";
+    let t = e.ordered, n3 = e.start, s = "";
     for (let i = 0; i < e.items.length; i++) {
       let u = e.items[i];
       s += this.listitem(u);
     }
-    let r = t ? "ol" : "ul", o = t && n2 !== 1 ? ' start="' + n2 + '"' : "";
+    let r = t ? "ol" : "ul", o = t && n3 !== 1 ? ' start="' + n3 + '"' : "";
     return "<" + r + o + `>
 ` + s + "</" + r + `>
 `;
@@ -9336,15 +9336,15 @@ ${this.parser.parse(e)}</blockquote>
 `;
   }
   table(e) {
-    let t = "", n2 = "";
-    for (let r = 0; r < e.header.length; r++) n2 += this.tablecell(e.header[r]);
-    t += this.tablerow({ text: n2 });
+    let t = "", n3 = "";
+    for (let r = 0; r < e.header.length; r++) n3 += this.tablecell(e.header[r]);
+    t += this.tablerow({ text: n3 });
     let s = "";
     for (let r = 0; r < e.rows.length; r++) {
       let o = e.rows[r];
-      n2 = "";
-      for (let i = 0; i < o.length; i++) n2 += this.tablecell(o[i]);
-      s += this.tablerow({ text: n2 });
+      n3 = "";
+      for (let i = 0; i < o.length; i++) n3 += this.tablecell(o[i]);
+      s += this.tablerow({ text: n3 });
     }
     return s && (s = `<tbody>${s}</tbody>`), `<table>
 <thead>
@@ -9358,8 +9358,8 @@ ${e}</tr>
 `;
   }
   tablecell(e) {
-    let t = this.parser.parseInline(e.tokens), n2 = e.header ? "th" : "td";
-    return (e.align ? `<${n2} align="${e.align}">` : `<${n2}>`) + t + `</${n2}>
+    let t = this.parser.parseInline(e.tokens), n3 = e.header ? "th" : "td";
+    return (e.align ? `<${n3} align="${e.align}">` : `<${n3}>`) + t + `</${n3}>
 `;
   }
   strong({ tokens: e }) {
@@ -9377,19 +9377,19 @@ ${e}</tr>
   del({ tokens: e }) {
     return `<del>${this.parser.parseInline(e)}</del>`;
   }
-  link({ href: e, title: t, text: n2, tokens: s, autolink: r }) {
-    let o = r ? O(n2, true) : this.parser.parseInline(s), i = re(e);
+  link({ href: e, title: t, text: n3, tokens: s, autolink: r }) {
+    let o = r ? O(n3, true) : this.parser.parseInline(s), i = re(e);
     if (i === null) return o;
     e = O(i, r);
     let u = '<a href="' + e + '"';
     return t && (u += ' title="' + O(t) + '"'), u += ">" + o + "</a>", u;
   }
-  image({ href: e, title: t, text: n2, tokens: s }) {
-    s && (n2 = this.parser.parseInline(s, this.parser.textRenderer));
+  image({ href: e, title: t, text: n3, tokens: s }) {
+    s && (n3 = this.parser.parseInline(s, this.parser.textRenderer));
     let r = re(e);
-    if (r === null) return O(n2);
+    if (r === null) return O(n3);
     e = r;
-    let o = `<img src="${O(e)}" alt="${O(n2)}"`;
+    let o = `<img src="${O(e)}" alt="${O(n3)}"`;
     return t && (o += ` title="${O(t)}"`), o += ">", o;
   }
   text(e) {
@@ -9444,8 +9444,8 @@ var T = class l2 {
   parse(e) {
     this.renderer.parser = this;
     let t = "";
-    for (let n2 = 0; n2 < e.length; n2++) {
-      let s = e[n2];
+    for (let n3 = 0; n3 < e.length; n3++) {
+      let s = e[n3];
       if (this.options.extensions?.renderers?.[s.type]) {
         let o = s, i = this.options.extensions.renderers[o.type].call({ parser: this }, o);
         if (i !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "checkbox", "html", "def", "paragraph", "text"].includes(o.type)) {
@@ -9514,60 +9514,60 @@ var T = class l2 {
   }
   parseInline(e, t = this.renderer) {
     this.renderer.parser = this;
-    let n2 = "";
+    let n3 = "";
     for (let s = 0; s < e.length; s++) {
       let r = e[s];
       if (this.options.extensions?.renderers?.[r.type]) {
         let i = this.options.extensions.renderers[r.type].call({ parser: this }, r);
         if (i !== false || !["escape", "html", "link", "image", "checkbox", "strong", "em", "codespan", "br", "del", "text"].includes(r.type)) {
-          n2 += i || "";
+          n3 += i || "";
           continue;
         }
       }
       let o = r;
       switch (o.type) {
         case "escape": {
-          n2 += t.text(o);
+          n3 += t.text(o);
           break;
         }
         case "html": {
-          n2 += t.html(o);
+          n3 += t.html(o);
           break;
         }
         case "link": {
-          n2 += t.link(o);
+          n3 += t.link(o);
           break;
         }
         case "image": {
-          n2 += t.image(o);
+          n3 += t.image(o);
           break;
         }
         case "checkbox": {
-          n2 += t.checkbox(o);
+          n3 += t.checkbox(o);
           break;
         }
         case "strong": {
-          n2 += t.strong(o);
+          n3 += t.strong(o);
           break;
         }
         case "em": {
-          n2 += t.em(o);
+          n3 += t.em(o);
           break;
         }
         case "codespan": {
-          n2 += t.codespan(o);
+          n3 += t.codespan(o);
           break;
         }
         case "br": {
-          n2 += t.br(o);
+          n3 += t.br(o);
           break;
         }
         case "del": {
-          n2 += t.del(o);
+          n3 += t.del(o);
           break;
         }
         case "text": {
-          n2 += t.text(o);
+          n3 += t.text(o);
           break;
         }
         default: {
@@ -9577,7 +9577,7 @@ var T = class l2 {
         }
       }
     }
-    return n2;
+    return n3;
   }
 };
 var _ = class {
@@ -9622,34 +9622,34 @@ var F = class {
     this.use(...e);
   }
   walkTokens(e, t) {
-    let n2 = [];
-    for (let s of e) switch (n2 = n2.concat(t.call(this, s)), s.type) {
+    let n3 = [];
+    for (let s of e) switch (n3 = n3.concat(t.call(this, s)), s.type) {
       case "table": {
         let r = s;
-        for (let o of r.header) n2 = n2.concat(this.walkTokens(o.tokens, t));
-        for (let o of r.rows) for (let i of o) n2 = n2.concat(this.walkTokens(i.tokens, t));
+        for (let o of r.header) n3 = n3.concat(this.walkTokens(o.tokens, t));
+        for (let o of r.rows) for (let i of o) n3 = n3.concat(this.walkTokens(i.tokens, t));
         break;
       }
       case "list": {
         let r = s;
-        n2 = n2.concat(this.walkTokens(r.items, t));
+        n3 = n3.concat(this.walkTokens(r.items, t));
         break;
       }
       default: {
         let r = s;
         this.defaults.extensions?.childTokens?.[r.type] ? this.defaults.extensions.childTokens[r.type].forEach((o) => {
           let i = r[o].flat(1 / 0);
-          n2 = n2.concat(this.walkTokens(i, t));
-        }) : r.tokens && (n2 = n2.concat(this.walkTokens(r.tokens, t)));
+          n3 = n3.concat(this.walkTokens(i, t));
+        }) : r.tokens && (n3 = n3.concat(this.walkTokens(r.tokens, t)));
       }
     }
-    return n2;
+    return n3;
   }
   use(...e) {
     let t = this.defaults.extensions || { renderers: {}, childTokens: {} };
-    return e.forEach((n2) => {
-      let s = { ...n2 };
-      if (s.async = this.defaults.async || s.async || false, n2.extensions && (n2.extensions.forEach((r) => {
+    return e.forEach((n3) => {
+      let s = { ...n3 };
+      if (s.async = this.defaults.async || s.async || false, n3.extensions && (n3.extensions.forEach((r) => {
         if (!r.name) throw new Error("extension name required");
         if ("renderer" in r) {
           let o = t.renderers[r.name];
@@ -9664,12 +9664,12 @@ var F = class {
           o ? o.unshift(r.tokenizer) : t[r.level] = [r.tokenizer], r.start && (r.level === "block" ? t.startBlock ? t.startBlock.push(r.start) : t.startBlock = [r.start] : r.level === "inline" && (t.startInline ? t.startInline.push(r.start) : t.startInline = [r.start]));
         }
         "childTokens" in r && r.childTokens && (t.childTokens[r.name] = r.childTokens);
-      }), s.extensions = t), n2.renderer) {
+      }), s.extensions = t), n3.renderer) {
         let r = this.defaults.renderer || new S(this.defaults);
-        for (let o in n2.renderer) {
+        for (let o in n3.renderer) {
           if (!(o in r)) throw new Error(`renderer '${o}' does not exist`);
           if (["options", "parser"].includes(o)) continue;
-          let i = o, u = n2.renderer[i], a = r[i];
+          let i = o, u = n3.renderer[i], a = r[i];
           r[i] = (...p) => {
             let c = u.apply(r, p);
             return c === false && (c = a.apply(r, p)), c || "";
@@ -9677,12 +9677,12 @@ var F = class {
         }
         s.renderer = r;
       }
-      if (n2.tokenizer) {
+      if (n3.tokenizer) {
         let r = this.defaults.tokenizer || new P(this.defaults);
-        for (let o in n2.tokenizer) {
+        for (let o in n3.tokenizer) {
           if (!(o in r)) throw new Error(`tokenizer '${o}' does not exist`);
           if (["options", "rules", "lexer"].includes(o)) continue;
-          let i = o, u = n2.tokenizer[i], a = r[i];
+          let i = o, u = n3.tokenizer[i], a = r[i];
           r[i] = (...p) => {
             let c = u.apply(r, p);
             return c === false && (c = a.apply(r, p)), c;
@@ -9690,12 +9690,12 @@ var F = class {
         }
         s.tokenizer = r;
       }
-      if (n2.hooks) {
+      if (n3.hooks) {
         let r = this.defaults.hooks || new _();
-        for (let o in n2.hooks) {
+        for (let o in n3.hooks) {
           if (!(o in r)) throw new Error(`hook '${o}' does not exist`);
           if (["options", "block"].includes(o)) continue;
-          let i = o, u = n2.hooks[i], a = r[i];
+          let i = o, u = n3.hooks[i], a = r[i];
           _.passThroughHooks.has(o) ? r[i] = (p) => {
             if (this.defaults.async && _.passThroughHooksRespectAsync.has(o)) return (async () => {
               let d = await u.call(r, p);
@@ -9714,8 +9714,8 @@ var F = class {
         }
         s.hooks = r;
       }
-      if (n2.walkTokens) {
-        let r = this.defaults.walkTokens, o = n2.walkTokens;
+      if (n3.walkTokens) {
+        let r = this.defaults.walkTokens, o = n3.walkTokens;
         s.walkTokens = function(i) {
           let u = [];
           return u.push(o.call(this, i)), r && (u = u.concat(r.call(this, i))), u;
@@ -9734,20 +9734,20 @@ var F = class {
     return T.parse(e, t ?? this.defaults);
   }
   parseMarkdown(e) {
-    return (n2, s) => {
+    return (n3, s) => {
       let r = { ...s }, o = { ...this.defaults, ...r }, i = this.onError(!!o.silent, !!o.async);
       if (this.defaults.async === true && r.async === false) return i(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
-      if (typeof n2 > "u" || n2 === null) return i(new Error("marked(): input parameter is undefined or null"));
-      if (typeof n2 != "string") return i(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n2) + ", string expected"));
+      if (typeof n3 > "u" || n3 === null) return i(new Error("marked(): input parameter is undefined or null"));
+      if (typeof n3 != "string") return i(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n3) + ", string expected"));
       if (o.hooks && (o.hooks.options = o, o.hooks.block = e), o.async) return (async () => {
-        let u = o.hooks ? await o.hooks.preprocess(n2) : n2, p = await (o.hooks ? await o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(u, o), c = o.hooks ? await o.hooks.processAllTokens(p) : p;
+        let u = o.hooks ? await o.hooks.preprocess(n3) : n3, p = await (o.hooks ? await o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(u, o), c = o.hooks ? await o.hooks.processAllTokens(p) : p;
         o.walkTokens && await Promise.all(this.walkTokens(c, o.walkTokens));
         let m = await (o.hooks ? await o.hooks.provideParser(e) : e ? T.parse : T.parseInline)(c, o);
         return o.hooks ? await o.hooks.postprocess(m) : m;
       })().catch(i);
       try {
-        o.hooks && (n2 = o.hooks.preprocess(n2));
-        let a = (o.hooks ? o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(n2, o);
+        o.hooks && (n3 = o.hooks.preprocess(n3));
+        let a = (o.hooks ? o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(n3, o);
         o.hooks && (a = o.hooks.processAllTokens(a)), o.walkTokens && this.walkTokens(a, o.walkTokens);
         let c = (o.hooks ? o.hooks.provideParser(e) : e ? T.parse : T.parseInline)(a, o);
         return o.hooks && (c = o.hooks.postprocess(c)), c;
@@ -9757,14 +9757,14 @@ var F = class {
     };
   }
   onError(e, t) {
-    return (n2) => {
-      if (n2.message += `
+    return (n3) => {
+      if (n3.message += `
 Please report this to https://github.com/markedjs/marked.`, e) {
-        let s = "<p>An error occurred:</p><pre>" + O(n2.message + "", true) + "</pre>";
+        let s = "<p>An error occurred:</p><pre>" + O(n3.message + "", true) + "</pre>";
         return t ? Promise.resolve(s) : s;
       }
-      if (t) return Promise.reject(n2);
-      throw n2;
+      if (t) return Promise.reject(n3);
+      throw n3;
     };
   }
 };
@@ -9977,6 +9977,94 @@ function stopImageWorker() {
   if (worker) stop(new Error("Image viewer shut down"));
 }
 
+// src/markdown-pie.ts
+function parseMarkdownPie(source) {
+  if (source.length > 65536 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(source)) return;
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  let header = false, title, showData = false;
+  const slices = [];
+  const labels = /* @__PURE__ */ new Set();
+  for (const raw of lines) {
+    let quoted = false, escaped = false, comment2 = -1;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (quoted && ch === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') quoted = !quoted;
+      if (!quoted && ch === "%" && raw[i + 1] === "%") {
+        comment2 = i;
+        break;
+      }
+    }
+    if (comment2 >= 0 && raw.slice(comment2).startsWith("%%{")) return;
+    const line = (comment2 < 0 ? raw : raw.slice(0, comment2)).trim();
+    if (!line) continue;
+    if (!header) {
+      const match3 = /^pie(?:\s+(showData))?(?:\s+title\s+(.+))?$/.exec(line);
+      if (!match3) return;
+      header = true;
+      showData = !!match3[1];
+      title = match3[2]?.trim();
+      if (title && title.length > 512) return;
+      continue;
+    }
+    if (/^title(?:\s|$)/.test(line)) {
+      if (title !== void 0 || slices.length) return;
+      title = line.slice(5).trim();
+      if (!title || title.length > 512) return;
+      continue;
+    }
+    const match2 = /^"([^"\\]*)"\s*:\s*((?:[0-9]+\.[0-9]{1,2}|0|[1-9]\d*))$/.exec(line);
+    if (!match2) return;
+    const label = match2[1];
+    const value = match2[2];
+    const weight = Number(value);
+    if (!label.trim() || label.length > 512 || labels.has(label) || !Number.isFinite(weight) || weight <= 0 || slices.length >= 64) return;
+    labels.add(label);
+    slices.push({ label, value, weight });
+  }
+  if (!header || !slices.length) return;
+  const max = Math.max(...slices.map((slice) => slice.weight));
+  if (slices.some((slice) => slice.weight / max === 0)) return;
+  return { title, showData, slices };
+}
+var COLORS = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#bab0ac"];
+function pieImageTarget(pie) {
+  const max = Math.max(...pie.slices.map((slice) => slice.weight));
+  const total = pie.slices.reduce((sum, slice) => sum + slice.weight / max, 0);
+  let angle = -Math.PI / 2;
+  const parts = [];
+  for (const [index, slice] of pie.slices.entries()) {
+    const sweep = slice.weight / max / total * Math.PI * 2;
+    const end = angle + sweep;
+    const color = COLORS[index % COLORS.length];
+    if (pie.slices.length === 1 || sweep >= Math.PI * 2 - 1e-12) parts.push(`<circle cx="200" cy="200" r="180" fill="${color}"/>`);
+    else {
+      const x1 = 200 + 180 * Math.cos(angle), y1 = 200 + 180 * Math.sin(angle);
+      const x2 = 200 + 180 * Math.cos(end), y2 = 200 + 180 * Math.sin(end);
+      parts.push(`<path d="M 200 200 L ${x1} ${y1} A 180 180 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2} Z" fill="${color}" stroke="#ffffff" stroke-width="1"/>`);
+    }
+    if (sweep >= 0.15) {
+      const mid = angle + sweep / 2;
+      parts.push(`<text x="${200 + 115 * Math.cos(mid)}" y="${200 + 115 * Math.sin(mid)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="18" font-weight="bold" fill="white" stroke="#222222" stroke-width="2" paint-order="stroke">${index + 1}</text>`);
+    }
+    angle = end;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">${parts.join("")}</svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+function pieLegend(pie) {
+  const max = Math.max(...pie.slices.map((slice) => slice.weight));
+  const total = pie.slices.reduce((sum, slice) => sum + slice.weight / max, 0);
+  return [pie.title ? `Pie: ${pie.title}` : "Pie chart", ...pie.slices.map((slice, index) => `${index + 1}. ${slice.label}: ${slice.value} (${(slice.weight / max / total * 100).toFixed(1)}%)`)].join("\n");
+}
+
 // src/documents.ts
 var TEXT_LIMIT = 2 * 1024 * 1024;
 var IMAGE_LIMIT = 32 * 1024 * 1024;
@@ -9986,8 +10074,11 @@ var imageExtensions = { ".png": true, ".jpg": true, ".jpeg": true, ".gif": true,
 function isImagePath(path4) {
   return Object.hasOwn(imageExtensions, extname(path4).toLowerCase());
 }
+function stripTerminalEscapes(text2) {
+  return stripVTControlCharacters(text2.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, ""));
+}
 function safeText(text2) {
-  return stripVTControlCharacters(text2.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, "")).replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
+  return stripTerminalEscapes(text2).replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
 }
 async function boundedRead(path4, limit, signal2) {
   signal2?.throwIfAborted();
@@ -10024,7 +10115,7 @@ function markdownBlocks(source) {
     for (let i = removed; i < line.length; i++) positions.push(match2.index + i);
   }
   function recordImage(at2, stop2, target, alt) {
-    spans.push({ start: positions[at2], end: positions[stop2 - 1] + 1, target, alt });
+    spans.push({ kind: "image", start: positions[at2], end: positions[stop2 - 1] + 1, target, alt });
   }
   function recordUsage(at2, href, title) {
     usages.push({ start: positions[at2], href, title: title ?? null });
@@ -10039,7 +10130,13 @@ function markdownBlocks(source) {
       const stop2 = at2 + raw.length;
       cursor2 = stop2;
       if (token.type === "image") recordImage(at2, stop2, token.href, token.text);
-      else if (token.type === "link" && raw.startsWith("[") && raw.endsWith("]")) recordUsage(at2, token.href, token.title);
+      else if (token.type === "code" && token.lang?.trim() === "mermaid" && /^(?:\s|%%[^\n]*(?:\n|$))*pie(?:\s|$)/.test(token.text)) {
+        const fence2 = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*\n {0,3}(`{3,}|~{3,})[ \t]*(?:\n|$)/.exec(raw);
+        if (fence2 && fence2[1][0] === fence2[2][0] && fence2[2].length >= fence2[1].length) {
+          const from = positions[at2], to = positions[stop2 - 1] + 1;
+          spans.push({ kind: "pie", start: from, end: to, source: source.slice(from, to), pie: parseMarkdownPie(token.text) });
+        }
+      } else if (token.type === "link" && raw.startsWith("[") && raw.endsWith("]")) recordUsage(at2, token.href, token.title);
       if (token.type !== "code" && token.type !== "codespan" && token.type !== "html") {
         if ("tokens" in token && Array.isArray(token.tokens)) visit(token.tokens, at2, stop2);
         if (token.type === "list") visit(token.items, at2, stop2);
@@ -10111,7 +10208,8 @@ function markdownBlocks(source) {
       blocks.push(block2);
       fragments.push({ block: block2, from: cursor, to: span.start });
     }
-    blocks.push({ kind: "image", target: span.target, alt: safeText(span.alt) });
+    if (span.kind === "image") blocks.push({ kind: "image", target: span.target, alt: safeText(span.alt) });
+    else blocks.push({ kind: "pie", source: span.source, pie: span.pie });
     cursor = span.end;
   }
   if (cursor < source.length) {
@@ -10147,9 +10245,6 @@ ${lines.join("\n")}
 async function loadDocument(path4, signal2) {
   if (isImagePath(path4)) return { kind: "image", path: path4, image: await loadImage(pathToFileURL(path4).href, dirname(path4), false, signal2) };
   const extension = extname(path4).toLowerCase();
-  if ([".html", ".htm", ".xhtml", ".mhtml", ".mht"].includes(extension)) {
-    throw new Error("HTML and webpage preview are intentionally not supported");
-  }
   if (extension === ".pdf") {
     await checkPdf(path4, signal2);
     const info = await run("pdfinfo", [path4], signal2);
@@ -10158,14 +10253,16 @@ async function loadDocument(path4, signal2) {
     return { kind: "pdf", path: path4, pages };
   }
   const bytes = await boundedRead(path4, TEXT_LIMIT, signal2);
-  let source;
+  if (bytes.includes(0)) return { kind: "binary", path: path4, bytes };
+  let decoded;
   try {
-    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new Error("This is not a supported image/PDF or UTF-8 text file");
+    return { kind: "binary", path: path4, bytes };
   }
-  if (source.includes("\0")) throw new Error("Binary file preview is not supported");
-  source = safeText(source);
+  const plain = stripTerminalEscapes(decoded);
+  if (/[\x01-\x08\x0e-\x1f\x7f-\x9f]/.test(plain)) return { kind: "binary", path: path4, bytes };
+  const source = plain.replace(/\r\n?/g, "\n").replace(/[\x0b\x0c]/g, "");
   const markdown = [".md", ".markdown", ".mdown", ".mkd"].includes(extension);
   return {
     kind: markdown ? "markdown" : "text",
@@ -10289,9 +10386,10 @@ async function mediaDiagnostics() {
 
 // src/viewer.ts
 import { unwatchFile, watchFile } from "node:fs";
-import { lstat, mkdir, rename, rm as rm2, stat as stat2, writeFile } from "node:fs/promises";
-import { basename as basename2, dirname as dirname3, extname as extname2, join as join4 } from "node:path";
+import { lstat as lstat2, mkdir, rename, rm as rm2, stat as stat2, writeFile } from "node:fs/promises";
+import { basename as basename2, dirname as dirname3, extname as extname3, join as join4 } from "node:path";
 import { stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
+import { markdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
 
 // src/line-input.ts
 var LineInput = class {
@@ -10397,6 +10495,114 @@ var LineInput = class {
     return [sliceByColumn(full, start, width)];
   }
 };
+
+// src/file-details.ts
+import { lstat } from "node:fs/promises";
+import { extname as extname2 } from "node:path";
+
+// node_modules/@oh-my-pi/pi-utils/src/format.ts
+var SEC = 1e3;
+var MIN = 60 * SEC;
+var HOUR = 60 * MIN;
+var DAY = 24 * HOUR;
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes}B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`;
+}
+
+// src/file-details.ts
+var unavailable = "\u2014";
+function fileType(name) {
+  const extension = extname2(name).slice(1);
+  return /^[a-zA-Z0-9]+$/.test(extension) ? extension.toUpperCase() : "File";
+}
+function typeFromStats(stats, name) {
+  if (stats.isSymbolicLink()) return "Link";
+  if (stats.isDirectory()) return "Dir";
+  if (stats.isFile()) return fileType(name);
+  if (stats.isBlockDevice()) return "Block";
+  if (stats.isCharacterDevice()) return "Char";
+  if (stats.isFIFO()) return "FIFO";
+  if (stats.isSocket()) return "Socket";
+  return "Other";
+}
+function permissions(mode) {
+  const bits = [256, 128, 64, 32, 16, 8, 4, 2, 1];
+  const chars = ["r", "w", "x", "r", "w", "x", "r", "w", "x"];
+  const result = bits.map((bit, index) => mode & bit ? chars[index] : "-");
+  for (const [index, special] of [[2, 2048], [5, 1024], [8, 512]]) {
+    if (mode & special) {
+      const marker = index === 8 ? "t" : "s";
+      result[index] = mode & bits[index] ? marker : marker.toUpperCase();
+    }
+  }
+  return result.join("");
+}
+function createdDate(stats) {
+  if (!Number.isFinite(stats.birthtimeMs) || stats.birthtimeMs === 0) return unavailable;
+  const date = stats.birthtime;
+  if (!Number.isFinite(date.getTime())) return unavailable;
+  return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+async function readFileDetails(entry) {
+  let stats;
+  try {
+    stats = await lstat(entry.path);
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error)) throw error;
+    return { type: entry.directory ? "Dir" : fileType(entry.name), permissions: unavailable, size: unavailable, created: unavailable };
+  }
+  return {
+    type: typeFromStats(stats, entry.name),
+    permissions: process.platform === "win32" ? unavailable : permissions(stats.mode),
+    size: stats.isFile() ? formatBytes(stats.size) : unavailable,
+    created: createdDate(stats)
+  };
+}
+
+// src/file-columns.ts
+var TYPE = { label: "Type", key: "type", width: 6 };
+var MODE = { label: "Mode", key: "permissions", width: 9 };
+var SIZE = { label: "Size", key: "size", width: 9, right: true };
+var CREATED = { label: "Created", key: "created", width: 10 };
+var GAP = " ";
+var MIN_NAME_WIDTH = 21;
+var MAX_FULL_NAME_WIDTH = 26;
+var ALL_COLUMNS = [TYPE, MODE, SIZE, CREATED];
+var FULL_LIST_WIDTH = MIN_NAME_WIDTH + ALL_COLUMNS.reduce((sum, col) => sum + GAP.length + col.width, 0);
+function shellWidth(width, directory) {
+  const half = Math.max(1, Math.floor(width / 2));
+  const spaceBesideList = width - 1 - FULL_LIST_WIDTH;
+  return directory && spaceBesideList >= 20 ? Math.min(half, spaceBesideList) : half;
+}
+function field(text2, width, right = false) {
+  if (width <= 0) return "";
+  const clipped = truncateToWidth(text2, width);
+  const padding = " ".repeat(Math.max(0, width - visibleWidth(clipped)));
+  return right ? padding + clipped : clipped + padding;
+}
+function fileColumns(width) {
+  const cells = Math.max(0, Math.trunc(width));
+  const selected = /* @__PURE__ */ new Set();
+  let remaining = cells - MIN_NAME_WIDTH;
+  for (const column of [SIZE, CREATED, MODE, TYPE]) {
+    const cost = GAP.length + column.width;
+    if (remaining < cost) break;
+    selected.add(column);
+    remaining -= cost;
+  }
+  const columns = ALL_COLUMNS.filter((column) => selected.has(column));
+  const available = cells - columns.reduce((total, column) => total + GAP.length + column.width, 0);
+  const nameWidth = columns.length === ALL_COLUMNS.length ? Math.min(available, MAX_FULL_NAME_WIDTH) : available;
+  const render = (name, value) => field(name, nameWidth) + columns.map((column) => GAP + field(value(column), column.width, column.right)).join("");
+  return {
+    header: render("Name", (column) => column.label),
+    hasDetails: columns.length > 0,
+    row: (name, details) => render(name, (column) => details?.[column.key] || "\u2014")
+  };
+}
 
 // src/host.ts
 import { randomInt } from "node:crypto";
@@ -10534,11 +10740,13 @@ function runEmacs(path4, command = "emacs") {
 import { execFile as execFile2 } from "node:child_process";
 import { promisify } from "node:util";
 var execFileAsync = promisify(execFile2);
-async function splitShell(pane, cwd, viewPath) {
+async function splitShell(pane, cwd, viewPath, columns) {
   const shell = process.env.SHELL || "/bin/sh";
   const args = [
     "split-window",
     "-h",
+    "-l",
+    String(columns),
     "-t",
     pane,
     "--",
@@ -10554,7 +10762,7 @@ async function splitShell(pane, cwd, viewPath) {
 // src/shell-pane.ts
 import { normalizePtyDimensions, PtySession } from "@oh-my-pi/pi-natives";
 
-// ../../../../../../Develop/pi-view-omp/node_modules/@oh-my-pi/pi-utils/src/vterm/buffer.ts
+// node_modules/@oh-my-pi/pi-utils/src/vterm/buffer.ts
 function defaultAttributes() {
   return {
     bold: false,
@@ -10715,13 +10923,13 @@ var BufferView = class {
   }
 };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/@oh-my-pi/pi-utils/src/graphemes.ts
+// node_modules/@oh-my-pi/pi-utils/src/graphemes.ts
 var segmenter;
 function segmentGraphemes(text2) {
   return (segmenter ??= new Intl.Segmenter()).segment(text2);
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/@oh-my-pi/pi-utils/src/vterm/terminal.ts
+// node_modules/@oh-my-pi/pi-utils/src/vterm/terminal.ts
 function createState(columns, rows) {
   return {
     lines: Array.from({ length: rows }, () => new BufferLine(columns)),
@@ -11888,7 +12096,7 @@ function languageFromPath(path4) {
   if (name === "dockerfile" || name.startsWith("dockerfile.") || name === "containerfile") return "dockerfile";
   if (name === "cmakelists.txt") return "cmake";
   if (name === "makefile") return "make";
-  const extension = extname2(name).slice(1);
+  const extension = extname3(name).slice(1);
   return Object.hasOwn(LANGUAGE_ALIASES, extension) ? LANGUAGE_ALIASES[extension] : extension || void 0;
 }
 function isGalleryEntry(entry) {
@@ -11961,7 +12169,7 @@ w                          Toggle line wrapping
 s                          Markdown source / PDF extracted text
 e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
 !                          Shell in the right pane, focused immediately
-                           F6 switches sides (tmux: prefix then o); exit closes shell
+                           C-x then o, or F6, switches sides (tmux: prefix then o)
                            VIEW_PATH is the selected entry or previewed file
 x                          Mind map of a Markdown file (q / Esc returns)
 Enter or i                 Focus the first visible Markdown image
@@ -11990,7 +12198,8 @@ g or r                     Re-read the directory
 PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
 Images are bounded to 4096px per side; actual size uses that raster.
 PDF requires Poppler. Scans have no searchable text without OCR.
-Previews exclude HTML/webpages, animation, JavaScript and automatic remote fetching.
+Binary files show byte offsets, hex bytes and printable ASCII side by side.
+HTML opens as source only. Scripts never run; remote images are not fetched automatically.
 Quick Open: arrows or C-p/C-n select, Tab completes, Enter opens; Esc clears then closes.
 PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
 Ghostty forwarding if needed: keybind = super+p=csi:112;9u
@@ -12024,11 +12233,13 @@ var PreviewViewer = class {
   watcher;
   reloadTimer;
   offset = 0;
+  binaryRowBytes = 0;
   matchRow;
   matchHit;
   horizontal = 0;
   width = 80;
   bodyHeight = 20;
+  directoryPageSize = 1;
   totalRows = 0;
   wrap = true;
   numbers = readLineNumbers();
@@ -12058,11 +12269,14 @@ var PreviewViewer = class {
   query = "";
   filter = "";
   picker;
+  fileDetails = /* @__PURE__ */ new WeakMap();
+  readingDetails = false;
   gallery;
   parents = [];
   editorRunning = false;
   shellPane;
   shellFocused = false;
+  focusPrefix = false;
   openingShellPane = false;
   _focused = true;
   get focused() {
@@ -12129,6 +12343,7 @@ var PreviewViewer = class {
       this.document = void 0;
       this.picker = void 0;
       this.panel = void 0;
+      this.binaryRowBytes = 0;
       this.offset = 0;
       this.horizontal = 0;
       this.source = false;
@@ -12216,7 +12431,7 @@ var PreviewViewer = class {
     const panel = this.panel;
     const media = await mediaDiagnostics();
     if (!this.closed && this.panel === panel) {
-      this.panel = ["omp-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
+      this.panel = ["omp-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML: source only; no webpage rendering or script execution", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
       this.redraw(true);
     }
   }
@@ -12241,7 +12456,7 @@ var PreviewViewer = class {
         this.shellPane = this.startShellPane(
           cwd,
           selected,
-          Math.max(1, Math.floor(columns / 2)),
+          shellWidth(columns, !!this.picker),
           Math.max(1, rows - 2),
           () => this.redraw(),
           (message) => {
@@ -12262,6 +12477,7 @@ var PreviewViewer = class {
     const pane = this.shellPane;
     this.shellPane = void 0;
     this.shellFocused = false;
+    this.focusPrefix = false;
     pane?.dispose();
     this.redraw();
     if (!this.editorRunning && !this.loading) {
@@ -12280,22 +12496,32 @@ var PreviewViewer = class {
   handleShellInput(raw) {
     if (!this.shellPane || this.editorRunning || this.closed) return false;
     const key = keyOf(raw);
-    if (key?.id === "f6") {
-      if (key.kind === "press") {
+    if (key?.kind === "release") return this.focusPrefix || this.shellFocused || key.id === "f6";
+    let switchFocus = key?.id === "f6";
+    if (this.focusPrefix) {
+      this.focusPrefix = false;
+      if (key?.id === "o" && key.kind === "press") switchFocus = true;
+      else if (this.shellFocused) this.shellPane.write("");
+    } else if (key?.id === "ctrl+x" && key.kind === "press") {
+      this.focusPrefix = true;
+      return true;
+    }
+    if (switchFocus) {
+      if (key?.kind === "press") {
         this.shellFocused = !this.shellFocused;
         this.redraw();
       }
       return true;
     }
     if (!this.shellFocused) return false;
-    if (key?.kind !== "release") this.shellPane.write(raw);
+    this.shellPane.write(raw);
     return true;
   }
   async openShellPane(pane, cwd, selected) {
     if (this.openingShellPane) return;
     this.openingShellPane = true;
     try {
-      await splitShell(pane, cwd, selected);
+      await splitShell(pane, cwd, selected, shellWidth(this.ui.size().columns, !!this.picker));
     } catch (error) {
       if (!this.closed) {
         const err = error;
@@ -12457,6 +12683,10 @@ var PreviewViewer = class {
       else this.openParent();
       return;
     }
+    if (!this.panel && this.document?.kind === "binary") {
+      this.scroll(id, data, false);
+      return;
+    }
     if (data === "f" && this.document?.kind === "markdown") {
       this.remotePrompt = true;
       this.redraw();
@@ -12485,8 +12715,8 @@ var PreviewViewer = class {
       else if ((data === "D" || id === "delete") && entry) this.confirmDelete = entry;
       else if (id === "up" || data === "k" || data === "p") this.picker.selected = Math.max(0, this.picker.selected - 1);
       else if (id === "down" || data === "j" || data === "n") this.picker.selected = Math.min(last, this.picker.selected + 1);
-      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.bodyHeight);
-      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.bodyHeight);
+      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.directoryPageSize);
+      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.directoryPageSize);
       else if (id === "home") this.picker.selected = 0;
       else if (id === "end") this.picker.selected = last;
       this.redraw();
@@ -12566,14 +12796,18 @@ var PreviewViewer = class {
       this.findMatch(data === "N" ? -1 : 1);
       return;
     }
+    this.scroll(id, data, true);
+  }
+  scroll(id, data, horizontal) {
     if (id === "up" || data === "k") this.offset--;
     else if (id === "down" || data === "j") this.offset++;
     else if (id === "pageUp") this.offset -= this.bodyHeight;
     else if (id === "pageDown" || data === " ") this.offset += this.bodyHeight;
     else if (id === "home") this.offset = 0;
     else if (id === "end") this.offset = Math.max(0, this.totalRows - this.bodyHeight);
-    else if (id === "left" || data === "h") this.horizontal = Math.max(0, this.horizontal - 8);
-    else if (id === "right" || data === "l") this.horizontal = Math.min(1e5, this.horizontal + 8);
+    else if (horizontal && (id === "left" || data === "h")) this.horizontal = Math.max(0, this.horizontal - 8);
+    else if (horizontal && (id === "right" || data === "l")) this.horizontal = Math.min(1e5, this.horizontal + 8);
+    else return;
     this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
     this.redraw();
   }
@@ -12631,8 +12865,8 @@ var PreviewViewer = class {
       if (mode === "new file") await writeFile(target, "", { flag: "wx" });
       else if (mode === "new directory") await mkdir(target);
       else if (entry && target !== entry.path) {
-        const existing = await lstat(target).catch(() => void 0);
-        if (existing && existing.ino !== (await lstat(entry.path)).ino) throw Object.assign(new Error(), { code: "EEXIST" });
+        const existing = await lstat2(target).catch(() => void 0);
+        if (existing && existing.ino !== (await lstat2(entry.path)).ino) throw Object.assign(new Error(), { code: "EEXIST" });
         await rename(entry.path, target);
       }
     } catch (error) {
@@ -12686,7 +12920,27 @@ var PreviewViewer = class {
     }
   }
   filteredEntries() {
-    return this.picker?.entries.filter((entry) => entry.name.toLowerCase().includes(this.filter.toLowerCase())) ?? [];
+    const entries = this.picker?.entries ?? [];
+    const filter = this.filter.toLowerCase();
+    return filter ? entries.filter((entry) => entry.name.toLowerCase().includes(filter)) : entries;
+  }
+  // After scrolling, schedule the current viewport, not previously visible rows.
+  loadVisibleDetails(entries) {
+    if (this.readingDetails) return;
+    const batch = [];
+    for (const entry of entries) {
+      if (this.fileDetails.has(entry)) continue;
+      batch.push(readFileDetails(entry).then((details) => {
+        this.fileDetails.set(entry, details);
+      }));
+      if (batch.length === 8) break;
+    }
+    if (!batch.length) return;
+    this.readingDetails = true;
+    void Promise.all(batch).finally(() => {
+      this.readingDetails = false;
+      this.redraw();
+    });
   }
   textLines(text2, width, code2 = false) {
     const language = this.document && languageFromPath(this.document.path);
@@ -12717,13 +12971,21 @@ var PreviewViewer = class {
   }
   getLayout(width) {
     const cap = capabilities();
-    const key = `${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}`;
+    const key = `${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}|${markdownLook().mermaid}`;
     if (this.layout?.key === key) return this.layout;
     let blocks = [];
     if (this.panel) blocks = [{ kind: "text", ...this.textLines(this.panel, width) }];
     else if (this.document?.kind === "markdown" && !this.source) {
       const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth(line)), width));
-      blocks = this.document.blocks.map((block2) => block2.kind === "image" ? { kind: "image", target: block2.target, alt: block2.alt, rows: this.inlineImageSize(block2.target, width, cap).rows } : this.markdownBlock(markdownLines(block2.text, renderWidth, this.theme), block2.text));
+      blocks = this.document.blocks.flatMap((block2) => {
+        if (block2.kind === "image") return [{ kind: "image", target: block2.target, alt: block2.alt, rows: this.inlineImageSize(block2.target, width, cap).rows }];
+        if (block2.kind === "text") return [this.markdownBlock(markdownLines(block2.text, renderWidth, this.theme), block2.text)];
+        if (!block2.pie || !markdownLook().mermaid) return [{ kind: "text", ...this.textLines(block2.source, width) }];
+        const legend = { kind: "text", ...this.textLines(pieLegend(block2.pie), width) };
+        if (!cap.protocol || width < 5) return [legend];
+        const target = pieImageTarget(block2.pie);
+        return [{ kind: "image", target, alt: "Pie chart", rows: this.inlineImageSize(target, width, cap).rows }, legend];
+      });
     } else if (this.document?.kind === "text" || this.document?.kind === "markdown") {
       blocks = [{ kind: "text", ...this.textLines(this.document.source, width, true) }];
     } else if (this.document?.kind === "pdf" && this.source) {
@@ -12991,11 +13253,11 @@ var PreviewViewer = class {
     const status = frame.error ? ` \u2014 ${frame.error}` : " \u2014 loading\u2026";
     return [truncateToWidth(this.theme.fg("muted", `[${safeText(label)}]${status}`.replace(/[\n\t]/g, " ")), width), ...Array(rows - 1).fill("")];
   }
-  frame(title, body, status, width) {
+  frame(title, body, status, width, header) {
     const border = this.theme.fg("borderMuted", "\u2500".repeat(width));
     return [
       this.theme.fg("accent", truncateToWidth(safeText(title).replace(/[\n\t]/g, " "), width)),
-      border,
+      header ?? border,
       ...body.slice(0, this.bodyHeight),
       border,
       truncateToWidth(status.replace(/[\n\t]/g, " "), width)
@@ -13006,12 +13268,12 @@ var PreviewViewer = class {
     if (!pane) return this.renderPreview(width);
     const rows = this.ui.size().rows;
     if (width < 4 || rows < 6) return [truncateToWidth("Enlarge terminal for split view", width)];
-    const right = Math.floor(width / 2);
+    const right = shellWidth(width, !!this.picker);
     const left = width - right - 1;
     pane.resize(right, rows - 2);
     const lines = this.renderPreview(left);
     const shell = pane.render(this.shellFocused && this.focused);
-    const heading2 = this.theme.fg(this.shellFocused ? "accent" : "muted", "Shell \xB7 F6: switch focus");
+    const heading2 = this.theme.fg(this.shellFocused ? "accent" : "muted", "Shell \xB7 F6 / C-x o: switch focus");
     const divider = this.theme.fg("borderMuted", "\u2502");
     for (let i = 0; i < lines.length; i++) {
       lines[i] = truncateToWidth(lines[i], left, "", true) + divider + truncateToWidth(i === 0 ? heading2 : shell[i - 1] ?? "", right, "");
@@ -13027,6 +13289,7 @@ var PreviewViewer = class {
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
     const used = /* @__PURE__ */ new Set();
     let body = [];
+    let listHeader;
     this.visibleImages = [];
     const document = this.document;
     let title = this.picker ? this.picker.directory : this.path;
@@ -13035,17 +13298,71 @@ var PreviewViewer = class {
     if (this.loading) body = ["Loading\u2026"];
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
-      const start = Math.max(0, this.picker.selected - this.bodyHeight + 1);
       const symbols = this.theme.symbols;
       const defaultIcon = symbols.langIcon(void 0);
       const iconWidth = symbols.preset === "ascii" ? 6 : 2;
-      body = entries.slice(start, start + this.bodyHeight).map((entry, i) => {
+      const nameFor = (entry, selected) => {
         const glyph = entry.directory ? symbols.icon("folder") : symbols.langIcon(languageFromPath(entry.name));
         const icon = !entry.directory && (!glyph || glyph === defaultIcon) ? symbols.icon("file") : glyph;
         const padding = " ".repeat(Math.max(0, iconWidth - visibleWidth(icon)));
-        const line = `${start + i === this.picker.selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
-        return truncateToWidth(start + i === this.picker.selected ? this.theme.fg("accent", line) : line, width);
-      });
+        return `${selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
+      };
+      const compact = width < FULL_LIST_WIDTH && (!!this.shellPane || terminalCapabilities().multiplexer === "tmux");
+      if (compact && entries.length) {
+        const selected = this.picker.selected;
+        const entryLines = (entry, index) => {
+          const name = truncateToWidth(nameFor(entry, index === selected), width);
+          const details = this.fileDetails.get(entry);
+          const fields = [
+            `Type: ${details?.type || "\u2014"}`,
+            `Mode: ${details?.permissions || "\u2014"}`,
+            `Size: ${details?.size || "\u2014"}`,
+            `Created: ${details?.created || "\u2014"}`
+          ];
+          return [
+            index === selected ? this.theme.fg("accent", name) : name,
+            ...fields.flatMap((field2) => wrapTextWithAnsi(field2, width).map((line) => truncateToWidth(line, width, "")))
+          ];
+        };
+        const selectedLines = entryLines(entries[selected], selected);
+        this.directoryPageSize = 1;
+        if (width < 20 || selectedLines.length > this.bodyHeight) {
+          listHeader = this.theme.fg("muted", truncateToWidth(width < 20 ? "Enlarge pane for details" : "Enlarge height for details", width));
+          body = [selectedLines[0]];
+        } else {
+          listHeader = this.theme.fg("muted", truncateToWidth("Name and file details", width));
+          let start = selected;
+          let end = selected + 1;
+          body = selectedLines;
+          while (start > 0) {
+            const lines = entryLines(entries[start - 1], start - 1);
+            if (body.length + lines.length > this.bodyHeight) break;
+            body.unshift(...lines);
+            start--;
+          }
+          while (end < entries.length) {
+            const lines = entryLines(entries[end], end);
+            if (body.length + lines.length > this.bodyHeight) break;
+            body.push(...lines);
+            end++;
+          }
+          const visible = entries.slice(start, end);
+          this.directoryPageSize = visible.length;
+          this.loadVisibleDetails(visible);
+        }
+      } else {
+        const start = Math.max(0, this.picker.selected - this.bodyHeight + 1);
+        const columns = fileColumns(width);
+        listHeader = this.theme.fg("muted", columns.header);
+        const visible = entries.slice(start, start + this.bodyHeight);
+        this.directoryPageSize = this.bodyHeight;
+        if (columns.hasDetails) this.loadVisibleDetails(visible);
+        body = visible.map((entry, i) => {
+          const selected = start + i === this.picker.selected;
+          const line = columns.row(nameFor(entry, selected), this.fileDetails.get(entry));
+          return selected ? this.theme.fg("accent", line) : line;
+        });
+      }
       if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; a/A creates, Backspace goes to parent", width)];
       title += this.filter ? ` \xB7 filter: ${this.filter}` : "";
     } else if (this.imageMode()) {
@@ -13053,6 +13370,29 @@ var PreviewViewer = class {
       body = this.imageLines(target, width, this.bodyHeight, 0, this.bodyHeight, true, used);
       title += ` \xB7 ${this.actualSize ? "actual" : "fit"} \xD7${this.zoom.toFixed(2)}`;
       if (document?.kind === "pdf") title += ` \xB7 page ${this.page}/${document.pages}`;
+    } else if (document?.kind === "binary" && !this.panel) {
+      const rowBytes = Math.max(1, Math.min(16, Math.floor((width - 13) / 4)));
+      if (this.binaryRowBytes && this.binaryRowBytes !== rowBytes) {
+        this.offset = Math.floor(this.offset * this.binaryRowBytes / rowBytes);
+      }
+      this.binaryRowBytes = rowBytes;
+      this.totalRows = Math.ceil(document.bytes.length / rowBytes);
+      this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
+      const last = Math.min(this.totalRows, this.offset + this.bodyHeight);
+      for (let row = this.offset; row < last; row++) {
+        const start = row * rowBytes;
+        const end = Math.min(start + rowBytes, document.bytes.length);
+        const hex = [];
+        let ascii = "";
+        for (let i = start; i < end; i++) {
+          const byte = document.bytes[i];
+          hex.push(byte.toString(16).padStart(2, "0"));
+          ascii += byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : ".";
+        }
+        const address = start.toString(16).padStart(8, "0");
+        body.push(truncateToWidth(`${address}  ${hex.join(" ").padEnd(rowBytes * 3 - 1)}  |${ascii}|`, width, ""));
+      }
+      if (this.totalRows) title += ` \xB7 ${this.offset + 1}/${this.totalRows} \xB7 binary`;
     } else {
       const { blocks } = this.getLayout(width);
       this.totalRows = blocks.reduce((sum, block2) => sum + (block2.kind === "text" ? block2.lines.length : block2.rows), 0);
@@ -13093,12 +13433,12 @@ var PreviewViewer = class {
       }
     }
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
-    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() || this.gallery && !this.panel ? `${this.gallery ? "[: prev \xB7 ]: next \xB7 " : ""}+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 q/Esc: ${quit}` : this.picker && !this.panel ? `Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q/Esc: ${quit}` : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q/Esc: ${quit}`);
+    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() || this.gallery && !this.panel ? `${this.gallery ? "[: prev \xB7 ]: next \xB7 " : ""}+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 q/Esc: ${quit}` : this.picker && !this.panel ? `Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q/Esc: ${quit}` : document?.kind === "binary" && !this.panel ? `\u2191\u2193/PgUp/PgDn: scroll \xB7 Home/End: start/end \xB7 ?: help \xB7 q/Esc: ${quit}` : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q/Esc: ${quit}`);
     if (this.inputMode) {
       this.input.focused = this.focused && !this.shellFocused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
     }
-    return this.frame(title, body, status, width);
+    return this.frame(title, body, status, width, listHeader);
   }
 };
 
@@ -13281,7 +13621,7 @@ var QuickOpen = class {
 };
 
 // src/recents.ts
-import { lstat as lstat2, realpath, stat as stat4 } from "node:fs/promises";
+import { lstat as lstat3, realpath, stat as stat4 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 import * as path2 from "node:path";
@@ -13422,7 +13762,7 @@ async function recentFiles(entries, cwd) {
         if (budget-- <= 0) return out;
         let info;
         try {
-          info = await lstat2(abs);
+          info = await lstat3(abs);
         } catch (error) {
           const code2 = error.code;
           const missing = code2 === "ENOENT" || code2 === "ENOTDIR" || code2 === "ENAMETOOLONG";
@@ -13716,9 +14056,9 @@ function measure(node, options) {
   };
 }
 function countDescendants(node) {
-  let n2 = 0;
-  for (const child of node.children) n2 += 1 + countDescendants(child);
-  return n2;
+  let n3 = 0;
+  for (const child of node.children) n3 += 1 + countDescendants(child);
+  return n3;
 }
 function flexLayout(tree, collapsed, colours, options) {
   const build = (node, depth) => {
@@ -13736,8 +14076,8 @@ function flexLayout(tree, collapsed, colours, options) {
   const { paddingX, spacingHorizontal, spacingVertical } = options;
   const layout = (0, import_d3_flextree.flextree)({
     children: (d) => d.children.length ? d.children : null,
-    nodeSize: (n2) => {
-      const [w, h2] = n2.data.size;
+    nodeSize: (n3) => {
+      const [w, h2] = n3.data.size;
       return [h2, w + (w ? paddingX * 2 : 0) + spacingHorizontal];
     },
     spacing: (a, b) => (a.parent === b.parent ? spacingVertical : spacingVertical * 2) + lineWidth(a.data.depth)
@@ -13745,26 +14085,26 @@ function flexLayout(tree, collapsed, colours, options) {
   const top = layout.hierarchy(build(tree, 1));
   layout(top);
   const byId = /* @__PURE__ */ new Map();
-  const toBox = (n2, parent) => {
-    const height = n2.xSize;
-    const y3 = n2.x - height / 2;
+  const toBox = (n3, parent) => {
+    const height = n3.xSize;
+    const y3 = n3.x - height / 2;
     const box = {
-      node: n2.data.node,
+      node: n3.data.node,
       parent,
       children: [],
-      depth: n2.data.depth,
-      color: colours.get(n2.data.node.id) ?? "#888888",
-      x: n2.y,
+      depth: n3.data.depth,
+      color: colours.get(n3.data.node.id) ?? "#888888",
+      x: n3.y,
       y: y3,
-      width: n2.ySize - spacingHorizontal,
+      width: n3.ySize - spacingHorizontal,
       height,
       mid: y3 + height / 2,
-      padding: n2.ySize - spacingHorizontal > 0 ? paddingX : 0,
-      content: n2.data.content,
-      hidden: n2.data.hidden
+      padding: n3.ySize - spacingHorizontal > 0 ? paddingX : 0,
+      content: n3.data.content,
+      hidden: n3.data.hidden
     };
     byId.set(box.node.id, box);
-    box.children = (n2.children ?? []).map((c) => toBox(c, box));
+    box.children = (n3.children ?? []).map((c) => toBox(c, box));
     return box;
   };
   const root = toBox(top, void 0);
@@ -13802,11 +14142,112 @@ function initialView(layout, width, height) {
   return followBox(layout, { left: layout.x1 - MARGIN, top, width, height }, layout.root);
 }
 
+// src/mindmap/fishbone.ts
+var RIB = 52;
+var GAP2 = 28;
+var GUTTER_STEP = 12;
+var MARGIN2 = 8;
+var lineY = (box) => box.y + box.height + lineWidth(box.depth) / 2;
+function lane(box) {
+  const boxes = [];
+  let width = 0;
+  let maxDepth = box.depth;
+  const visit = (item) => {
+    boxes.push(item);
+    width = Math.max(width, item.width);
+    maxDepth = Math.max(maxDepth, item.depth);
+    item.children.forEach(visit);
+  };
+  visit(box);
+  return { boxes, width, gutter: (maxDepth - box.depth + 2) * GUTTER_STEP };
+}
+function fishboneLayout(layout) {
+  const root = layout.root;
+  root.y = -root.height - lineWidth(root.depth) / 2;
+  root.mid = root.y + root.height / 2;
+  let x2 = 0;
+  for (const [index, child] of root.children.entries()) {
+    const { boxes, width, gutter } = lane(child);
+    const above = index % 2 === 0;
+    let cursor = above ? -RIB : RIB;
+    for (const box of boxes) {
+      box.x = x2 + gutter + RIB;
+      if (above) {
+        box.y = cursor - box.height - lineWidth(box.depth) / 2;
+        cursor = box.y - GAP2;
+      } else {
+        box.y = cursor;
+        cursor = box.y + box.height + lineWidth(box.depth) + GAP2;
+      }
+      box.mid = box.y + box.height / 2;
+    }
+    x2 += gutter + RIB + width + RIB + GAP2;
+  }
+  root.x = x2;
+  layout.order.sort((a, b) => a.mid - b.mid || a.x - b.x);
+  layout.x1 = -MARGIN2;
+  layout.y1 = Infinity;
+  layout.x2 = -Infinity;
+  layout.y2 = -Infinity;
+  for (const box of layout.order) {
+    layout.y1 = Math.min(layout.y1, box.y - MARGIN2);
+    layout.x2 = Math.max(layout.x2, box.x + box.width + MARGIN2);
+    layout.y2 = Math.max(layout.y2, box.y + box.height + lineWidth(box.depth) + MARGIN2);
+  }
+  return layout;
+}
+var n = (value) => Math.round(value * 10) / 10;
+var escapeXml = (text2) => text2.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+function fishboneLinks(layout, view) {
+  const root = layout.root;
+  if (!root.children.length) return "";
+  const paths = [];
+  const spineY = lineY(root);
+  const slack = 40;
+  const x1 = view.left - slack;
+  const y1 = view.top - slack;
+  const x2 = view.left + view.width + slack;
+  const y2 = view.top + view.height + slack;
+  const path4 = (points, color, width) => {
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    if (Math.max(...xs) < x1 || Math.min(...xs) > x2 || Math.max(...ys) < y1 || Math.min(...ys) > y2) return;
+    const d = points.map(([x3, y3], i) => `${i ? "L" : "M"}${n(x3)},${n(y3)}`).join("");
+    paths.push(`<path d="${d}" stroke="${escapeXml(color)}" stroke-width="${n(width)}"/>`);
+  };
+  let spineStart = root.x;
+  for (const child of root.children) {
+    const endX = child.x + child.width;
+    const ribX = endX + RIB;
+    spineStart = Math.min(spineStart, ribX);
+    path4([[ribX, spineY], [endX, lineY(child)]], child.color, lineWidth(child.depth));
+    const descend = (parent) => {
+      if (parent.children.length === 0) return;
+      const gutterX = parent.x - (parent.depth - child.depth + 2) * GUTTER_STEP;
+      if (parent.children.length === 1) {
+        const item = parent.children[0];
+        path4([[parent.x, lineY(parent)], [gutterX, lineY(parent)], [gutterX, lineY(item)], [item.x, lineY(item)]], item.color, lineWidth(item.depth));
+      } else {
+        const last = parent.children[parent.children.length - 1];
+        path4([[parent.x, lineY(parent)], [gutterX, lineY(parent)], [gutterX, lineY(last)]], parent.color, lineWidth(parent.depth + 1));
+        for (const item of parent.children) {
+          path4([[gutterX, lineY(item)], [item.x, lineY(item)]], item.color, lineWidth(item.depth));
+        }
+      }
+      for (const item of parent.children) descend(item);
+    };
+    descend(child);
+  }
+  path4([[spineStart, spineY], [root.x, spineY]], root.color, lineWidth(root.depth));
+  return paths.join("");
+}
+
 // src/mindmap/layout.ts
 import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
 import { pieces as pieces2 } from "@oh-my-pi/pi-tui/text/width";
 
 // src/mindmap/model.ts
+var MAP_STYLES = ["branch", "tree", "fishbone", "classic"];
 function plainText(runs) {
   return runs.map((r) => r.text).join("");
 }
@@ -13906,9 +14347,9 @@ function truncateRuns(runs, max) {
   return out;
 }
 function countDescendants2(node) {
-  let n2 = 0;
-  for (const child of node.children) n2 += 1 + countDescendants2(child);
-  return n2;
+  let n3 = 0;
+  for (const child of node.children) n3 += 1 + countDescendants2(child);
+  return n3;
 }
 function labelOf(node, collapsed) {
   const label = truncateRuns(labelRuns(node), MAX_LABEL_CELLS);
@@ -14064,7 +14505,7 @@ function collapseFromDepth(tree, depth) {
 // src/mindmap/markdown.ts
 import { createHash as createHash2 } from "node:crypto";
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/common/utils.mjs
+// node_modules/markdown-it/lib/common/utils.mjs
 var utils_exports = {};
 __export(utils_exports, {
   arrayReplaceAt: () => arrayReplaceAt,
@@ -14087,7 +14528,7 @@ __export(utils_exports, {
   unescapeMd: () => unescapeMd
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/mdurl/index.mjs
+// node_modules/mdurl/index.mjs
 var mdurl_exports = {};
 __export(mdurl_exports, {
   decode: () => decode_default,
@@ -14096,7 +14537,7 @@ __export(mdurl_exports, {
   parse: () => parse_default
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/mdurl/lib/decode.mjs
+// node_modules/mdurl/lib/decode.mjs
 var decodeCache = {};
 function getDecodeCache(exclude) {
   let cache = decodeCache[exclude];
@@ -14179,7 +14620,7 @@ decode.defaultChars = ";/?:@&=+$,#";
 decode.componentChars = "";
 var decode_default = decode;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/mdurl/lib/encode.mjs
+// node_modules/mdurl/lib/encode.mjs
 var encodeCache = {};
 function getEncodeCache(exclude) {
   let cache = encodeCache[exclude];
@@ -14243,7 +14684,7 @@ encode.defaultChars = ";/?:@&=+$,-_.!~*'()#";
 encode.componentChars = "-_.!~*'()";
 var encode_default = encode;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/mdurl/lib/format.mjs
+// node_modules/mdurl/lib/format.mjs
 function format(url) {
   let result = "";
   result += url.protocol || "";
@@ -14261,7 +14702,7 @@ function format(url) {
   return result;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/mdurl/lib/parse.mjs
+// node_modules/mdurl/lib/parse.mjs
 function Url() {
   this.protocol = null;
   this.slashes = null;
@@ -14443,7 +14884,7 @@ Url.prototype.parseHost = function(host) {
 };
 var parse_default = urlParse;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/index.mjs
+// node_modules/uc.micro/index.mjs
 var uc_exports = {};
 __export(uc_exports, {
   Any: () => regex_default,
@@ -14454,37 +14895,37 @@ __export(uc_exports, {
   Z: () => regex_default6
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/properties/Any/regex.mjs
+// node_modules/uc.micro/properties/Any/regex.mjs
 var regex_default = /[\0-\uD7FF\uE000-\uFFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/categories/Cc/regex.mjs
+// node_modules/uc.micro/categories/Cc/regex.mjs
 var regex_default2 = /[\0-\x1F\x7F-\x9F]/;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/categories/Cf/regex.mjs
+// node_modules/uc.micro/categories/Cf/regex.mjs
 var regex_default3 = /[\xAD\u0600-\u0605\u061C\u06DD\u070F\u0890\u0891\u08E2\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB]|\uD804[\uDCBD\uDCCD]|\uD80D[\uDC30-\uDC3F]|\uD82F[\uDCA0-\uDCA3]|\uD834[\uDD73-\uDD7A]|\uDB40[\uDC01\uDC20-\uDC7F]/;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/categories/P/regex.mjs
+// node_modules/uc.micro/categories/P/regex.mjs
 var regex_default4 = /[!-#%-\*,-\/:;\?@\[-\]_\{\}\xA1\xA7\xAB\xB6\xB7\xBB\xBF\u037E\u0387\u055A-\u055F\u0589\u058A\u05BE\u05C0\u05C3\u05C6\u05F3\u05F4\u0609\u060A\u060C\u060D\u061B\u061D-\u061F\u066A-\u066D\u06D4\u0700-\u070D\u07F7-\u07F9\u0830-\u083E\u085E\u0964\u0965\u0970\u09FD\u0A76\u0AF0\u0C77\u0C84\u0DF4\u0E4F\u0E5A\u0E5B\u0F04-\u0F12\u0F14\u0F3A-\u0F3D\u0F85\u0FD0-\u0FD4\u0FD9\u0FDA\u104A-\u104F\u10FB\u1360-\u1368\u1400\u166E\u169B\u169C\u16EB-\u16ED\u1735\u1736\u17D4-\u17D6\u17D8-\u17DA\u1800-\u180A\u1944\u1945\u1A1E\u1A1F\u1AA0-\u1AA6\u1AA8-\u1AAD\u1B5A-\u1B60\u1B7D\u1B7E\u1BFC-\u1BFF\u1C3B-\u1C3F\u1C7E\u1C7F\u1CC0-\u1CC7\u1CD3\u2010-\u2027\u2030-\u2043\u2045-\u2051\u2053-\u205E\u207D\u207E\u208D\u208E\u2308-\u230B\u2329\u232A\u2768-\u2775\u27C5\u27C6\u27E6-\u27EF\u2983-\u2998\u29D8-\u29DB\u29FC\u29FD\u2CF9-\u2CFC\u2CFE\u2CFF\u2D70\u2E00-\u2E2E\u2E30-\u2E4F\u2E52-\u2E5D\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u303D\u30A0\u30FB\uA4FE\uA4FF\uA60D-\uA60F\uA673\uA67E\uA6F2-\uA6F7\uA874-\uA877\uA8CE\uA8CF\uA8F8-\uA8FA\uA8FC\uA92E\uA92F\uA95F\uA9C1-\uA9CD\uA9DE\uA9DF\uAA5C-\uAA5F\uAADE\uAADF\uAAF0\uAAF1\uABEB\uFD3E\uFD3F\uFE10-\uFE19\uFE30-\uFE52\uFE54-\uFE61\uFE63\uFE68\uFE6A\uFE6B\uFF01-\uFF03\uFF05-\uFF0A\uFF0C-\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3B-\uFF3D\uFF3F\uFF5B\uFF5D\uFF5F-\uFF65]|\uD800[\uDD00-\uDD02\uDF9F\uDFD0]|\uD801\uDD6F|\uD802[\uDC57\uDD1F\uDD3F\uDE50-\uDE58\uDE7F\uDEF0-\uDEF6\uDF39-\uDF3F\uDF99-\uDF9C]|\uD803[\uDEAD\uDF55-\uDF59\uDF86-\uDF89]|\uD804[\uDC47-\uDC4D\uDCBB\uDCBC\uDCBE-\uDCC1\uDD40-\uDD43\uDD74\uDD75\uDDC5-\uDDC8\uDDCD\uDDDB\uDDDD-\uDDDF\uDE38-\uDE3D\uDEA9]|\uD805[\uDC4B-\uDC4F\uDC5A\uDC5B\uDC5D\uDCC6\uDDC1-\uDDD7\uDE41-\uDE43\uDE60-\uDE6C\uDEB9\uDF3C-\uDF3E]|\uD806[\uDC3B\uDD44-\uDD46\uDDE2\uDE3F-\uDE46\uDE9A-\uDE9C\uDE9E-\uDEA2\uDF00-\uDF09]|\uD807[\uDC41-\uDC45\uDC70\uDC71\uDEF7\uDEF8\uDF43-\uDF4F\uDFFF]|\uD809[\uDC70-\uDC74]|\uD80B[\uDFF1\uDFF2]|\uD81A[\uDE6E\uDE6F\uDEF5\uDF37-\uDF3B\uDF44]|\uD81B[\uDE97-\uDE9A\uDFE2]|\uD82F\uDC9F|\uD836[\uDE87-\uDE8B]|\uD83A[\uDD5E\uDD5F]/;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/categories/S/regex.mjs
+// node_modules/uc.micro/categories/S/regex.mjs
 var regex_default5 = /[\$\+<->\^`\|~\xA2-\xA6\xA8\xA9\xAC\xAE-\xB1\xB4\xB8\xD7\xF7\u02C2-\u02C5\u02D2-\u02DF\u02E5-\u02EB\u02ED\u02EF-\u02FF\u0375\u0384\u0385\u03F6\u0482\u058D-\u058F\u0606-\u0608\u060B\u060E\u060F\u06DE\u06E9\u06FD\u06FE\u07F6\u07FE\u07FF\u0888\u09F2\u09F3\u09FA\u09FB\u0AF1\u0B70\u0BF3-\u0BFA\u0C7F\u0D4F\u0D79\u0E3F\u0F01-\u0F03\u0F13\u0F15-\u0F17\u0F1A-\u0F1F\u0F34\u0F36\u0F38\u0FBE-\u0FC5\u0FC7-\u0FCC\u0FCE\u0FCF\u0FD5-\u0FD8\u109E\u109F\u1390-\u1399\u166D\u17DB\u1940\u19DE-\u19FF\u1B61-\u1B6A\u1B74-\u1B7C\u1FBD\u1FBF-\u1FC1\u1FCD-\u1FCF\u1FDD-\u1FDF\u1FED-\u1FEF\u1FFD\u1FFE\u2044\u2052\u207A-\u207C\u208A-\u208C\u20A0-\u20C0\u2100\u2101\u2103-\u2106\u2108\u2109\u2114\u2116-\u2118\u211E-\u2123\u2125\u2127\u2129\u212E\u213A\u213B\u2140-\u2144\u214A-\u214D\u214F\u218A\u218B\u2190-\u2307\u230C-\u2328\u232B-\u2426\u2440-\u244A\u249C-\u24E9\u2500-\u2767\u2794-\u27C4\u27C7-\u27E5\u27F0-\u2982\u2999-\u29D7\u29DC-\u29FB\u29FE-\u2B73\u2B76-\u2B95\u2B97-\u2BFF\u2CE5-\u2CEA\u2E50\u2E51\u2E80-\u2E99\u2E9B-\u2EF3\u2F00-\u2FD5\u2FF0-\u2FFF\u3004\u3012\u3013\u3020\u3036\u3037\u303E\u303F\u309B\u309C\u3190\u3191\u3196-\u319F\u31C0-\u31E3\u31EF\u3200-\u321E\u322A-\u3247\u3250\u3260-\u327F\u328A-\u32B0\u32C0-\u33FF\u4DC0-\u4DFF\uA490-\uA4C6\uA700-\uA716\uA720\uA721\uA789\uA78A\uA828-\uA82B\uA836-\uA839\uAA77-\uAA79\uAB5B\uAB6A\uAB6B\uFB29\uFBB2-\uFBC2\uFD40-\uFD4F\uFDCF\uFDFC-\uFDFF\uFE62\uFE64-\uFE66\uFE69\uFF04\uFF0B\uFF1C-\uFF1E\uFF3E\uFF40\uFF5C\uFF5E\uFFE0-\uFFE6\uFFE8-\uFFEE\uFFFC\uFFFD]|\uD800[\uDD37-\uDD3F\uDD79-\uDD89\uDD8C-\uDD8E\uDD90-\uDD9C\uDDA0\uDDD0-\uDDFC]|\uD802[\uDC77\uDC78\uDEC8]|\uD805\uDF3F|\uD807[\uDFD5-\uDFF1]|\uD81A[\uDF3C-\uDF3F\uDF45]|\uD82F\uDC9C|\uD833[\uDF50-\uDFC3]|\uD834[\uDC00-\uDCF5\uDD00-\uDD26\uDD29-\uDD64\uDD6A-\uDD6C\uDD83\uDD84\uDD8C-\uDDA9\uDDAE-\uDDEA\uDE00-\uDE41\uDE45\uDF00-\uDF56]|\uD835[\uDEC1\uDEDB\uDEFB\uDF15\uDF35\uDF4F\uDF6F\uDF89\uDFA9\uDFC3]|\uD836[\uDC00-\uDDFF\uDE37-\uDE3A\uDE6D-\uDE74\uDE76-\uDE83\uDE85\uDE86]|\uD838[\uDD4F\uDEFF]|\uD83B[\uDCAC\uDCB0\uDD2E\uDEF0\uDEF1]|\uD83C[\uDC00-\uDC2B\uDC30-\uDC93\uDCA0-\uDCAE\uDCB1-\uDCBF\uDCC1-\uDCCF\uDCD1-\uDCF5\uDD0D-\uDDAD\uDDE6-\uDE02\uDE10-\uDE3B\uDE40-\uDE48\uDE50\uDE51\uDE60-\uDE65\uDF00-\uDFFF]|\uD83D[\uDC00-\uDED7\uDEDC-\uDEEC\uDEF0-\uDEFC\uDF00-\uDF76\uDF7B-\uDFD9\uDFE0-\uDFEB\uDFF0]|\uD83E[\uDC00-\uDC0B\uDC10-\uDC47\uDC50-\uDC59\uDC60-\uDC87\uDC90-\uDCAD\uDCB0\uDCB1\uDD00-\uDE53\uDE60-\uDE6D\uDE70-\uDE7C\uDE80-\uDE88\uDE90-\uDEBD\uDEBF-\uDEC5\uDECE-\uDEDB\uDEE0-\uDEE8\uDEF0-\uDEF8\uDF00-\uDF92\uDF94-\uDFCA]/;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/uc.micro/categories/Z/regex.mjs
+// node_modules/uc.micro/categories/Z/regex.mjs
 var regex_default6 = /[ \xA0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/generated/decode-data-html.js
+// node_modules/entities/lib/esm/generated/decode-data-html.js
 var decode_data_html_default = new Uint16Array(
   // prettier-ignore
   '\u1D41<\xD5\u0131\u028A\u049D\u057B\u05D0\u0675\u06DE\u07A2\u07D6\u080F\u0A4A\u0A91\u0DA1\u0E6D\u0F09\u0F26\u10CA\u1228\u12E1\u1415\u149D\u14C3\u14DF\u1525\0\0\0\0\0\0\u156B\u16CD\u198D\u1C12\u1DDD\u1F7E\u2060\u21B0\u228D\u23C0\u23FB\u2442\u2824\u2912\u2D08\u2E48\u2FCE\u3016\u32BA\u3639\u37AC\u38FE\u3A28\u3A71\u3AE0\u3B2E\u0800EMabcfglmnoprstu\\bfms\x7F\x84\x8B\x90\x95\x98\xA6\xB3\xB9\xC8\xCFlig\u803B\xC6\u40C6P\u803B&\u4026cute\u803B\xC1\u40C1reve;\u4102\u0100iyx}rc\u803B\xC2\u40C2;\u4410r;\uC000\u{1D504}rave\u803B\xC0\u40C0pha;\u4391acr;\u4100d;\u6A53\u0100gp\x9D\xA1on;\u4104f;\uC000\u{1D538}plyFunction;\u6061ing\u803B\xC5\u40C5\u0100cs\xBE\xC3r;\uC000\u{1D49C}ign;\u6254ilde\u803B\xC3\u40C3ml\u803B\xC4\u40C4\u0400aceforsu\xE5\xFB\xFE\u0117\u011C\u0122\u0127\u012A\u0100cr\xEA\xF2kslash;\u6216\u0176\xF6\xF8;\u6AE7ed;\u6306y;\u4411\u0180crt\u0105\u010B\u0114ause;\u6235noullis;\u612Ca;\u4392r;\uC000\u{1D505}pf;\uC000\u{1D539}eve;\u42D8c\xF2\u0113mpeq;\u624E\u0700HOacdefhilorsu\u014D\u0151\u0156\u0180\u019E\u01A2\u01B5\u01B7\u01BA\u01DC\u0215\u0273\u0278\u027Ecy;\u4427PY\u803B\xA9\u40A9\u0180cpy\u015D\u0162\u017Aute;\u4106\u0100;i\u0167\u0168\u62D2talDifferentialD;\u6145leys;\u612D\u0200aeio\u0189\u018E\u0194\u0198ron;\u410Cdil\u803B\xC7\u40C7rc;\u4108nint;\u6230ot;\u410A\u0100dn\u01A7\u01ADilla;\u40B8terDot;\u40B7\xF2\u017Fi;\u43A7rcle\u0200DMPT\u01C7\u01CB\u01D1\u01D6ot;\u6299inus;\u6296lus;\u6295imes;\u6297o\u0100cs\u01E2\u01F8kwiseContourIntegral;\u6232eCurly\u0100DQ\u0203\u020FoubleQuote;\u601Duote;\u6019\u0200lnpu\u021E\u0228\u0247\u0255on\u0100;e\u0225\u0226\u6237;\u6A74\u0180git\u022F\u0236\u023Aruent;\u6261nt;\u622FourIntegral;\u622E\u0100fr\u024C\u024E;\u6102oduct;\u6210nterClockwiseContourIntegral;\u6233oss;\u6A2Fcr;\uC000\u{1D49E}p\u0100;C\u0284\u0285\u62D3ap;\u624D\u0580DJSZacefios\u02A0\u02AC\u02B0\u02B4\u02B8\u02CB\u02D7\u02E1\u02E6\u0333\u048D\u0100;o\u0179\u02A5trahd;\u6911cy;\u4402cy;\u4405cy;\u440F\u0180grs\u02BF\u02C4\u02C7ger;\u6021r;\u61A1hv;\u6AE4\u0100ay\u02D0\u02D5ron;\u410E;\u4414l\u0100;t\u02DD\u02DE\u6207a;\u4394r;\uC000\u{1D507}\u0100af\u02EB\u0327\u0100cm\u02F0\u0322ritical\u0200ADGT\u0300\u0306\u0316\u031Ccute;\u40B4o\u0174\u030B\u030D;\u42D9bleAcute;\u42DDrave;\u4060ilde;\u42DCond;\u62C4ferentialD;\u6146\u0470\u033D\0\0\0\u0342\u0354\0\u0405f;\uC000\u{1D53B}\u0180;DE\u0348\u0349\u034D\u40A8ot;\u60DCqual;\u6250ble\u0300CDLRUV\u0363\u0372\u0382\u03CF\u03E2\u03F8ontourIntegra\xEC\u0239o\u0274\u0379\0\0\u037B\xBB\u0349nArrow;\u61D3\u0100eo\u0387\u03A4ft\u0180ART\u0390\u0396\u03A1rrow;\u61D0ightArrow;\u61D4e\xE5\u02CAng\u0100LR\u03AB\u03C4eft\u0100AR\u03B3\u03B9rrow;\u67F8ightArrow;\u67FAightArrow;\u67F9ight\u0100AT\u03D8\u03DErrow;\u61D2ee;\u62A8p\u0241\u03E9\0\0\u03EFrrow;\u61D1ownArrow;\u61D5erticalBar;\u6225n\u0300ABLRTa\u0412\u042A\u0430\u045E\u047F\u037Crrow\u0180;BU\u041D\u041E\u0422\u6193ar;\u6913pArrow;\u61F5reve;\u4311eft\u02D2\u043A\0\u0446\0\u0450ightVector;\u6950eeVector;\u695Eector\u0100;B\u0459\u045A\u61BDar;\u6956ight\u01D4\u0467\0\u0471eeVector;\u695Fector\u0100;B\u047A\u047B\u61C1ar;\u6957ee\u0100;A\u0486\u0487\u62A4rrow;\u61A7\u0100ct\u0492\u0497r;\uC000\u{1D49F}rok;\u4110\u0800NTacdfglmopqstux\u04BD\u04C0\u04C4\u04CB\u04DE\u04E2\u04E7\u04EE\u04F5\u0521\u052F\u0536\u0552\u055D\u0560\u0565G;\u414AH\u803B\xD0\u40D0cute\u803B\xC9\u40C9\u0180aiy\u04D2\u04D7\u04DCron;\u411Arc\u803B\xCA\u40CA;\u442Dot;\u4116r;\uC000\u{1D508}rave\u803B\xC8\u40C8ement;\u6208\u0100ap\u04FA\u04FEcr;\u4112ty\u0253\u0506\0\0\u0512mallSquare;\u65FBerySmallSquare;\u65AB\u0100gp\u0526\u052Aon;\u4118f;\uC000\u{1D53C}silon;\u4395u\u0100ai\u053C\u0549l\u0100;T\u0542\u0543\u6A75ilde;\u6242librium;\u61CC\u0100ci\u0557\u055Ar;\u6130m;\u6A73a;\u4397ml\u803B\xCB\u40CB\u0100ip\u056A\u056Fsts;\u6203onentialE;\u6147\u0280cfios\u0585\u0588\u058D\u05B2\u05CCy;\u4424r;\uC000\u{1D509}lled\u0253\u0597\0\0\u05A3mallSquare;\u65FCerySmallSquare;\u65AA\u0370\u05BA\0\u05BF\0\0\u05C4f;\uC000\u{1D53D}All;\u6200riertrf;\u6131c\xF2\u05CB\u0600JTabcdfgorst\u05E8\u05EC\u05EF\u05FA\u0600\u0612\u0616\u061B\u061D\u0623\u066C\u0672cy;\u4403\u803B>\u403Emma\u0100;d\u05F7\u05F8\u4393;\u43DCreve;\u411E\u0180eiy\u0607\u060C\u0610dil;\u4122rc;\u411C;\u4413ot;\u4120r;\uC000\u{1D50A};\u62D9pf;\uC000\u{1D53E}eater\u0300EFGLST\u0635\u0644\u064E\u0656\u065B\u0666qual\u0100;L\u063E\u063F\u6265ess;\u62DBullEqual;\u6267reater;\u6AA2ess;\u6277lantEqual;\u6A7Eilde;\u6273cr;\uC000\u{1D4A2};\u626B\u0400Aacfiosu\u0685\u068B\u0696\u069B\u069E\u06AA\u06BE\u06CARDcy;\u442A\u0100ct\u0690\u0694ek;\u42C7;\u405Eirc;\u4124r;\u610ClbertSpace;\u610B\u01F0\u06AF\0\u06B2f;\u610DizontalLine;\u6500\u0100ct\u06C3\u06C5\xF2\u06A9rok;\u4126mp\u0144\u06D0\u06D8ownHum\xF0\u012Fqual;\u624F\u0700EJOacdfgmnostu\u06FA\u06FE\u0703\u0707\u070E\u071A\u071E\u0721\u0728\u0744\u0778\u078B\u078F\u0795cy;\u4415lig;\u4132cy;\u4401cute\u803B\xCD\u40CD\u0100iy\u0713\u0718rc\u803B\xCE\u40CE;\u4418ot;\u4130r;\u6111rave\u803B\xCC\u40CC\u0180;ap\u0720\u072F\u073F\u0100cg\u0734\u0737r;\u412AinaryI;\u6148lie\xF3\u03DD\u01F4\u0749\0\u0762\u0100;e\u074D\u074E\u622C\u0100gr\u0753\u0758ral;\u622Bsection;\u62C2isible\u0100CT\u076C\u0772omma;\u6063imes;\u6062\u0180gpt\u077F\u0783\u0788on;\u412Ef;\uC000\u{1D540}a;\u4399cr;\u6110ilde;\u4128\u01EB\u079A\0\u079Ecy;\u4406l\u803B\xCF\u40CF\u0280cfosu\u07AC\u07B7\u07BC\u07C2\u07D0\u0100iy\u07B1\u07B5rc;\u4134;\u4419r;\uC000\u{1D50D}pf;\uC000\u{1D541}\u01E3\u07C7\0\u07CCr;\uC000\u{1D4A5}rcy;\u4408kcy;\u4404\u0380HJacfos\u07E4\u07E8\u07EC\u07F1\u07FD\u0802\u0808cy;\u4425cy;\u440Cppa;\u439A\u0100ey\u07F6\u07FBdil;\u4136;\u441Ar;\uC000\u{1D50E}pf;\uC000\u{1D542}cr;\uC000\u{1D4A6}\u0580JTaceflmost\u0825\u0829\u082C\u0850\u0863\u09B3\u09B8\u09C7\u09CD\u0A37\u0A47cy;\u4409\u803B<\u403C\u0280cmnpr\u0837\u083C\u0841\u0844\u084Dute;\u4139bda;\u439Bg;\u67EAlacetrf;\u6112r;\u619E\u0180aey\u0857\u085C\u0861ron;\u413Ddil;\u413B;\u441B\u0100fs\u0868\u0970t\u0500ACDFRTUVar\u087E\u08A9\u08B1\u08E0\u08E6\u08FC\u092F\u095B\u0390\u096A\u0100nr\u0883\u088FgleBracket;\u67E8row\u0180;BR\u0899\u089A\u089E\u6190ar;\u61E4ightArrow;\u61C6eiling;\u6308o\u01F5\u08B7\0\u08C3bleBracket;\u67E6n\u01D4\u08C8\0\u08D2eeVector;\u6961ector\u0100;B\u08DB\u08DC\u61C3ar;\u6959loor;\u630Aight\u0100AV\u08EF\u08F5rrow;\u6194ector;\u694E\u0100er\u0901\u0917e\u0180;AV\u0909\u090A\u0910\u62A3rrow;\u61A4ector;\u695Aiangle\u0180;BE\u0924\u0925\u0929\u62B2ar;\u69CFqual;\u62B4p\u0180DTV\u0937\u0942\u094CownVector;\u6951eeVector;\u6960ector\u0100;B\u0956\u0957\u61BFar;\u6958ector\u0100;B\u0965\u0966\u61BCar;\u6952ight\xE1\u039Cs\u0300EFGLST\u097E\u098B\u0995\u099D\u09A2\u09ADqualGreater;\u62DAullEqual;\u6266reater;\u6276ess;\u6AA1lantEqual;\u6A7Dilde;\u6272r;\uC000\u{1D50F}\u0100;e\u09BD\u09BE\u62D8ftarrow;\u61DAidot;\u413F\u0180npw\u09D4\u0A16\u0A1Bg\u0200LRlr\u09DE\u09F7\u0A02\u0A10eft\u0100AR\u09E6\u09ECrrow;\u67F5ightArrow;\u67F7ightArrow;\u67F6eft\u0100ar\u03B3\u0A0Aight\xE1\u03BFight\xE1\u03CAf;\uC000\u{1D543}er\u0100LR\u0A22\u0A2CeftArrow;\u6199ightArrow;\u6198\u0180cht\u0A3E\u0A40\u0A42\xF2\u084C;\u61B0rok;\u4141;\u626A\u0400acefiosu\u0A5A\u0A5D\u0A60\u0A77\u0A7C\u0A85\u0A8B\u0A8Ep;\u6905y;\u441C\u0100dl\u0A65\u0A6FiumSpace;\u605Flintrf;\u6133r;\uC000\u{1D510}nusPlus;\u6213pf;\uC000\u{1D544}c\xF2\u0A76;\u439C\u0480Jacefostu\u0AA3\u0AA7\u0AAD\u0AC0\u0B14\u0B19\u0D91\u0D97\u0D9Ecy;\u440Acute;\u4143\u0180aey\u0AB4\u0AB9\u0ABEron;\u4147dil;\u4145;\u441D\u0180gsw\u0AC7\u0AF0\u0B0Eative\u0180MTV\u0AD3\u0ADF\u0AE8ediumSpace;\u600Bhi\u0100cn\u0AE6\u0AD8\xEB\u0AD9eryThi\xEE\u0AD9ted\u0100GL\u0AF8\u0B06reaterGreate\xF2\u0673essLes\xF3\u0A48Line;\u400Ar;\uC000\u{1D511}\u0200Bnpt\u0B22\u0B28\u0B37\u0B3Areak;\u6060BreakingSpace;\u40A0f;\u6115\u0680;CDEGHLNPRSTV\u0B55\u0B56\u0B6A\u0B7C\u0BA1\u0BEB\u0C04\u0C5E\u0C84\u0CA6\u0CD8\u0D61\u0D85\u6AEC\u0100ou\u0B5B\u0B64ngruent;\u6262pCap;\u626DoubleVerticalBar;\u6226\u0180lqx\u0B83\u0B8A\u0B9Bement;\u6209ual\u0100;T\u0B92\u0B93\u6260ilde;\uC000\u2242\u0338ists;\u6204reater\u0380;EFGLST\u0BB6\u0BB7\u0BBD\u0BC9\u0BD3\u0BD8\u0BE5\u626Fqual;\u6271ullEqual;\uC000\u2267\u0338reater;\uC000\u226B\u0338ess;\u6279lantEqual;\uC000\u2A7E\u0338ilde;\u6275ump\u0144\u0BF2\u0BFDownHump;\uC000\u224E\u0338qual;\uC000\u224F\u0338e\u0100fs\u0C0A\u0C27tTriangle\u0180;BE\u0C1A\u0C1B\u0C21\u62EAar;\uC000\u29CF\u0338qual;\u62ECs\u0300;EGLST\u0C35\u0C36\u0C3C\u0C44\u0C4B\u0C58\u626Equal;\u6270reater;\u6278ess;\uC000\u226A\u0338lantEqual;\uC000\u2A7D\u0338ilde;\u6274ested\u0100GL\u0C68\u0C79reaterGreater;\uC000\u2AA2\u0338essLess;\uC000\u2AA1\u0338recedes\u0180;ES\u0C92\u0C93\u0C9B\u6280qual;\uC000\u2AAF\u0338lantEqual;\u62E0\u0100ei\u0CAB\u0CB9verseElement;\u620CghtTriangle\u0180;BE\u0CCB\u0CCC\u0CD2\u62EBar;\uC000\u29D0\u0338qual;\u62ED\u0100qu\u0CDD\u0D0CuareSu\u0100bp\u0CE8\u0CF9set\u0100;E\u0CF0\u0CF3\uC000\u228F\u0338qual;\u62E2erset\u0100;E\u0D03\u0D06\uC000\u2290\u0338qual;\u62E3\u0180bcp\u0D13\u0D24\u0D4Eset\u0100;E\u0D1B\u0D1E\uC000\u2282\u20D2qual;\u6288ceeds\u0200;EST\u0D32\u0D33\u0D3B\u0D46\u6281qual;\uC000\u2AB0\u0338lantEqual;\u62E1ilde;\uC000\u227F\u0338erset\u0100;E\u0D58\u0D5B\uC000\u2283\u20D2qual;\u6289ilde\u0200;EFT\u0D6E\u0D6F\u0D75\u0D7F\u6241qual;\u6244ullEqual;\u6247ilde;\u6249erticalBar;\u6224cr;\uC000\u{1D4A9}ilde\u803B\xD1\u40D1;\u439D\u0700Eacdfgmoprstuv\u0DBD\u0DC2\u0DC9\u0DD5\u0DDB\u0DE0\u0DE7\u0DFC\u0E02\u0E20\u0E22\u0E32\u0E3F\u0E44lig;\u4152cute\u803B\xD3\u40D3\u0100iy\u0DCE\u0DD3rc\u803B\xD4\u40D4;\u441Eblac;\u4150r;\uC000\u{1D512}rave\u803B\xD2\u40D2\u0180aei\u0DEE\u0DF2\u0DF6cr;\u414Cga;\u43A9cron;\u439Fpf;\uC000\u{1D546}enCurly\u0100DQ\u0E0E\u0E1AoubleQuote;\u601Cuote;\u6018;\u6A54\u0100cl\u0E27\u0E2Cr;\uC000\u{1D4AA}ash\u803B\xD8\u40D8i\u016C\u0E37\u0E3Cde\u803B\xD5\u40D5es;\u6A37ml\u803B\xD6\u40D6er\u0100BP\u0E4B\u0E60\u0100ar\u0E50\u0E53r;\u603Eac\u0100ek\u0E5A\u0E5C;\u63DEet;\u63B4arenthesis;\u63DC\u0480acfhilors\u0E7F\u0E87\u0E8A\u0E8F\u0E92\u0E94\u0E9D\u0EB0\u0EFCrtialD;\u6202y;\u441Fr;\uC000\u{1D513}i;\u43A6;\u43A0usMinus;\u40B1\u0100ip\u0EA2\u0EADncareplan\xE5\u069Df;\u6119\u0200;eio\u0EB9\u0EBA\u0EE0\u0EE4\u6ABBcedes\u0200;EST\u0EC8\u0EC9\u0ECF\u0EDA\u627Aqual;\u6AAFlantEqual;\u627Cilde;\u627Eme;\u6033\u0100dp\u0EE9\u0EEEuct;\u620Fortion\u0100;a\u0225\u0EF9l;\u621D\u0100ci\u0F01\u0F06r;\uC000\u{1D4AB};\u43A8\u0200Ufos\u0F11\u0F16\u0F1B\u0F1FOT\u803B"\u4022r;\uC000\u{1D514}pf;\u611Acr;\uC000\u{1D4AC}\u0600BEacefhiorsu\u0F3E\u0F43\u0F47\u0F60\u0F73\u0FA7\u0FAA\u0FAD\u1096\u10A9\u10B4\u10BEarr;\u6910G\u803B\xAE\u40AE\u0180cnr\u0F4E\u0F53\u0F56ute;\u4154g;\u67EBr\u0100;t\u0F5C\u0F5D\u61A0l;\u6916\u0180aey\u0F67\u0F6C\u0F71ron;\u4158dil;\u4156;\u4420\u0100;v\u0F78\u0F79\u611Cerse\u0100EU\u0F82\u0F99\u0100lq\u0F87\u0F8Eement;\u620Builibrium;\u61CBpEquilibrium;\u696Fr\xBB\u0F79o;\u43A1ght\u0400ACDFTUVa\u0FC1\u0FEB\u0FF3\u1022\u1028\u105B\u1087\u03D8\u0100nr\u0FC6\u0FD2gleBracket;\u67E9row\u0180;BL\u0FDC\u0FDD\u0FE1\u6192ar;\u61E5eftArrow;\u61C4eiling;\u6309o\u01F5\u0FF9\0\u1005bleBracket;\u67E7n\u01D4\u100A\0\u1014eeVector;\u695Dector\u0100;B\u101D\u101E\u61C2ar;\u6955loor;\u630B\u0100er\u102D\u1043e\u0180;AV\u1035\u1036\u103C\u62A2rrow;\u61A6ector;\u695Biangle\u0180;BE\u1050\u1051\u1055\u62B3ar;\u69D0qual;\u62B5p\u0180DTV\u1063\u106E\u1078ownVector;\u694FeeVector;\u695Cector\u0100;B\u1082\u1083\u61BEar;\u6954ector\u0100;B\u1091\u1092\u61C0ar;\u6953\u0100pu\u109B\u109Ef;\u611DndImplies;\u6970ightarrow;\u61DB\u0100ch\u10B9\u10BCr;\u611B;\u61B1leDelayed;\u69F4\u0680HOacfhimoqstu\u10E4\u10F1\u10F7\u10FD\u1119\u111E\u1151\u1156\u1161\u1167\u11B5\u11BB\u11BF\u0100Cc\u10E9\u10EEHcy;\u4429y;\u4428FTcy;\u442Ccute;\u415A\u0280;aeiy\u1108\u1109\u110E\u1113\u1117\u6ABCron;\u4160dil;\u415Erc;\u415C;\u4421r;\uC000\u{1D516}ort\u0200DLRU\u112A\u1134\u113E\u1149ownArrow\xBB\u041EeftArrow\xBB\u089AightArrow\xBB\u0FDDpArrow;\u6191gma;\u43A3allCircle;\u6218pf;\uC000\u{1D54A}\u0272\u116D\0\0\u1170t;\u621Aare\u0200;ISU\u117B\u117C\u1189\u11AF\u65A1ntersection;\u6293u\u0100bp\u118F\u119Eset\u0100;E\u1197\u1198\u628Fqual;\u6291erset\u0100;E\u11A8\u11A9\u6290qual;\u6292nion;\u6294cr;\uC000\u{1D4AE}ar;\u62C6\u0200bcmp\u11C8\u11DB\u1209\u120B\u0100;s\u11CD\u11CE\u62D0et\u0100;E\u11CD\u11D5qual;\u6286\u0100ch\u11E0\u1205eeds\u0200;EST\u11ED\u11EE\u11F4\u11FF\u627Bqual;\u6AB0lantEqual;\u627Dilde;\u627FTh\xE1\u0F8C;\u6211\u0180;es\u1212\u1213\u1223\u62D1rset\u0100;E\u121C\u121D\u6283qual;\u6287et\xBB\u1213\u0580HRSacfhiors\u123E\u1244\u1249\u1255\u125E\u1271\u1276\u129F\u12C2\u12C8\u12D1ORN\u803B\xDE\u40DEADE;\u6122\u0100Hc\u124E\u1252cy;\u440By;\u4426\u0100bu\u125A\u125C;\u4009;\u43A4\u0180aey\u1265\u126A\u126Fron;\u4164dil;\u4162;\u4422r;\uC000\u{1D517}\u0100ei\u127B\u1289\u01F2\u1280\0\u1287efore;\u6234a;\u4398\u0100cn\u128E\u1298kSpace;\uC000\u205F\u200ASpace;\u6009lde\u0200;EFT\u12AB\u12AC\u12B2\u12BC\u623Cqual;\u6243ullEqual;\u6245ilde;\u6248pf;\uC000\u{1D54B}ipleDot;\u60DB\u0100ct\u12D6\u12DBr;\uC000\u{1D4AF}rok;\u4166\u0AE1\u12F7\u130E\u131A\u1326\0\u132C\u1331\0\0\0\0\0\u1338\u133D\u1377\u1385\0\u13FF\u1404\u140A\u1410\u0100cr\u12FB\u1301ute\u803B\xDA\u40DAr\u0100;o\u1307\u1308\u619Fcir;\u6949r\u01E3\u1313\0\u1316y;\u440Eve;\u416C\u0100iy\u131E\u1323rc\u803B\xDB\u40DB;\u4423blac;\u4170r;\uC000\u{1D518}rave\u803B\xD9\u40D9acr;\u416A\u0100di\u1341\u1369er\u0100BP\u1348\u135D\u0100ar\u134D\u1350r;\u405Fac\u0100ek\u1357\u1359;\u63DFet;\u63B5arenthesis;\u63DDon\u0100;P\u1370\u1371\u62C3lus;\u628E\u0100gp\u137B\u137Fon;\u4172f;\uC000\u{1D54C}\u0400ADETadps\u1395\u13AE\u13B8\u13C4\u03E8\u13D2\u13D7\u13F3rrow\u0180;BD\u1150\u13A0\u13A4ar;\u6912ownArrow;\u61C5ownArrow;\u6195quilibrium;\u696Eee\u0100;A\u13CB\u13CC\u62A5rrow;\u61A5own\xE1\u03F3er\u0100LR\u13DE\u13E8eftArrow;\u6196ightArrow;\u6197i\u0100;l\u13F9\u13FA\u43D2on;\u43A5ing;\u416Ecr;\uC000\u{1D4B0}ilde;\u4168ml\u803B\xDC\u40DC\u0480Dbcdefosv\u1427\u142C\u1430\u1433\u143E\u1485\u148A\u1490\u1496ash;\u62ABar;\u6AEBy;\u4412ash\u0100;l\u143B\u143C\u62A9;\u6AE6\u0100er\u1443\u1445;\u62C1\u0180bty\u144C\u1450\u147Aar;\u6016\u0100;i\u144F\u1455cal\u0200BLST\u1461\u1465\u146A\u1474ar;\u6223ine;\u407Ceparator;\u6758ilde;\u6240ThinSpace;\u600Ar;\uC000\u{1D519}pf;\uC000\u{1D54D}cr;\uC000\u{1D4B1}dash;\u62AA\u0280cefos\u14A7\u14AC\u14B1\u14B6\u14BCirc;\u4174dge;\u62C0r;\uC000\u{1D51A}pf;\uC000\u{1D54E}cr;\uC000\u{1D4B2}\u0200fios\u14CB\u14D0\u14D2\u14D8r;\uC000\u{1D51B};\u439Epf;\uC000\u{1D54F}cr;\uC000\u{1D4B3}\u0480AIUacfosu\u14F1\u14F5\u14F9\u14FD\u1504\u150F\u1514\u151A\u1520cy;\u442Fcy;\u4407cy;\u442Ecute\u803B\xDD\u40DD\u0100iy\u1509\u150Drc;\u4176;\u442Br;\uC000\u{1D51C}pf;\uC000\u{1D550}cr;\uC000\u{1D4B4}ml;\u4178\u0400Hacdefos\u1535\u1539\u153F\u154B\u154F\u155D\u1560\u1564cy;\u4416cute;\u4179\u0100ay\u1544\u1549ron;\u417D;\u4417ot;\u417B\u01F2\u1554\0\u155BoWidt\xE8\u0AD9a;\u4396r;\u6128pf;\u6124cr;\uC000\u{1D4B5}\u0BE1\u1583\u158A\u1590\0\u15B0\u15B6\u15BF\0\0\0\0\u15C6\u15DB\u15EB\u165F\u166D\0\u1695\u169B\u16B2\u16B9\0\u16BEcute\u803B\xE1\u40E1reve;\u4103\u0300;Ediuy\u159C\u159D\u15A1\u15A3\u15A8\u15AD\u623E;\uC000\u223E\u0333;\u623Frc\u803B\xE2\u40E2te\u80BB\xB4\u0306;\u4430lig\u803B\xE6\u40E6\u0100;r\xB2\u15BA;\uC000\u{1D51E}rave\u803B\xE0\u40E0\u0100ep\u15CA\u15D6\u0100fp\u15CF\u15D4sym;\u6135\xE8\u15D3ha;\u43B1\u0100ap\u15DFc\u0100cl\u15E4\u15E7r;\u4101g;\u6A3F\u0264\u15F0\0\0\u160A\u0280;adsv\u15FA\u15FB\u15FF\u1601\u1607\u6227nd;\u6A55;\u6A5Clope;\u6A58;\u6A5A\u0380;elmrsz\u1618\u1619\u161B\u161E\u163F\u164F\u1659\u6220;\u69A4e\xBB\u1619sd\u0100;a\u1625\u1626\u6221\u0461\u1630\u1632\u1634\u1636\u1638\u163A\u163C\u163E;\u69A8;\u69A9;\u69AA;\u69AB;\u69AC;\u69AD;\u69AE;\u69AFt\u0100;v\u1645\u1646\u621Fb\u0100;d\u164C\u164D\u62BE;\u699D\u0100pt\u1654\u1657h;\u6222\xBB\xB9arr;\u637C\u0100gp\u1663\u1667on;\u4105f;\uC000\u{1D552}\u0380;Eaeiop\u12C1\u167B\u167D\u1682\u1684\u1687\u168A;\u6A70cir;\u6A6F;\u624Ad;\u624Bs;\u4027rox\u0100;e\u12C1\u1692\xF1\u1683ing\u803B\xE5\u40E5\u0180cty\u16A1\u16A6\u16A8r;\uC000\u{1D4B6};\u402Amp\u0100;e\u12C1\u16AF\xF1\u0288ilde\u803B\xE3\u40E3ml\u803B\xE4\u40E4\u0100ci\u16C2\u16C8onin\xF4\u0272nt;\u6A11\u0800Nabcdefiklnoprsu\u16ED\u16F1\u1730\u173C\u1743\u1748\u1778\u177D\u17E0\u17E6\u1839\u1850\u170D\u193D\u1948\u1970ot;\u6AED\u0100cr\u16F6\u171Ek\u0200ceps\u1700\u1705\u170D\u1713ong;\u624Cpsilon;\u43F6rime;\u6035im\u0100;e\u171A\u171B\u623Dq;\u62CD\u0176\u1722\u1726ee;\u62BDed\u0100;g\u172C\u172D\u6305e\xBB\u172Drk\u0100;t\u135C\u1737brk;\u63B6\u0100oy\u1701\u1741;\u4431quo;\u601E\u0280cmprt\u1753\u175B\u1761\u1764\u1768aus\u0100;e\u010A\u0109ptyv;\u69B0s\xE9\u170Cno\xF5\u0113\u0180ahw\u176F\u1771\u1773;\u43B2;\u6136een;\u626Cr;\uC000\u{1D51F}g\u0380costuvw\u178D\u179D\u17B3\u17C1\u17D5\u17DB\u17DE\u0180aiu\u1794\u1796\u179A\xF0\u0760rc;\u65EFp\xBB\u1371\u0180dpt\u17A4\u17A8\u17ADot;\u6A00lus;\u6A01imes;\u6A02\u0271\u17B9\0\0\u17BEcup;\u6A06ar;\u6605riangle\u0100du\u17CD\u17D2own;\u65BDp;\u65B3plus;\u6A04e\xE5\u1444\xE5\u14ADarow;\u690D\u0180ako\u17ED\u1826\u1835\u0100cn\u17F2\u1823k\u0180lst\u17FA\u05AB\u1802ozenge;\u69EBriangle\u0200;dlr\u1812\u1813\u1818\u181D\u65B4own;\u65BEeft;\u65C2ight;\u65B8k;\u6423\u01B1\u182B\0\u1833\u01B2\u182F\0\u1831;\u6592;\u65914;\u6593ck;\u6588\u0100eo\u183E\u184D\u0100;q\u1843\u1846\uC000=\u20E5uiv;\uC000\u2261\u20E5t;\u6310\u0200ptwx\u1859\u185E\u1867\u186Cf;\uC000\u{1D553}\u0100;t\u13CB\u1863om\xBB\u13CCtie;\u62C8\u0600DHUVbdhmptuv\u1885\u1896\u18AA\u18BB\u18D7\u18DB\u18EC\u18FF\u1905\u190A\u1910\u1921\u0200LRlr\u188E\u1890\u1892\u1894;\u6557;\u6554;\u6556;\u6553\u0280;DUdu\u18A1\u18A2\u18A4\u18A6\u18A8\u6550;\u6566;\u6569;\u6564;\u6567\u0200LRlr\u18B3\u18B5\u18B7\u18B9;\u655D;\u655A;\u655C;\u6559\u0380;HLRhlr\u18CA\u18CB\u18CD\u18CF\u18D1\u18D3\u18D5\u6551;\u656C;\u6563;\u6560;\u656B;\u6562;\u655Fox;\u69C9\u0200LRlr\u18E4\u18E6\u18E8\u18EA;\u6555;\u6552;\u6510;\u650C\u0280;DUdu\u06BD\u18F7\u18F9\u18FB\u18FD;\u6565;\u6568;\u652C;\u6534inus;\u629Flus;\u629Eimes;\u62A0\u0200LRlr\u1919\u191B\u191D\u191F;\u655B;\u6558;\u6518;\u6514\u0380;HLRhlr\u1930\u1931\u1933\u1935\u1937\u1939\u193B\u6502;\u656A;\u6561;\u655E;\u653C;\u6524;\u651C\u0100ev\u0123\u1942bar\u803B\xA6\u40A6\u0200ceio\u1951\u1956\u195A\u1960r;\uC000\u{1D4B7}mi;\u604Fm\u0100;e\u171A\u171Cl\u0180;bh\u1968\u1969\u196B\u405C;\u69C5sub;\u67C8\u016C\u1974\u197El\u0100;e\u1979\u197A\u6022t\xBB\u197Ap\u0180;Ee\u012F\u1985\u1987;\u6AAE\u0100;q\u06DC\u06DB\u0CE1\u19A7\0\u19E8\u1A11\u1A15\u1A32\0\u1A37\u1A50\0\0\u1AB4\0\0\u1AC1\0\0\u1B21\u1B2E\u1B4D\u1B52\0\u1BFD\0\u1C0C\u0180cpr\u19AD\u19B2\u19DDute;\u4107\u0300;abcds\u19BF\u19C0\u19C4\u19CA\u19D5\u19D9\u6229nd;\u6A44rcup;\u6A49\u0100au\u19CF\u19D2p;\u6A4Bp;\u6A47ot;\u6A40;\uC000\u2229\uFE00\u0100eo\u19E2\u19E5t;\u6041\xEE\u0693\u0200aeiu\u19F0\u19FB\u1A01\u1A05\u01F0\u19F5\0\u19F8s;\u6A4Don;\u410Ddil\u803B\xE7\u40E7rc;\u4109ps\u0100;s\u1A0C\u1A0D\u6A4Cm;\u6A50ot;\u410B\u0180dmn\u1A1B\u1A20\u1A26il\u80BB\xB8\u01ADptyv;\u69B2t\u8100\xA2;e\u1A2D\u1A2E\u40A2r\xE4\u01B2r;\uC000\u{1D520}\u0180cei\u1A3D\u1A40\u1A4Dy;\u4447ck\u0100;m\u1A47\u1A48\u6713ark\xBB\u1A48;\u43C7r\u0380;Ecefms\u1A5F\u1A60\u1A62\u1A6B\u1AA4\u1AAA\u1AAE\u65CB;\u69C3\u0180;el\u1A69\u1A6A\u1A6D\u42C6q;\u6257e\u0261\u1A74\0\0\u1A88rrow\u0100lr\u1A7C\u1A81eft;\u61BAight;\u61BB\u0280RSacd\u1A92\u1A94\u1A96\u1A9A\u1A9F\xBB\u0F47;\u64C8st;\u629Birc;\u629Aash;\u629Dnint;\u6A10id;\u6AEFcir;\u69C2ubs\u0100;u\u1ABB\u1ABC\u6663it\xBB\u1ABC\u02EC\u1AC7\u1AD4\u1AFA\0\u1B0Aon\u0100;e\u1ACD\u1ACE\u403A\u0100;q\xC7\xC6\u026D\u1AD9\0\0\u1AE2a\u0100;t\u1ADE\u1ADF\u402C;\u4040\u0180;fl\u1AE8\u1AE9\u1AEB\u6201\xEE\u1160e\u0100mx\u1AF1\u1AF6ent\xBB\u1AE9e\xF3\u024D\u01E7\u1AFE\0\u1B07\u0100;d\u12BB\u1B02ot;\u6A6Dn\xF4\u0246\u0180fry\u1B10\u1B14\u1B17;\uC000\u{1D554}o\xE4\u0254\u8100\xA9;s\u0155\u1B1Dr;\u6117\u0100ao\u1B25\u1B29rr;\u61B5ss;\u6717\u0100cu\u1B32\u1B37r;\uC000\u{1D4B8}\u0100bp\u1B3C\u1B44\u0100;e\u1B41\u1B42\u6ACF;\u6AD1\u0100;e\u1B49\u1B4A\u6AD0;\u6AD2dot;\u62EF\u0380delprvw\u1B60\u1B6C\u1B77\u1B82\u1BAC\u1BD4\u1BF9arr\u0100lr\u1B68\u1B6A;\u6938;\u6935\u0270\u1B72\0\0\u1B75r;\u62DEc;\u62DFarr\u0100;p\u1B7F\u1B80\u61B6;\u693D\u0300;bcdos\u1B8F\u1B90\u1B96\u1BA1\u1BA5\u1BA8\u622Arcap;\u6A48\u0100au\u1B9B\u1B9Ep;\u6A46p;\u6A4Aot;\u628Dr;\u6A45;\uC000\u222A\uFE00\u0200alrv\u1BB5\u1BBF\u1BDE\u1BE3rr\u0100;m\u1BBC\u1BBD\u61B7;\u693Cy\u0180evw\u1BC7\u1BD4\u1BD8q\u0270\u1BCE\0\0\u1BD2re\xE3\u1B73u\xE3\u1B75ee;\u62CEedge;\u62CFen\u803B\xA4\u40A4earrow\u0100lr\u1BEE\u1BF3eft\xBB\u1B80ight\xBB\u1BBDe\xE4\u1BDD\u0100ci\u1C01\u1C07onin\xF4\u01F7nt;\u6231lcty;\u632D\u0980AHabcdefhijlorstuwz\u1C38\u1C3B\u1C3F\u1C5D\u1C69\u1C75\u1C8A\u1C9E\u1CAC\u1CB7\u1CFB\u1CFF\u1D0D\u1D7B\u1D91\u1DAB\u1DBB\u1DC6\u1DCDr\xF2\u0381ar;\u6965\u0200glrs\u1C48\u1C4D\u1C52\u1C54ger;\u6020eth;\u6138\xF2\u1133h\u0100;v\u1C5A\u1C5B\u6010\xBB\u090A\u016B\u1C61\u1C67arow;\u690Fa\xE3\u0315\u0100ay\u1C6E\u1C73ron;\u410F;\u4434\u0180;ao\u0332\u1C7C\u1C84\u0100gr\u02BF\u1C81r;\u61CAtseq;\u6A77\u0180glm\u1C91\u1C94\u1C98\u803B\xB0\u40B0ta;\u43B4ptyv;\u69B1\u0100ir\u1CA3\u1CA8sht;\u697F;\uC000\u{1D521}ar\u0100lr\u1CB3\u1CB5\xBB\u08DC\xBB\u101E\u0280aegsv\u1CC2\u0378\u1CD6\u1CDC\u1CE0m\u0180;os\u0326\u1CCA\u1CD4nd\u0100;s\u0326\u1CD1uit;\u6666amma;\u43DDin;\u62F2\u0180;io\u1CE7\u1CE8\u1CF8\u40F7de\u8100\xF7;o\u1CE7\u1CF0ntimes;\u62C7n\xF8\u1CF7cy;\u4452c\u026F\u1D06\0\0\u1D0Arn;\u631Eop;\u630D\u0280lptuw\u1D18\u1D1D\u1D22\u1D49\u1D55lar;\u4024f;\uC000\u{1D555}\u0280;emps\u030B\u1D2D\u1D37\u1D3D\u1D42q\u0100;d\u0352\u1D33ot;\u6251inus;\u6238lus;\u6214quare;\u62A1blebarwedg\xE5\xFAn\u0180adh\u112E\u1D5D\u1D67ownarrow\xF3\u1C83arpoon\u0100lr\u1D72\u1D76ef\xF4\u1CB4igh\xF4\u1CB6\u0162\u1D7F\u1D85karo\xF7\u0F42\u026F\u1D8A\0\0\u1D8Ern;\u631Fop;\u630C\u0180cot\u1D98\u1DA3\u1DA6\u0100ry\u1D9D\u1DA1;\uC000\u{1D4B9};\u4455l;\u69F6rok;\u4111\u0100dr\u1DB0\u1DB4ot;\u62F1i\u0100;f\u1DBA\u1816\u65BF\u0100ah\u1DC0\u1DC3r\xF2\u0429a\xF2\u0FA6angle;\u69A6\u0100ci\u1DD2\u1DD5y;\u445Fgrarr;\u67FF\u0900Dacdefglmnopqrstux\u1E01\u1E09\u1E19\u1E38\u0578\u1E3C\u1E49\u1E61\u1E7E\u1EA5\u1EAF\u1EBD\u1EE1\u1F2A\u1F37\u1F44\u1F4E\u1F5A\u0100Do\u1E06\u1D34o\xF4\u1C89\u0100cs\u1E0E\u1E14ute\u803B\xE9\u40E9ter;\u6A6E\u0200aioy\u1E22\u1E27\u1E31\u1E36ron;\u411Br\u0100;c\u1E2D\u1E2E\u6256\u803B\xEA\u40EAlon;\u6255;\u444Dot;\u4117\u0100Dr\u1E41\u1E45ot;\u6252;\uC000\u{1D522}\u0180;rs\u1E50\u1E51\u1E57\u6A9Aave\u803B\xE8\u40E8\u0100;d\u1E5C\u1E5D\u6A96ot;\u6A98\u0200;ils\u1E6A\u1E6B\u1E72\u1E74\u6A99nters;\u63E7;\u6113\u0100;d\u1E79\u1E7A\u6A95ot;\u6A97\u0180aps\u1E85\u1E89\u1E97cr;\u4113ty\u0180;sv\u1E92\u1E93\u1E95\u6205et\xBB\u1E93p\u01001;\u1E9D\u1EA4\u0133\u1EA1\u1EA3;\u6004;\u6005\u6003\u0100gs\u1EAA\u1EAC;\u414Bp;\u6002\u0100gp\u1EB4\u1EB8on;\u4119f;\uC000\u{1D556}\u0180als\u1EC4\u1ECE\u1ED2r\u0100;s\u1ECA\u1ECB\u62D5l;\u69E3us;\u6A71i\u0180;lv\u1EDA\u1EDB\u1EDF\u43B5on\xBB\u1EDB;\u43F5\u0200csuv\u1EEA\u1EF3\u1F0B\u1F23\u0100io\u1EEF\u1E31rc\xBB\u1E2E\u0269\u1EF9\0\0\u1EFB\xED\u0548ant\u0100gl\u1F02\u1F06tr\xBB\u1E5Dess\xBB\u1E7A\u0180aei\u1F12\u1F16\u1F1Als;\u403Dst;\u625Fv\u0100;D\u0235\u1F20D;\u6A78parsl;\u69E5\u0100Da\u1F2F\u1F33ot;\u6253rr;\u6971\u0180cdi\u1F3E\u1F41\u1EF8r;\u612Fo\xF4\u0352\u0100ah\u1F49\u1F4B;\u43B7\u803B\xF0\u40F0\u0100mr\u1F53\u1F57l\u803B\xEB\u40EBo;\u60AC\u0180cip\u1F61\u1F64\u1F67l;\u4021s\xF4\u056E\u0100eo\u1F6C\u1F74ctatio\xEE\u0559nential\xE5\u0579\u09E1\u1F92\0\u1F9E\0\u1FA1\u1FA7\0\0\u1FC6\u1FCC\0\u1FD3\0\u1FE6\u1FEA\u2000\0\u2008\u205Allingdotse\xF1\u1E44y;\u4444male;\u6640\u0180ilr\u1FAD\u1FB3\u1FC1lig;\u8000\uFB03\u0269\u1FB9\0\0\u1FBDg;\u8000\uFB00ig;\u8000\uFB04;\uC000\u{1D523}lig;\u8000\uFB01lig;\uC000fj\u0180alt\u1FD9\u1FDC\u1FE1t;\u666Dig;\u8000\uFB02ns;\u65B1of;\u4192\u01F0\u1FEE\0\u1FF3f;\uC000\u{1D557}\u0100ak\u05BF\u1FF7\u0100;v\u1FFC\u1FFD\u62D4;\u6AD9artint;\u6A0D\u0100ao\u200C\u2055\u0100cs\u2011\u2052\u03B1\u201A\u2030\u2038\u2045\u2048\0\u2050\u03B2\u2022\u2025\u2027\u202A\u202C\0\u202E\u803B\xBD\u40BD;\u6153\u803B\xBC\u40BC;\u6155;\u6159;\u615B\u01B3\u2034\0\u2036;\u6154;\u6156\u02B4\u203E\u2041\0\0\u2043\u803B\xBE\u40BE;\u6157;\u615C5;\u6158\u01B6\u204C\0\u204E;\u615A;\u615D8;\u615El;\u6044wn;\u6322cr;\uC000\u{1D4BB}\u0880Eabcdefgijlnorstv\u2082\u2089\u209F\u20A5\u20B0\u20B4\u20F0\u20F5\u20FA\u20FF\u2103\u2112\u2138\u0317\u213E\u2152\u219E\u0100;l\u064D\u2087;\u6A8C\u0180cmp\u2090\u2095\u209Dute;\u41F5ma\u0100;d\u209C\u1CDA\u43B3;\u6A86reve;\u411F\u0100iy\u20AA\u20AErc;\u411D;\u4433ot;\u4121\u0200;lqs\u063E\u0642\u20BD\u20C9\u0180;qs\u063E\u064C\u20C4lan\xF4\u0665\u0200;cdl\u0665\u20D2\u20D5\u20E5c;\u6AA9ot\u0100;o\u20DC\u20DD\u6A80\u0100;l\u20E2\u20E3\u6A82;\u6A84\u0100;e\u20EA\u20ED\uC000\u22DB\uFE00s;\u6A94r;\uC000\u{1D524}\u0100;g\u0673\u061Bmel;\u6137cy;\u4453\u0200;Eaj\u065A\u210C\u210E\u2110;\u6A92;\u6AA5;\u6AA4\u0200Eaes\u211B\u211D\u2129\u2134;\u6269p\u0100;p\u2123\u2124\u6A8Arox\xBB\u2124\u0100;q\u212E\u212F\u6A88\u0100;q\u212E\u211Bim;\u62E7pf;\uC000\u{1D558}\u0100ci\u2143\u2146r;\u610Am\u0180;el\u066B\u214E\u2150;\u6A8E;\u6A90\u8300>;cdlqr\u05EE\u2160\u216A\u216E\u2173\u2179\u0100ci\u2165\u2167;\u6AA7r;\u6A7Aot;\u62D7Par;\u6995uest;\u6A7C\u0280adels\u2184\u216A\u2190\u0656\u219B\u01F0\u2189\0\u218Epro\xF8\u209Er;\u6978q\u0100lq\u063F\u2196les\xF3\u2088i\xED\u066B\u0100en\u21A3\u21ADrtneqq;\uC000\u2269\uFE00\xC5\u21AA\u0500Aabcefkosy\u21C4\u21C7\u21F1\u21F5\u21FA\u2218\u221D\u222F\u2268\u227Dr\xF2\u03A0\u0200ilmr\u21D0\u21D4\u21D7\u21DBrs\xF0\u1484f\xBB\u2024il\xF4\u06A9\u0100dr\u21E0\u21E4cy;\u444A\u0180;cw\u08F4\u21EB\u21EFir;\u6948;\u61ADar;\u610Firc;\u4125\u0180alr\u2201\u220E\u2213rts\u0100;u\u2209\u220A\u6665it\xBB\u220Alip;\u6026con;\u62B9r;\uC000\u{1D525}s\u0100ew\u2223\u2229arow;\u6925arow;\u6926\u0280amopr\u223A\u223E\u2243\u225E\u2263rr;\u61FFtht;\u623Bk\u0100lr\u2249\u2253eftarrow;\u61A9ightarrow;\u61AAf;\uC000\u{1D559}bar;\u6015\u0180clt\u226F\u2274\u2278r;\uC000\u{1D4BD}as\xE8\u21F4rok;\u4127\u0100bp\u2282\u2287ull;\u6043hen\xBB\u1C5B\u0AE1\u22A3\0\u22AA\0\u22B8\u22C5\u22CE\0\u22D5\u22F3\0\0\u22F8\u2322\u2367\u2362\u237F\0\u2386\u23AA\u23B4cute\u803B\xED\u40ED\u0180;iy\u0771\u22B0\u22B5rc\u803B\xEE\u40EE;\u4438\u0100cx\u22BC\u22BFy;\u4435cl\u803B\xA1\u40A1\u0100fr\u039F\u22C9;\uC000\u{1D526}rave\u803B\xEC\u40EC\u0200;ino\u073E\u22DD\u22E9\u22EE\u0100in\u22E2\u22E6nt;\u6A0Ct;\u622Dfin;\u69DCta;\u6129lig;\u4133\u0180aop\u22FE\u231A\u231D\u0180cgt\u2305\u2308\u2317r;\u412B\u0180elp\u071F\u230F\u2313in\xE5\u078Ear\xF4\u0720h;\u4131f;\u62B7ed;\u41B5\u0280;cfot\u04F4\u232C\u2331\u233D\u2341are;\u6105in\u0100;t\u2338\u2339\u621Eie;\u69DDdo\xF4\u2319\u0280;celp\u0757\u234C\u2350\u235B\u2361al;\u62BA\u0100gr\u2355\u2359er\xF3\u1563\xE3\u234Darhk;\u6A17rod;\u6A3C\u0200cgpt\u236F\u2372\u2376\u237By;\u4451on;\u412Ff;\uC000\u{1D55A}a;\u43B9uest\u803B\xBF\u40BF\u0100ci\u238A\u238Fr;\uC000\u{1D4BE}n\u0280;Edsv\u04F4\u239B\u239D\u23A1\u04F3;\u62F9ot;\u62F5\u0100;v\u23A6\u23A7\u62F4;\u62F3\u0100;i\u0777\u23AElde;\u4129\u01EB\u23B8\0\u23BCcy;\u4456l\u803B\xEF\u40EF\u0300cfmosu\u23CC\u23D7\u23DC\u23E1\u23E7\u23F5\u0100iy\u23D1\u23D5rc;\u4135;\u4439r;\uC000\u{1D527}ath;\u4237pf;\uC000\u{1D55B}\u01E3\u23EC\0\u23F1r;\uC000\u{1D4BF}rcy;\u4458kcy;\u4454\u0400acfghjos\u240B\u2416\u2422\u2427\u242D\u2431\u2435\u243Bppa\u0100;v\u2413\u2414\u43BA;\u43F0\u0100ey\u241B\u2420dil;\u4137;\u443Ar;\uC000\u{1D528}reen;\u4138cy;\u4445cy;\u445Cpf;\uC000\u{1D55C}cr;\uC000\u{1D4C0}\u0B80ABEHabcdefghjlmnoprstuv\u2470\u2481\u2486\u248D\u2491\u250E\u253D\u255A\u2580\u264E\u265E\u2665\u2679\u267D\u269A\u26B2\u26D8\u275D\u2768\u278B\u27C0\u2801\u2812\u0180art\u2477\u247A\u247Cr\xF2\u09C6\xF2\u0395ail;\u691Barr;\u690E\u0100;g\u0994\u248B;\u6A8Bar;\u6962\u0963\u24A5\0\u24AA\0\u24B1\0\0\0\0\0\u24B5\u24BA\0\u24C6\u24C8\u24CD\0\u24F9ute;\u413Amptyv;\u69B4ra\xEE\u084Cbda;\u43BBg\u0180;dl\u088E\u24C1\u24C3;\u6991\xE5\u088E;\u6A85uo\u803B\xAB\u40ABr\u0400;bfhlpst\u0899\u24DE\u24E6\u24E9\u24EB\u24EE\u24F1\u24F5\u0100;f\u089D\u24E3s;\u691Fs;\u691D\xEB\u2252p;\u61ABl;\u6939im;\u6973l;\u61A2\u0180;ae\u24FF\u2500\u2504\u6AABil;\u6919\u0100;s\u2509\u250A\u6AAD;\uC000\u2AAD\uFE00\u0180abr\u2515\u2519\u251Drr;\u690Crk;\u6772\u0100ak\u2522\u252Cc\u0100ek\u2528\u252A;\u407B;\u405B\u0100es\u2531\u2533;\u698Bl\u0100du\u2539\u253B;\u698F;\u698D\u0200aeuy\u2546\u254B\u2556\u2558ron;\u413E\u0100di\u2550\u2554il;\u413C\xEC\u08B0\xE2\u2529;\u443B\u0200cqrs\u2563\u2566\u256D\u257Da;\u6936uo\u0100;r\u0E19\u1746\u0100du\u2572\u2577har;\u6967shar;\u694Bh;\u61B2\u0280;fgqs\u258B\u258C\u0989\u25F3\u25FF\u6264t\u0280ahlrt\u2598\u25A4\u25B7\u25C2\u25E8rrow\u0100;t\u0899\u25A1a\xE9\u24F6arpoon\u0100du\u25AF\u25B4own\xBB\u045Ap\xBB\u0966eftarrows;\u61C7ight\u0180ahs\u25CD\u25D6\u25DErrow\u0100;s\u08F4\u08A7arpoon\xF3\u0F98quigarro\xF7\u21F0hreetimes;\u62CB\u0180;qs\u258B\u0993\u25FAlan\xF4\u09AC\u0280;cdgs\u09AC\u260A\u260D\u261D\u2628c;\u6AA8ot\u0100;o\u2614\u2615\u6A7F\u0100;r\u261A\u261B\u6A81;\u6A83\u0100;e\u2622\u2625\uC000\u22DA\uFE00s;\u6A93\u0280adegs\u2633\u2639\u263D\u2649\u264Bppro\xF8\u24C6ot;\u62D6q\u0100gq\u2643\u2645\xF4\u0989gt\xF2\u248C\xF4\u099Bi\xED\u09B2\u0180ilr\u2655\u08E1\u265Asht;\u697C;\uC000\u{1D529}\u0100;E\u099C\u2663;\u6A91\u0161\u2669\u2676r\u0100du\u25B2\u266E\u0100;l\u0965\u2673;\u696Alk;\u6584cy;\u4459\u0280;acht\u0A48\u2688\u268B\u2691\u2696r\xF2\u25C1orne\xF2\u1D08ard;\u696Bri;\u65FA\u0100io\u269F\u26A4dot;\u4140ust\u0100;a\u26AC\u26AD\u63B0che\xBB\u26AD\u0200Eaes\u26BB\u26BD\u26C9\u26D4;\u6268p\u0100;p\u26C3\u26C4\u6A89rox\xBB\u26C4\u0100;q\u26CE\u26CF\u6A87\u0100;q\u26CE\u26BBim;\u62E6\u0400abnoptwz\u26E9\u26F4\u26F7\u271A\u272F\u2741\u2747\u2750\u0100nr\u26EE\u26F1g;\u67ECr;\u61FDr\xEB\u08C1g\u0180lmr\u26FF\u270D\u2714eft\u0100ar\u09E6\u2707ight\xE1\u09F2apsto;\u67FCight\xE1\u09FDparrow\u0100lr\u2725\u2729ef\xF4\u24EDight;\u61AC\u0180afl\u2736\u2739\u273Dr;\u6985;\uC000\u{1D55D}us;\u6A2Dimes;\u6A34\u0161\u274B\u274Fst;\u6217\xE1\u134E\u0180;ef\u2757\u2758\u1800\u65CAnge\xBB\u2758ar\u0100;l\u2764\u2765\u4028t;\u6993\u0280achmt\u2773\u2776\u277C\u2785\u2787r\xF2\u08A8orne\xF2\u1D8Car\u0100;d\u0F98\u2783;\u696D;\u600Eri;\u62BF\u0300achiqt\u2798\u279D\u0A40\u27A2\u27AE\u27BBquo;\u6039r;\uC000\u{1D4C1}m\u0180;eg\u09B2\u27AA\u27AC;\u6A8D;\u6A8F\u0100bu\u252A\u27B3o\u0100;r\u0E1F\u27B9;\u601Arok;\u4142\u8400<;cdhilqr\u082B\u27D2\u2639\u27DC\u27E0\u27E5\u27EA\u27F0\u0100ci\u27D7\u27D9;\u6AA6r;\u6A79re\xE5\u25F2mes;\u62C9arr;\u6976uest;\u6A7B\u0100Pi\u27F5\u27F9ar;\u6996\u0180;ef\u2800\u092D\u181B\u65C3r\u0100du\u2807\u280Dshar;\u694Ahar;\u6966\u0100en\u2817\u2821rtneqq;\uC000\u2268\uFE00\xC5\u281E\u0700Dacdefhilnopsu\u2840\u2845\u2882\u288E\u2893\u28A0\u28A5\u28A8\u28DA\u28E2\u28E4\u0A83\u28F3\u2902Dot;\u623A\u0200clpr\u284E\u2852\u2863\u287Dr\u803B\xAF\u40AF\u0100et\u2857\u2859;\u6642\u0100;e\u285E\u285F\u6720se\xBB\u285F\u0100;s\u103B\u2868to\u0200;dlu\u103B\u2873\u2877\u287Bow\xEE\u048Cef\xF4\u090F\xF0\u13D1ker;\u65AE\u0100oy\u2887\u288Cmma;\u6A29;\u443Cash;\u6014asuredangle\xBB\u1626r;\uC000\u{1D52A}o;\u6127\u0180cdn\u28AF\u28B4\u28C9ro\u803B\xB5\u40B5\u0200;acd\u1464\u28BD\u28C0\u28C4s\xF4\u16A7ir;\u6AF0ot\u80BB\xB7\u01B5us\u0180;bd\u28D2\u1903\u28D3\u6212\u0100;u\u1D3C\u28D8;\u6A2A\u0163\u28DE\u28E1p;\u6ADB\xF2\u2212\xF0\u0A81\u0100dp\u28E9\u28EEels;\u62A7f;\uC000\u{1D55E}\u0100ct\u28F8\u28FDr;\uC000\u{1D4C2}pos\xBB\u159D\u0180;lm\u2909\u290A\u290D\u43BCtimap;\u62B8\u0C00GLRVabcdefghijlmoprstuvw\u2942\u2953\u297E\u2989\u2998\u29DA\u29E9\u2A15\u2A1A\u2A58\u2A5D\u2A83\u2A95\u2AA4\u2AA8\u2B04\u2B07\u2B44\u2B7F\u2BAE\u2C34\u2C67\u2C7C\u2CE9\u0100gt\u2947\u294B;\uC000\u22D9\u0338\u0100;v\u2950\u0BCF\uC000\u226B\u20D2\u0180elt\u295A\u2972\u2976ft\u0100ar\u2961\u2967rrow;\u61CDightarrow;\u61CE;\uC000\u22D8\u0338\u0100;v\u297B\u0C47\uC000\u226A\u20D2ightarrow;\u61CF\u0100Dd\u298E\u2993ash;\u62AFash;\u62AE\u0280bcnpt\u29A3\u29A7\u29AC\u29B1\u29CCla\xBB\u02DEute;\u4144g;\uC000\u2220\u20D2\u0280;Eiop\u0D84\u29BC\u29C0\u29C5\u29C8;\uC000\u2A70\u0338d;\uC000\u224B\u0338s;\u4149ro\xF8\u0D84ur\u0100;a\u29D3\u29D4\u666El\u0100;s\u29D3\u0B38\u01F3\u29DF\0\u29E3p\u80BB\xA0\u0B37mp\u0100;e\u0BF9\u0C00\u0280aeouy\u29F4\u29FE\u2A03\u2A10\u2A13\u01F0\u29F9\0\u29FB;\u6A43on;\u4148dil;\u4146ng\u0100;d\u0D7E\u2A0Aot;\uC000\u2A6D\u0338p;\u6A42;\u443Dash;\u6013\u0380;Aadqsx\u0B92\u2A29\u2A2D\u2A3B\u2A41\u2A45\u2A50rr;\u61D7r\u0100hr\u2A33\u2A36k;\u6924\u0100;o\u13F2\u13F0ot;\uC000\u2250\u0338ui\xF6\u0B63\u0100ei\u2A4A\u2A4Ear;\u6928\xED\u0B98ist\u0100;s\u0BA0\u0B9Fr;\uC000\u{1D52B}\u0200Eest\u0BC5\u2A66\u2A79\u2A7C\u0180;qs\u0BBC\u2A6D\u0BE1\u0180;qs\u0BBC\u0BC5\u2A74lan\xF4\u0BE2i\xED\u0BEA\u0100;r\u0BB6\u2A81\xBB\u0BB7\u0180Aap\u2A8A\u2A8D\u2A91r\xF2\u2971rr;\u61AEar;\u6AF2\u0180;sv\u0F8D\u2A9C\u0F8C\u0100;d\u2AA1\u2AA2\u62FC;\u62FAcy;\u445A\u0380AEadest\u2AB7\u2ABA\u2ABE\u2AC2\u2AC5\u2AF6\u2AF9r\xF2\u2966;\uC000\u2266\u0338rr;\u619Ar;\u6025\u0200;fqs\u0C3B\u2ACE\u2AE3\u2AEFt\u0100ar\u2AD4\u2AD9rro\xF7\u2AC1ightarro\xF7\u2A90\u0180;qs\u0C3B\u2ABA\u2AEAlan\xF4\u0C55\u0100;s\u0C55\u2AF4\xBB\u0C36i\xED\u0C5D\u0100;r\u0C35\u2AFEi\u0100;e\u0C1A\u0C25i\xE4\u0D90\u0100pt\u2B0C\u2B11f;\uC000\u{1D55F}\u8180\xAC;in\u2B19\u2B1A\u2B36\u40ACn\u0200;Edv\u0B89\u2B24\u2B28\u2B2E;\uC000\u22F9\u0338ot;\uC000\u22F5\u0338\u01E1\u0B89\u2B33\u2B35;\u62F7;\u62F6i\u0100;v\u0CB8\u2B3C\u01E1\u0CB8\u2B41\u2B43;\u62FE;\u62FD\u0180aor\u2B4B\u2B63\u2B69r\u0200;ast\u0B7B\u2B55\u2B5A\u2B5Flle\xEC\u0B7Bl;\uC000\u2AFD\u20E5;\uC000\u2202\u0338lint;\u6A14\u0180;ce\u0C92\u2B70\u2B73u\xE5\u0CA5\u0100;c\u0C98\u2B78\u0100;e\u0C92\u2B7D\xF1\u0C98\u0200Aait\u2B88\u2B8B\u2B9D\u2BA7r\xF2\u2988rr\u0180;cw\u2B94\u2B95\u2B99\u619B;\uC000\u2933\u0338;\uC000\u219D\u0338ghtarrow\xBB\u2B95ri\u0100;e\u0CCB\u0CD6\u0380chimpqu\u2BBD\u2BCD\u2BD9\u2B04\u0B78\u2BE4\u2BEF\u0200;cer\u0D32\u2BC6\u0D37\u2BC9u\xE5\u0D45;\uC000\u{1D4C3}ort\u026D\u2B05\0\0\u2BD6ar\xE1\u2B56m\u0100;e\u0D6E\u2BDF\u0100;q\u0D74\u0D73su\u0100bp\u2BEB\u2BED\xE5\u0CF8\xE5\u0D0B\u0180bcp\u2BF6\u2C11\u2C19\u0200;Ees\u2BFF\u2C00\u0D22\u2C04\u6284;\uC000\u2AC5\u0338et\u0100;e\u0D1B\u2C0Bq\u0100;q\u0D23\u2C00c\u0100;e\u0D32\u2C17\xF1\u0D38\u0200;Ees\u2C22\u2C23\u0D5F\u2C27\u6285;\uC000\u2AC6\u0338et\u0100;e\u0D58\u2C2Eq\u0100;q\u0D60\u2C23\u0200gilr\u2C3D\u2C3F\u2C45\u2C47\xEC\u0BD7lde\u803B\xF1\u40F1\xE7\u0C43iangle\u0100lr\u2C52\u2C5Ceft\u0100;e\u0C1A\u2C5A\xF1\u0C26ight\u0100;e\u0CCB\u2C65\xF1\u0CD7\u0100;m\u2C6C\u2C6D\u43BD\u0180;es\u2C74\u2C75\u2C79\u4023ro;\u6116p;\u6007\u0480DHadgilrs\u2C8F\u2C94\u2C99\u2C9E\u2CA3\u2CB0\u2CB6\u2CD3\u2CE3ash;\u62ADarr;\u6904p;\uC000\u224D\u20D2ash;\u62AC\u0100et\u2CA8\u2CAC;\uC000\u2265\u20D2;\uC000>\u20D2nfin;\u69DE\u0180Aet\u2CBD\u2CC1\u2CC5rr;\u6902;\uC000\u2264\u20D2\u0100;r\u2CCA\u2CCD\uC000<\u20D2ie;\uC000\u22B4\u20D2\u0100At\u2CD8\u2CDCrr;\u6903rie;\uC000\u22B5\u20D2im;\uC000\u223C\u20D2\u0180Aan\u2CF0\u2CF4\u2D02rr;\u61D6r\u0100hr\u2CFA\u2CFDk;\u6923\u0100;o\u13E7\u13E5ear;\u6927\u1253\u1A95\0\0\0\0\0\0\0\0\0\0\0\0\0\u2D2D\0\u2D38\u2D48\u2D60\u2D65\u2D72\u2D84\u1B07\0\0\u2D8D\u2DAB\0\u2DC8\u2DCE\0\u2DDC\u2E19\u2E2B\u2E3E\u2E43\u0100cs\u2D31\u1A97ute\u803B\xF3\u40F3\u0100iy\u2D3C\u2D45r\u0100;c\u1A9E\u2D42\u803B\xF4\u40F4;\u443E\u0280abios\u1AA0\u2D52\u2D57\u01C8\u2D5Alac;\u4151v;\u6A38old;\u69BClig;\u4153\u0100cr\u2D69\u2D6Dir;\u69BF;\uC000\u{1D52C}\u036F\u2D79\0\0\u2D7C\0\u2D82n;\u42DBave\u803B\xF2\u40F2;\u69C1\u0100bm\u2D88\u0DF4ar;\u69B5\u0200acit\u2D95\u2D98\u2DA5\u2DA8r\xF2\u1A80\u0100ir\u2D9D\u2DA0r;\u69BEoss;\u69BBn\xE5\u0E52;\u69C0\u0180aei\u2DB1\u2DB5\u2DB9cr;\u414Dga;\u43C9\u0180cdn\u2DC0\u2DC5\u01CDron;\u43BF;\u69B6pf;\uC000\u{1D560}\u0180ael\u2DD4\u2DD7\u01D2r;\u69B7rp;\u69B9\u0380;adiosv\u2DEA\u2DEB\u2DEE\u2E08\u2E0D\u2E10\u2E16\u6228r\xF2\u1A86\u0200;efm\u2DF7\u2DF8\u2E02\u2E05\u6A5Dr\u0100;o\u2DFE\u2DFF\u6134f\xBB\u2DFF\u803B\xAA\u40AA\u803B\xBA\u40BAgof;\u62B6r;\u6A56lope;\u6A57;\u6A5B\u0180clo\u2E1F\u2E21\u2E27\xF2\u2E01ash\u803B\xF8\u40F8l;\u6298i\u016C\u2E2F\u2E34de\u803B\xF5\u40F5es\u0100;a\u01DB\u2E3As;\u6A36ml\u803B\xF6\u40F6bar;\u633D\u0AE1\u2E5E\0\u2E7D\0\u2E80\u2E9D\0\u2EA2\u2EB9\0\0\u2ECB\u0E9C\0\u2F13\0\0\u2F2B\u2FBC\0\u2FC8r\u0200;ast\u0403\u2E67\u2E72\u0E85\u8100\xB6;l\u2E6D\u2E6E\u40B6le\xEC\u0403\u0269\u2E78\0\0\u2E7Bm;\u6AF3;\u6AFDy;\u443Fr\u0280cimpt\u2E8B\u2E8F\u2E93\u1865\u2E97nt;\u4025od;\u402Eil;\u6030enk;\u6031r;\uC000\u{1D52D}\u0180imo\u2EA8\u2EB0\u2EB4\u0100;v\u2EAD\u2EAE\u43C6;\u43D5ma\xF4\u0A76ne;\u660E\u0180;tv\u2EBF\u2EC0\u2EC8\u43C0chfork\xBB\u1FFD;\u43D6\u0100au\u2ECF\u2EDFn\u0100ck\u2ED5\u2EDDk\u0100;h\u21F4\u2EDB;\u610E\xF6\u21F4s\u0480;abcdemst\u2EF3\u2EF4\u1908\u2EF9\u2EFD\u2F04\u2F06\u2F0A\u2F0E\u402Bcir;\u6A23ir;\u6A22\u0100ou\u1D40\u2F02;\u6A25;\u6A72n\u80BB\xB1\u0E9Dim;\u6A26wo;\u6A27\u0180ipu\u2F19\u2F20\u2F25ntint;\u6A15f;\uC000\u{1D561}nd\u803B\xA3\u40A3\u0500;Eaceinosu\u0EC8\u2F3F\u2F41\u2F44\u2F47\u2F81\u2F89\u2F92\u2F7E\u2FB6;\u6AB3p;\u6AB7u\xE5\u0ED9\u0100;c\u0ECE\u2F4C\u0300;acens\u0EC8\u2F59\u2F5F\u2F66\u2F68\u2F7Eppro\xF8\u2F43urlye\xF1\u0ED9\xF1\u0ECE\u0180aes\u2F6F\u2F76\u2F7Approx;\u6AB9qq;\u6AB5im;\u62E8i\xED\u0EDFme\u0100;s\u2F88\u0EAE\u6032\u0180Eas\u2F78\u2F90\u2F7A\xF0\u2F75\u0180dfp\u0EEC\u2F99\u2FAF\u0180als\u2FA0\u2FA5\u2FAAlar;\u632Eine;\u6312urf;\u6313\u0100;t\u0EFB\u2FB4\xEF\u0EFBrel;\u62B0\u0100ci\u2FC0\u2FC5r;\uC000\u{1D4C5};\u43C8ncsp;\u6008\u0300fiopsu\u2FDA\u22E2\u2FDF\u2FE5\u2FEB\u2FF1r;\uC000\u{1D52E}pf;\uC000\u{1D562}rime;\u6057cr;\uC000\u{1D4C6}\u0180aeo\u2FF8\u3009\u3013t\u0100ei\u2FFE\u3005rnion\xF3\u06B0nt;\u6A16st\u0100;e\u3010\u3011\u403F\xF1\u1F19\xF4\u0F14\u0A80ABHabcdefhilmnoprstux\u3040\u3051\u3055\u3059\u30E0\u310E\u312B\u3147\u3162\u3172\u318E\u3206\u3215\u3224\u3229\u3258\u326E\u3272\u3290\u32B0\u32B7\u0180art\u3047\u304A\u304Cr\xF2\u10B3\xF2\u03DDail;\u691Car\xF2\u1C65ar;\u6964\u0380cdenqrt\u3068\u3075\u3078\u307F\u308F\u3094\u30CC\u0100eu\u306D\u3071;\uC000\u223D\u0331te;\u4155i\xE3\u116Emptyv;\u69B3g\u0200;del\u0FD1\u3089\u308B\u308D;\u6992;\u69A5\xE5\u0FD1uo\u803B\xBB\u40BBr\u0580;abcfhlpstw\u0FDC\u30AC\u30AF\u30B7\u30B9\u30BC\u30BE\u30C0\u30C3\u30C7\u30CAp;\u6975\u0100;f\u0FE0\u30B4s;\u6920;\u6933s;\u691E\xEB\u225D\xF0\u272El;\u6945im;\u6974l;\u61A3;\u619D\u0100ai\u30D1\u30D5il;\u691Ao\u0100;n\u30DB\u30DC\u6236al\xF3\u0F1E\u0180abr\u30E7\u30EA\u30EEr\xF2\u17E5rk;\u6773\u0100ak\u30F3\u30FDc\u0100ek\u30F9\u30FB;\u407D;\u405D\u0100es\u3102\u3104;\u698Cl\u0100du\u310A\u310C;\u698E;\u6990\u0200aeuy\u3117\u311C\u3127\u3129ron;\u4159\u0100di\u3121\u3125il;\u4157\xEC\u0FF2\xE2\u30FA;\u4440\u0200clqs\u3134\u3137\u313D\u3144a;\u6937dhar;\u6969uo\u0100;r\u020E\u020Dh;\u61B3\u0180acg\u314E\u315F\u0F44l\u0200;ips\u0F78\u3158\u315B\u109Cn\xE5\u10BBar\xF4\u0FA9t;\u65AD\u0180ilr\u3169\u1023\u316Esht;\u697D;\uC000\u{1D52F}\u0100ao\u3177\u3186r\u0100du\u317D\u317F\xBB\u047B\u0100;l\u1091\u3184;\u696C\u0100;v\u318B\u318C\u43C1;\u43F1\u0180gns\u3195\u31F9\u31FCht\u0300ahlrst\u31A4\u31B0\u31C2\u31D8\u31E4\u31EErrow\u0100;t\u0FDC\u31ADa\xE9\u30C8arpoon\u0100du\u31BB\u31BFow\xEE\u317Ep\xBB\u1092eft\u0100ah\u31CA\u31D0rrow\xF3\u0FEAarpoon\xF3\u0551ightarrows;\u61C9quigarro\xF7\u30CBhreetimes;\u62CCg;\u42DAingdotse\xF1\u1F32\u0180ahm\u320D\u3210\u3213r\xF2\u0FEAa\xF2\u0551;\u600Foust\u0100;a\u321E\u321F\u63B1che\xBB\u321Fmid;\u6AEE\u0200abpt\u3232\u323D\u3240\u3252\u0100nr\u3237\u323Ag;\u67EDr;\u61FEr\xEB\u1003\u0180afl\u3247\u324A\u324Er;\u6986;\uC000\u{1D563}us;\u6A2Eimes;\u6A35\u0100ap\u325D\u3267r\u0100;g\u3263\u3264\u4029t;\u6994olint;\u6A12ar\xF2\u31E3\u0200achq\u327B\u3280\u10BC\u3285quo;\u603Ar;\uC000\u{1D4C7}\u0100bu\u30FB\u328Ao\u0100;r\u0214\u0213\u0180hir\u3297\u329B\u32A0re\xE5\u31F8mes;\u62CAi\u0200;efl\u32AA\u1059\u1821\u32AB\u65B9tri;\u69CEluhar;\u6968;\u611E\u0D61\u32D5\u32DB\u32DF\u332C\u3338\u3371\0\u337A\u33A4\0\0\u33EC\u33F0\0\u3428\u3448\u345A\u34AD\u34B1\u34CA\u34F1\0\u3616\0\0\u3633cute;\u415Bqu\xEF\u27BA\u0500;Eaceinpsy\u11ED\u32F3\u32F5\u32FF\u3302\u330B\u330F\u331F\u3326\u3329;\u6AB4\u01F0\u32FA\0\u32FC;\u6AB8on;\u4161u\xE5\u11FE\u0100;d\u11F3\u3307il;\u415Frc;\u415D\u0180Eas\u3316\u3318\u331B;\u6AB6p;\u6ABAim;\u62E9olint;\u6A13i\xED\u1204;\u4441ot\u0180;be\u3334\u1D47\u3335\u62C5;\u6A66\u0380Aacmstx\u3346\u334A\u3357\u335B\u335E\u3363\u336Drr;\u61D8r\u0100hr\u3350\u3352\xEB\u2228\u0100;o\u0A36\u0A34t\u803B\xA7\u40A7i;\u403Bwar;\u6929m\u0100in\u3369\xF0nu\xF3\xF1t;\u6736r\u0100;o\u3376\u2055\uC000\u{1D530}\u0200acoy\u3382\u3386\u3391\u33A0rp;\u666F\u0100hy\u338B\u338Fcy;\u4449;\u4448rt\u026D\u3399\0\0\u339Ci\xE4\u1464ara\xEC\u2E6F\u803B\xAD\u40AD\u0100gm\u33A8\u33B4ma\u0180;fv\u33B1\u33B2\u33B2\u43C3;\u43C2\u0400;deglnpr\u12AB\u33C5\u33C9\u33CE\u33D6\u33DE\u33E1\u33E6ot;\u6A6A\u0100;q\u12B1\u12B0\u0100;E\u33D3\u33D4\u6A9E;\u6AA0\u0100;E\u33DB\u33DC\u6A9D;\u6A9Fe;\u6246lus;\u6A24arr;\u6972ar\xF2\u113D\u0200aeit\u33F8\u3408\u340F\u3417\u0100ls\u33FD\u3404lsetm\xE9\u336Ahp;\u6A33parsl;\u69E4\u0100dl\u1463\u3414e;\u6323\u0100;e\u341C\u341D\u6AAA\u0100;s\u3422\u3423\u6AAC;\uC000\u2AAC\uFE00\u0180flp\u342E\u3433\u3442tcy;\u444C\u0100;b\u3438\u3439\u402F\u0100;a\u343E\u343F\u69C4r;\u633Ff;\uC000\u{1D564}a\u0100dr\u344D\u0402es\u0100;u\u3454\u3455\u6660it\xBB\u3455\u0180csu\u3460\u3479\u349F\u0100au\u3465\u346Fp\u0100;s\u1188\u346B;\uC000\u2293\uFE00p\u0100;s\u11B4\u3475;\uC000\u2294\uFE00u\u0100bp\u347F\u348F\u0180;es\u1197\u119C\u3486et\u0100;e\u1197\u348D\xF1\u119D\u0180;es\u11A8\u11AD\u3496et\u0100;e\u11A8\u349D\xF1\u11AE\u0180;af\u117B\u34A6\u05B0r\u0165\u34AB\u05B1\xBB\u117Car\xF2\u1148\u0200cemt\u34B9\u34BE\u34C2\u34C5r;\uC000\u{1D4C8}tm\xEE\xF1i\xEC\u3415ar\xE6\u11BE\u0100ar\u34CE\u34D5r\u0100;f\u34D4\u17BF\u6606\u0100an\u34DA\u34EDight\u0100ep\u34E3\u34EApsilo\xEE\u1EE0h\xE9\u2EAFs\xBB\u2852\u0280bcmnp\u34FB\u355E\u1209\u358B\u358E\u0480;Edemnprs\u350E\u350F\u3511\u3515\u351E\u3523\u352C\u3531\u3536\u6282;\u6AC5ot;\u6ABD\u0100;d\u11DA\u351Aot;\u6AC3ult;\u6AC1\u0100Ee\u3528\u352A;\u6ACB;\u628Alus;\u6ABFarr;\u6979\u0180eiu\u353D\u3552\u3555t\u0180;en\u350E\u3545\u354Bq\u0100;q\u11DA\u350Feq\u0100;q\u352B\u3528m;\u6AC7\u0100bp\u355A\u355C;\u6AD5;\u6AD3c\u0300;acens\u11ED\u356C\u3572\u3579\u357B\u3326ppro\xF8\u32FAurlye\xF1\u11FE\xF1\u11F3\u0180aes\u3582\u3588\u331Bppro\xF8\u331Aq\xF1\u3317g;\u666A\u0680123;Edehlmnps\u35A9\u35AC\u35AF\u121C\u35B2\u35B4\u35C0\u35C9\u35D5\u35DA\u35DF\u35E8\u35ED\u803B\xB9\u40B9\u803B\xB2\u40B2\u803B\xB3\u40B3;\u6AC6\u0100os\u35B9\u35BCt;\u6ABEub;\u6AD8\u0100;d\u1222\u35C5ot;\u6AC4s\u0100ou\u35CF\u35D2l;\u67C9b;\u6AD7arr;\u697Bult;\u6AC2\u0100Ee\u35E4\u35E6;\u6ACC;\u628Blus;\u6AC0\u0180eiu\u35F4\u3609\u360Ct\u0180;en\u121C\u35FC\u3602q\u0100;q\u1222\u35B2eq\u0100;q\u35E7\u35E4m;\u6AC8\u0100bp\u3611\u3613;\u6AD4;\u6AD6\u0180Aan\u361C\u3620\u362Drr;\u61D9r\u0100hr\u3626\u3628\xEB\u222E\u0100;o\u0A2B\u0A29war;\u692Alig\u803B\xDF\u40DF\u0BE1\u3651\u365D\u3660\u12CE\u3673\u3679\0\u367E\u36C2\0\0\0\0\0\u36DB\u3703\0\u3709\u376C\0\0\0\u3787\u0272\u3656\0\0\u365Bget;\u6316;\u43C4r\xEB\u0E5F\u0180aey\u3666\u366B\u3670ron;\u4165dil;\u4163;\u4442lrec;\u6315r;\uC000\u{1D531}\u0200eiko\u3686\u369D\u36B5\u36BC\u01F2\u368B\0\u3691e\u01004f\u1284\u1281a\u0180;sv\u3698\u3699\u369B\u43B8ym;\u43D1\u0100cn\u36A2\u36B2k\u0100as\u36A8\u36AEppro\xF8\u12C1im\xBB\u12ACs\xF0\u129E\u0100as\u36BA\u36AE\xF0\u12C1rn\u803B\xFE\u40FE\u01EC\u031F\u36C6\u22E7es\u8180\xD7;bd\u36CF\u36D0\u36D8\u40D7\u0100;a\u190F\u36D5r;\u6A31;\u6A30\u0180eps\u36E1\u36E3\u3700\xE1\u2A4D\u0200;bcf\u0486\u36EC\u36F0\u36F4ot;\u6336ir;\u6AF1\u0100;o\u36F9\u36FC\uC000\u{1D565}rk;\u6ADA\xE1\u3362rime;\u6034\u0180aip\u370F\u3712\u3764d\xE5\u1248\u0380adempst\u3721\u374D\u3740\u3751\u3757\u375C\u375Fngle\u0280;dlqr\u3730\u3731\u3736\u3740\u3742\u65B5own\xBB\u1DBBeft\u0100;e\u2800\u373E\xF1\u092E;\u625Cight\u0100;e\u32AA\u374B\xF1\u105Aot;\u65ECinus;\u6A3Alus;\u6A39b;\u69CDime;\u6A3Bezium;\u63E2\u0180cht\u3772\u377D\u3781\u0100ry\u3777\u377B;\uC000\u{1D4C9};\u4446cy;\u445Brok;\u4167\u0100io\u378B\u378Ex\xF4\u1777head\u0100lr\u3797\u37A0eftarro\xF7\u084Fightarrow\xBB\u0F5D\u0900AHabcdfghlmoprstuw\u37D0\u37D3\u37D7\u37E4\u37F0\u37FC\u380E\u381C\u3823\u3834\u3851\u385D\u386B\u38A9\u38CC\u38D2\u38EA\u38F6r\xF2\u03EDar;\u6963\u0100cr\u37DC\u37E2ute\u803B\xFA\u40FA\xF2\u1150r\u01E3\u37EA\0\u37EDy;\u445Eve;\u416D\u0100iy\u37F5\u37FArc\u803B\xFB\u40FB;\u4443\u0180abh\u3803\u3806\u380Br\xF2\u13ADlac;\u4171a\xF2\u13C3\u0100ir\u3813\u3818sht;\u697E;\uC000\u{1D532}rave\u803B\xF9\u40F9\u0161\u3827\u3831r\u0100lr\u382C\u382E\xBB\u0957\xBB\u1083lk;\u6580\u0100ct\u3839\u384D\u026F\u383F\0\0\u384Arn\u0100;e\u3845\u3846\u631Cr\xBB\u3846op;\u630Fri;\u65F8\u0100al\u3856\u385Acr;\u416B\u80BB\xA8\u0349\u0100gp\u3862\u3866on;\u4173f;\uC000\u{1D566}\u0300adhlsu\u114B\u3878\u387D\u1372\u3891\u38A0own\xE1\u13B3arpoon\u0100lr\u3888\u388Cef\xF4\u382Digh\xF4\u382Fi\u0180;hl\u3899\u389A\u389C\u43C5\xBB\u13FAon\xBB\u389Aparrows;\u61C8\u0180cit\u38B0\u38C4\u38C8\u026F\u38B6\0\0\u38C1rn\u0100;e\u38BC\u38BD\u631Dr\xBB\u38BDop;\u630Eng;\u416Fri;\u65F9cr;\uC000\u{1D4CA}\u0180dir\u38D9\u38DD\u38E2ot;\u62F0lde;\u4169i\u0100;f\u3730\u38E8\xBB\u1813\u0100am\u38EF\u38F2r\xF2\u38A8l\u803B\xFC\u40FCangle;\u69A7\u0780ABDacdeflnoprsz\u391C\u391F\u3929\u392D\u39B5\u39B8\u39BD\u39DF\u39E4\u39E8\u39F3\u39F9\u39FD\u3A01\u3A20r\xF2\u03F7ar\u0100;v\u3926\u3927\u6AE8;\u6AE9as\xE8\u03E1\u0100nr\u3932\u3937grt;\u699C\u0380eknprst\u34E3\u3946\u394B\u3952\u395D\u3964\u3996app\xE1\u2415othin\xE7\u1E96\u0180hir\u34EB\u2EC8\u3959op\xF4\u2FB5\u0100;h\u13B7\u3962\xEF\u318D\u0100iu\u3969\u396Dgm\xE1\u33B3\u0100bp\u3972\u3984setneq\u0100;q\u397D\u3980\uC000\u228A\uFE00;\uC000\u2ACB\uFE00setneq\u0100;q\u398F\u3992\uC000\u228B\uFE00;\uC000\u2ACC\uFE00\u0100hr\u399B\u399Fet\xE1\u369Ciangle\u0100lr\u39AA\u39AFeft\xBB\u0925ight\xBB\u1051y;\u4432ash\xBB\u1036\u0180elr\u39C4\u39D2\u39D7\u0180;be\u2DEA\u39CB\u39CFar;\u62BBq;\u625Alip;\u62EE\u0100bt\u39DC\u1468a\xF2\u1469r;\uC000\u{1D533}tr\xE9\u39AEsu\u0100bp\u39EF\u39F1\xBB\u0D1C\xBB\u0D59pf;\uC000\u{1D567}ro\xF0\u0EFBtr\xE9\u39B4\u0100cu\u3A06\u3A0Br;\uC000\u{1D4CB}\u0100bp\u3A10\u3A18n\u0100Ee\u3980\u3A16\xBB\u397En\u0100Ee\u3992\u3A1E\xBB\u3990igzag;\u699A\u0380cefoprs\u3A36\u3A3B\u3A56\u3A5B\u3A54\u3A61\u3A6Airc;\u4175\u0100di\u3A40\u3A51\u0100bg\u3A45\u3A49ar;\u6A5Fe\u0100;q\u15FA\u3A4F;\u6259erp;\u6118r;\uC000\u{1D534}pf;\uC000\u{1D568}\u0100;e\u1479\u3A66at\xE8\u1479cr;\uC000\u{1D4CC}\u0AE3\u178E\u3A87\0\u3A8B\0\u3A90\u3A9B\0\0\u3A9D\u3AA8\u3AAB\u3AAF\0\0\u3AC3\u3ACE\0\u3AD8\u17DC\u17DFtr\xE9\u17D1r;\uC000\u{1D535}\u0100Aa\u3A94\u3A97r\xF2\u03C3r\xF2\u09F6;\u43BE\u0100Aa\u3AA1\u3AA4r\xF2\u03B8r\xF2\u09EBa\xF0\u2713is;\u62FB\u0180dpt\u17A4\u3AB5\u3ABE\u0100fl\u3ABA\u17A9;\uC000\u{1D569}im\xE5\u17B2\u0100Aa\u3AC7\u3ACAr\xF2\u03CEr\xF2\u0A01\u0100cq\u3AD2\u17B8r;\uC000\u{1D4CD}\u0100pt\u17D6\u3ADCr\xE9\u17D4\u0400acefiosu\u3AF0\u3AFD\u3B08\u3B0C\u3B11\u3B15\u3B1B\u3B21c\u0100uy\u3AF6\u3AFBte\u803B\xFD\u40FD;\u444F\u0100iy\u3B02\u3B06rc;\u4177;\u444Bn\u803B\xA5\u40A5r;\uC000\u{1D536}cy;\u4457pf;\uC000\u{1D56A}cr;\uC000\u{1D4CE}\u0100cm\u3B26\u3B29y;\u444El\u803B\xFF\u40FF\u0500acdefhiosw\u3B42\u3B48\u3B54\u3B58\u3B64\u3B69\u3B6D\u3B74\u3B7A\u3B80cute;\u417A\u0100ay\u3B4D\u3B52ron;\u417E;\u4437ot;\u417C\u0100et\u3B5D\u3B61tr\xE6\u155Fa;\u43B6r;\uC000\u{1D537}cy;\u4436grarr;\u61DDpf;\uC000\u{1D56B}cr;\uC000\u{1D4CF}\u0100jn\u3B85\u3B87;\u600Dj;\u600C'.split("").map((c) => c.charCodeAt(0))
 );
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/generated/decode-data-xml.js
+// node_modules/entities/lib/esm/generated/decode-data-xml.js
 var decode_data_xml_default = new Uint16Array(
   // prettier-ignore
   "\u0200aglq	\x1B\u026D\0\0p;\u4026os;\u4027t;\u403Et;\u403Cuot;\u4022".split("").map((c) => c.charCodeAt(0))
 );
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/decode_codepoint.js
+// node_modules/entities/lib/esm/decode_codepoint.js
 var _a;
 var decodeMap = /* @__PURE__ */ new Map([
   [0, 65533],
@@ -14538,7 +14979,7 @@ function replaceCodePoint(codePoint) {
   return (_a2 = decodeMap.get(codePoint)) !== null && _a2 !== void 0 ? _a2 : codePoint;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/decode.js
+// node_modules/entities/lib/esm/decode.js
 var CharCodes;
 (function(CharCodes2) {
   CharCodes2[CharCodes2["NUM"] = 35] = "NUM";
@@ -14908,7 +15349,7 @@ function decodeHTMLStrict(str) {
   return htmlDecoder(str, DecodingMode.Strict);
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/generated/encode-html.js
+// node_modules/entities/lib/esm/generated/encode-html.js
 function restoreDiff(arr) {
   for (let i = 1; i < arr.length; i++) {
     arr[i][0] += arr[i - 1][0] + 1;
@@ -14917,7 +15358,7 @@ function restoreDiff(arr) {
 }
 var encode_html_default = new Map(/* @__PURE__ */ restoreDiff([[9, "&Tab;"], [0, "&NewLine;"], [22, "&excl;"], [0, "&quot;"], [0, "&num;"], [0, "&dollar;"], [0, "&percnt;"], [0, "&amp;"], [0, "&apos;"], [0, "&lpar;"], [0, "&rpar;"], [0, "&ast;"], [0, "&plus;"], [0, "&comma;"], [1, "&period;"], [0, "&sol;"], [10, "&colon;"], [0, "&semi;"], [0, { v: "&lt;", n: 8402, o: "&nvlt;" }], [0, { v: "&equals;", n: 8421, o: "&bne;" }], [0, { v: "&gt;", n: 8402, o: "&nvgt;" }], [0, "&quest;"], [0, "&commat;"], [26, "&lbrack;"], [0, "&bsol;"], [0, "&rbrack;"], [0, "&Hat;"], [0, "&lowbar;"], [0, "&DiacriticalGrave;"], [5, { n: 106, o: "&fjlig;" }], [20, "&lbrace;"], [0, "&verbar;"], [0, "&rbrace;"], [34, "&nbsp;"], [0, "&iexcl;"], [0, "&cent;"], [0, "&pound;"], [0, "&curren;"], [0, "&yen;"], [0, "&brvbar;"], [0, "&sect;"], [0, "&die;"], [0, "&copy;"], [0, "&ordf;"], [0, "&laquo;"], [0, "&not;"], [0, "&shy;"], [0, "&circledR;"], [0, "&macr;"], [0, "&deg;"], [0, "&PlusMinus;"], [0, "&sup2;"], [0, "&sup3;"], [0, "&acute;"], [0, "&micro;"], [0, "&para;"], [0, "&centerdot;"], [0, "&cedil;"], [0, "&sup1;"], [0, "&ordm;"], [0, "&raquo;"], [0, "&frac14;"], [0, "&frac12;"], [0, "&frac34;"], [0, "&iquest;"], [0, "&Agrave;"], [0, "&Aacute;"], [0, "&Acirc;"], [0, "&Atilde;"], [0, "&Auml;"], [0, "&angst;"], [0, "&AElig;"], [0, "&Ccedil;"], [0, "&Egrave;"], [0, "&Eacute;"], [0, "&Ecirc;"], [0, "&Euml;"], [0, "&Igrave;"], [0, "&Iacute;"], [0, "&Icirc;"], [0, "&Iuml;"], [0, "&ETH;"], [0, "&Ntilde;"], [0, "&Ograve;"], [0, "&Oacute;"], [0, "&Ocirc;"], [0, "&Otilde;"], [0, "&Ouml;"], [0, "&times;"], [0, "&Oslash;"], [0, "&Ugrave;"], [0, "&Uacute;"], [0, "&Ucirc;"], [0, "&Uuml;"], [0, "&Yacute;"], [0, "&THORN;"], [0, "&szlig;"], [0, "&agrave;"], [0, "&aacute;"], [0, "&acirc;"], [0, "&atilde;"], [0, "&auml;"], [0, "&aring;"], [0, "&aelig;"], [0, "&ccedil;"], [0, "&egrave;"], [0, "&eacute;"], [0, "&ecirc;"], [0, "&euml;"], [0, "&igrave;"], [0, "&iacute;"], [0, "&icirc;"], [0, "&iuml;"], [0, "&eth;"], [0, "&ntilde;"], [0, "&ograve;"], [0, "&oacute;"], [0, "&ocirc;"], [0, "&otilde;"], [0, "&ouml;"], [0, "&div;"], [0, "&oslash;"], [0, "&ugrave;"], [0, "&uacute;"], [0, "&ucirc;"], [0, "&uuml;"], [0, "&yacute;"], [0, "&thorn;"], [0, "&yuml;"], [0, "&Amacr;"], [0, "&amacr;"], [0, "&Abreve;"], [0, "&abreve;"], [0, "&Aogon;"], [0, "&aogon;"], [0, "&Cacute;"], [0, "&cacute;"], [0, "&Ccirc;"], [0, "&ccirc;"], [0, "&Cdot;"], [0, "&cdot;"], [0, "&Ccaron;"], [0, "&ccaron;"], [0, "&Dcaron;"], [0, "&dcaron;"], [0, "&Dstrok;"], [0, "&dstrok;"], [0, "&Emacr;"], [0, "&emacr;"], [2, "&Edot;"], [0, "&edot;"], [0, "&Eogon;"], [0, "&eogon;"], [0, "&Ecaron;"], [0, "&ecaron;"], [0, "&Gcirc;"], [0, "&gcirc;"], [0, "&Gbreve;"], [0, "&gbreve;"], [0, "&Gdot;"], [0, "&gdot;"], [0, "&Gcedil;"], [1, "&Hcirc;"], [0, "&hcirc;"], [0, "&Hstrok;"], [0, "&hstrok;"], [0, "&Itilde;"], [0, "&itilde;"], [0, "&Imacr;"], [0, "&imacr;"], [2, "&Iogon;"], [0, "&iogon;"], [0, "&Idot;"], [0, "&imath;"], [0, "&IJlig;"], [0, "&ijlig;"], [0, "&Jcirc;"], [0, "&jcirc;"], [0, "&Kcedil;"], [0, "&kcedil;"], [0, "&kgreen;"], [0, "&Lacute;"], [0, "&lacute;"], [0, "&Lcedil;"], [0, "&lcedil;"], [0, "&Lcaron;"], [0, "&lcaron;"], [0, "&Lmidot;"], [0, "&lmidot;"], [0, "&Lstrok;"], [0, "&lstrok;"], [0, "&Nacute;"], [0, "&nacute;"], [0, "&Ncedil;"], [0, "&ncedil;"], [0, "&Ncaron;"], [0, "&ncaron;"], [0, "&napos;"], [0, "&ENG;"], [0, "&eng;"], [0, "&Omacr;"], [0, "&omacr;"], [2, "&Odblac;"], [0, "&odblac;"], [0, "&OElig;"], [0, "&oelig;"], [0, "&Racute;"], [0, "&racute;"], [0, "&Rcedil;"], [0, "&rcedil;"], [0, "&Rcaron;"], [0, "&rcaron;"], [0, "&Sacute;"], [0, "&sacute;"], [0, "&Scirc;"], [0, "&scirc;"], [0, "&Scedil;"], [0, "&scedil;"], [0, "&Scaron;"], [0, "&scaron;"], [0, "&Tcedil;"], [0, "&tcedil;"], [0, "&Tcaron;"], [0, "&tcaron;"], [0, "&Tstrok;"], [0, "&tstrok;"], [0, "&Utilde;"], [0, "&utilde;"], [0, "&Umacr;"], [0, "&umacr;"], [0, "&Ubreve;"], [0, "&ubreve;"], [0, "&Uring;"], [0, "&uring;"], [0, "&Udblac;"], [0, "&udblac;"], [0, "&Uogon;"], [0, "&uogon;"], [0, "&Wcirc;"], [0, "&wcirc;"], [0, "&Ycirc;"], [0, "&ycirc;"], [0, "&Yuml;"], [0, "&Zacute;"], [0, "&zacute;"], [0, "&Zdot;"], [0, "&zdot;"], [0, "&Zcaron;"], [0, "&zcaron;"], [19, "&fnof;"], [34, "&imped;"], [63, "&gacute;"], [65, "&jmath;"], [142, "&circ;"], [0, "&caron;"], [16, "&breve;"], [0, "&DiacriticalDot;"], [0, "&ring;"], [0, "&ogon;"], [0, "&DiacriticalTilde;"], [0, "&dblac;"], [51, "&DownBreve;"], [127, "&Alpha;"], [0, "&Beta;"], [0, "&Gamma;"], [0, "&Delta;"], [0, "&Epsilon;"], [0, "&Zeta;"], [0, "&Eta;"], [0, "&Theta;"], [0, "&Iota;"], [0, "&Kappa;"], [0, "&Lambda;"], [0, "&Mu;"], [0, "&Nu;"], [0, "&Xi;"], [0, "&Omicron;"], [0, "&Pi;"], [0, "&Rho;"], [1, "&Sigma;"], [0, "&Tau;"], [0, "&Upsilon;"], [0, "&Phi;"], [0, "&Chi;"], [0, "&Psi;"], [0, "&ohm;"], [7, "&alpha;"], [0, "&beta;"], [0, "&gamma;"], [0, "&delta;"], [0, "&epsi;"], [0, "&zeta;"], [0, "&eta;"], [0, "&theta;"], [0, "&iota;"], [0, "&kappa;"], [0, "&lambda;"], [0, "&mu;"], [0, "&nu;"], [0, "&xi;"], [0, "&omicron;"], [0, "&pi;"], [0, "&rho;"], [0, "&sigmaf;"], [0, "&sigma;"], [0, "&tau;"], [0, "&upsi;"], [0, "&phi;"], [0, "&chi;"], [0, "&psi;"], [0, "&omega;"], [7, "&thetasym;"], [0, "&Upsi;"], [2, "&phiv;"], [0, "&piv;"], [5, "&Gammad;"], [0, "&digamma;"], [18, "&kappav;"], [0, "&rhov;"], [3, "&epsiv;"], [0, "&backepsilon;"], [10, "&IOcy;"], [0, "&DJcy;"], [0, "&GJcy;"], [0, "&Jukcy;"], [0, "&DScy;"], [0, "&Iukcy;"], [0, "&YIcy;"], [0, "&Jsercy;"], [0, "&LJcy;"], [0, "&NJcy;"], [0, "&TSHcy;"], [0, "&KJcy;"], [1, "&Ubrcy;"], [0, "&DZcy;"], [0, "&Acy;"], [0, "&Bcy;"], [0, "&Vcy;"], [0, "&Gcy;"], [0, "&Dcy;"], [0, "&IEcy;"], [0, "&ZHcy;"], [0, "&Zcy;"], [0, "&Icy;"], [0, "&Jcy;"], [0, "&Kcy;"], [0, "&Lcy;"], [0, "&Mcy;"], [0, "&Ncy;"], [0, "&Ocy;"], [0, "&Pcy;"], [0, "&Rcy;"], [0, "&Scy;"], [0, "&Tcy;"], [0, "&Ucy;"], [0, "&Fcy;"], [0, "&KHcy;"], [0, "&TScy;"], [0, "&CHcy;"], [0, "&SHcy;"], [0, "&SHCHcy;"], [0, "&HARDcy;"], [0, "&Ycy;"], [0, "&SOFTcy;"], [0, "&Ecy;"], [0, "&YUcy;"], [0, "&YAcy;"], [0, "&acy;"], [0, "&bcy;"], [0, "&vcy;"], [0, "&gcy;"], [0, "&dcy;"], [0, "&iecy;"], [0, "&zhcy;"], [0, "&zcy;"], [0, "&icy;"], [0, "&jcy;"], [0, "&kcy;"], [0, "&lcy;"], [0, "&mcy;"], [0, "&ncy;"], [0, "&ocy;"], [0, "&pcy;"], [0, "&rcy;"], [0, "&scy;"], [0, "&tcy;"], [0, "&ucy;"], [0, "&fcy;"], [0, "&khcy;"], [0, "&tscy;"], [0, "&chcy;"], [0, "&shcy;"], [0, "&shchcy;"], [0, "&hardcy;"], [0, "&ycy;"], [0, "&softcy;"], [0, "&ecy;"], [0, "&yucy;"], [0, "&yacy;"], [1, "&iocy;"], [0, "&djcy;"], [0, "&gjcy;"], [0, "&jukcy;"], [0, "&dscy;"], [0, "&iukcy;"], [0, "&yicy;"], [0, "&jsercy;"], [0, "&ljcy;"], [0, "&njcy;"], [0, "&tshcy;"], [0, "&kjcy;"], [1, "&ubrcy;"], [0, "&dzcy;"], [7074, "&ensp;"], [0, "&emsp;"], [0, "&emsp13;"], [0, "&emsp14;"], [1, "&numsp;"], [0, "&puncsp;"], [0, "&ThinSpace;"], [0, "&hairsp;"], [0, "&NegativeMediumSpace;"], [0, "&zwnj;"], [0, "&zwj;"], [0, "&lrm;"], [0, "&rlm;"], [0, "&dash;"], [2, "&ndash;"], [0, "&mdash;"], [0, "&horbar;"], [0, "&Verbar;"], [1, "&lsquo;"], [0, "&CloseCurlyQuote;"], [0, "&lsquor;"], [1, "&ldquo;"], [0, "&CloseCurlyDoubleQuote;"], [0, "&bdquo;"], [1, "&dagger;"], [0, "&Dagger;"], [0, "&bull;"], [2, "&nldr;"], [0, "&hellip;"], [9, "&permil;"], [0, "&pertenk;"], [0, "&prime;"], [0, "&Prime;"], [0, "&tprime;"], [0, "&backprime;"], [3, "&lsaquo;"], [0, "&rsaquo;"], [3, "&oline;"], [2, "&caret;"], [1, "&hybull;"], [0, "&frasl;"], [10, "&bsemi;"], [7, "&qprime;"], [7, { v: "&MediumSpace;", n: 8202, o: "&ThickSpace;" }], [0, "&NoBreak;"], [0, "&af;"], [0, "&InvisibleTimes;"], [0, "&ic;"], [72, "&euro;"], [46, "&tdot;"], [0, "&DotDot;"], [37, "&complexes;"], [2, "&incare;"], [4, "&gscr;"], [0, "&hamilt;"], [0, "&Hfr;"], [0, "&Hopf;"], [0, "&planckh;"], [0, "&hbar;"], [0, "&imagline;"], [0, "&Ifr;"], [0, "&lagran;"], [0, "&ell;"], [1, "&naturals;"], [0, "&numero;"], [0, "&copysr;"], [0, "&weierp;"], [0, "&Popf;"], [0, "&Qopf;"], [0, "&realine;"], [0, "&real;"], [0, "&reals;"], [0, "&rx;"], [3, "&trade;"], [1, "&integers;"], [2, "&mho;"], [0, "&zeetrf;"], [0, "&iiota;"], [2, "&bernou;"], [0, "&Cayleys;"], [1, "&escr;"], [0, "&Escr;"], [0, "&Fouriertrf;"], [1, "&Mellintrf;"], [0, "&order;"], [0, "&alefsym;"], [0, "&beth;"], [0, "&gimel;"], [0, "&daleth;"], [12, "&CapitalDifferentialD;"], [0, "&dd;"], [0, "&ee;"], [0, "&ii;"], [10, "&frac13;"], [0, "&frac23;"], [0, "&frac15;"], [0, "&frac25;"], [0, "&frac35;"], [0, "&frac45;"], [0, "&frac16;"], [0, "&frac56;"], [0, "&frac18;"], [0, "&frac38;"], [0, "&frac58;"], [0, "&frac78;"], [49, "&larr;"], [0, "&ShortUpArrow;"], [0, "&rarr;"], [0, "&darr;"], [0, "&harr;"], [0, "&updownarrow;"], [0, "&nwarr;"], [0, "&nearr;"], [0, "&LowerRightArrow;"], [0, "&LowerLeftArrow;"], [0, "&nlarr;"], [0, "&nrarr;"], [1, { v: "&rarrw;", n: 824, o: "&nrarrw;" }], [0, "&Larr;"], [0, "&Uarr;"], [0, "&Rarr;"], [0, "&Darr;"], [0, "&larrtl;"], [0, "&rarrtl;"], [0, "&LeftTeeArrow;"], [0, "&mapstoup;"], [0, "&map;"], [0, "&DownTeeArrow;"], [1, "&hookleftarrow;"], [0, "&hookrightarrow;"], [0, "&larrlp;"], [0, "&looparrowright;"], [0, "&harrw;"], [0, "&nharr;"], [1, "&lsh;"], [0, "&rsh;"], [0, "&ldsh;"], [0, "&rdsh;"], [1, "&crarr;"], [0, "&cularr;"], [0, "&curarr;"], [2, "&circlearrowleft;"], [0, "&circlearrowright;"], [0, "&leftharpoonup;"], [0, "&DownLeftVector;"], [0, "&RightUpVector;"], [0, "&LeftUpVector;"], [0, "&rharu;"], [0, "&DownRightVector;"], [0, "&dharr;"], [0, "&dharl;"], [0, "&RightArrowLeftArrow;"], [0, "&udarr;"], [0, "&LeftArrowRightArrow;"], [0, "&leftleftarrows;"], [0, "&upuparrows;"], [0, "&rightrightarrows;"], [0, "&ddarr;"], [0, "&leftrightharpoons;"], [0, "&Equilibrium;"], [0, "&nlArr;"], [0, "&nhArr;"], [0, "&nrArr;"], [0, "&DoubleLeftArrow;"], [0, "&DoubleUpArrow;"], [0, "&DoubleRightArrow;"], [0, "&dArr;"], [0, "&DoubleLeftRightArrow;"], [0, "&DoubleUpDownArrow;"], [0, "&nwArr;"], [0, "&neArr;"], [0, "&seArr;"], [0, "&swArr;"], [0, "&lAarr;"], [0, "&rAarr;"], [1, "&zigrarr;"], [6, "&larrb;"], [0, "&rarrb;"], [15, "&DownArrowUpArrow;"], [7, "&loarr;"], [0, "&roarr;"], [0, "&hoarr;"], [0, "&forall;"], [0, "&comp;"], [0, { v: "&part;", n: 824, o: "&npart;" }], [0, "&exist;"], [0, "&nexist;"], [0, "&empty;"], [1, "&Del;"], [0, "&Element;"], [0, "&NotElement;"], [1, "&ni;"], [0, "&notni;"], [2, "&prod;"], [0, "&coprod;"], [0, "&sum;"], [0, "&minus;"], [0, "&MinusPlus;"], [0, "&dotplus;"], [1, "&Backslash;"], [0, "&lowast;"], [0, "&compfn;"], [1, "&radic;"], [2, "&prop;"], [0, "&infin;"], [0, "&angrt;"], [0, { v: "&ang;", n: 8402, o: "&nang;" }], [0, "&angmsd;"], [0, "&angsph;"], [0, "&mid;"], [0, "&nmid;"], [0, "&DoubleVerticalBar;"], [0, "&NotDoubleVerticalBar;"], [0, "&and;"], [0, "&or;"], [0, { v: "&cap;", n: 65024, o: "&caps;" }], [0, { v: "&cup;", n: 65024, o: "&cups;" }], [0, "&int;"], [0, "&Int;"], [0, "&iiint;"], [0, "&conint;"], [0, "&Conint;"], [0, "&Cconint;"], [0, "&cwint;"], [0, "&ClockwiseContourIntegral;"], [0, "&awconint;"], [0, "&there4;"], [0, "&becaus;"], [0, "&ratio;"], [0, "&Colon;"], [0, "&dotminus;"], [1, "&mDDot;"], [0, "&homtht;"], [0, { v: "&sim;", n: 8402, o: "&nvsim;" }], [0, { v: "&backsim;", n: 817, o: "&race;" }], [0, { v: "&ac;", n: 819, o: "&acE;" }], [0, "&acd;"], [0, "&VerticalTilde;"], [0, "&NotTilde;"], [0, { v: "&eqsim;", n: 824, o: "&nesim;" }], [0, "&sime;"], [0, "&NotTildeEqual;"], [0, "&cong;"], [0, "&simne;"], [0, "&ncong;"], [0, "&ap;"], [0, "&nap;"], [0, "&ape;"], [0, { v: "&apid;", n: 824, o: "&napid;" }], [0, "&backcong;"], [0, { v: "&asympeq;", n: 8402, o: "&nvap;" }], [0, { v: "&bump;", n: 824, o: "&nbump;" }], [0, { v: "&bumpe;", n: 824, o: "&nbumpe;" }], [0, { v: "&doteq;", n: 824, o: "&nedot;" }], [0, "&doteqdot;"], [0, "&efDot;"], [0, "&erDot;"], [0, "&Assign;"], [0, "&ecolon;"], [0, "&ecir;"], [0, "&circeq;"], [1, "&wedgeq;"], [0, "&veeeq;"], [1, "&triangleq;"], [2, "&equest;"], [0, "&ne;"], [0, { v: "&Congruent;", n: 8421, o: "&bnequiv;" }], [0, "&nequiv;"], [1, { v: "&le;", n: 8402, o: "&nvle;" }], [0, { v: "&ge;", n: 8402, o: "&nvge;" }], [0, { v: "&lE;", n: 824, o: "&nlE;" }], [0, { v: "&gE;", n: 824, o: "&ngE;" }], [0, { v: "&lnE;", n: 65024, o: "&lvertneqq;" }], [0, { v: "&gnE;", n: 65024, o: "&gvertneqq;" }], [0, { v: "&ll;", n: new Map(/* @__PURE__ */ restoreDiff([[824, "&nLtv;"], [7577, "&nLt;"]])) }], [0, { v: "&gg;", n: new Map(/* @__PURE__ */ restoreDiff([[824, "&nGtv;"], [7577, "&nGt;"]])) }], [0, "&between;"], [0, "&NotCupCap;"], [0, "&nless;"], [0, "&ngt;"], [0, "&nle;"], [0, "&nge;"], [0, "&lesssim;"], [0, "&GreaterTilde;"], [0, "&nlsim;"], [0, "&ngsim;"], [0, "&LessGreater;"], [0, "&gl;"], [0, "&NotLessGreater;"], [0, "&NotGreaterLess;"], [0, "&pr;"], [0, "&sc;"], [0, "&prcue;"], [0, "&sccue;"], [0, "&PrecedesTilde;"], [0, { v: "&scsim;", n: 824, o: "&NotSucceedsTilde;" }], [0, "&NotPrecedes;"], [0, "&NotSucceeds;"], [0, { v: "&sub;", n: 8402, o: "&NotSubset;" }], [0, { v: "&sup;", n: 8402, o: "&NotSuperset;" }], [0, "&nsub;"], [0, "&nsup;"], [0, "&sube;"], [0, "&supe;"], [0, "&NotSubsetEqual;"], [0, "&NotSupersetEqual;"], [0, { v: "&subne;", n: 65024, o: "&varsubsetneq;" }], [0, { v: "&supne;", n: 65024, o: "&varsupsetneq;" }], [1, "&cupdot;"], [0, "&UnionPlus;"], [0, { v: "&sqsub;", n: 824, o: "&NotSquareSubset;" }], [0, { v: "&sqsup;", n: 824, o: "&NotSquareSuperset;" }], [0, "&sqsube;"], [0, "&sqsupe;"], [0, { v: "&sqcap;", n: 65024, o: "&sqcaps;" }], [0, { v: "&sqcup;", n: 65024, o: "&sqcups;" }], [0, "&CirclePlus;"], [0, "&CircleMinus;"], [0, "&CircleTimes;"], [0, "&osol;"], [0, "&CircleDot;"], [0, "&circledcirc;"], [0, "&circledast;"], [1, "&circleddash;"], [0, "&boxplus;"], [0, "&boxminus;"], [0, "&boxtimes;"], [0, "&dotsquare;"], [0, "&RightTee;"], [0, "&dashv;"], [0, "&DownTee;"], [0, "&bot;"], [1, "&models;"], [0, "&DoubleRightTee;"], [0, "&Vdash;"], [0, "&Vvdash;"], [0, "&VDash;"], [0, "&nvdash;"], [0, "&nvDash;"], [0, "&nVdash;"], [0, "&nVDash;"], [0, "&prurel;"], [1, "&LeftTriangle;"], [0, "&RightTriangle;"], [0, { v: "&LeftTriangleEqual;", n: 8402, o: "&nvltrie;" }], [0, { v: "&RightTriangleEqual;", n: 8402, o: "&nvrtrie;" }], [0, "&origof;"], [0, "&imof;"], [0, "&multimap;"], [0, "&hercon;"], [0, "&intcal;"], [0, "&veebar;"], [1, "&barvee;"], [0, "&angrtvb;"], [0, "&lrtri;"], [0, "&bigwedge;"], [0, "&bigvee;"], [0, "&bigcap;"], [0, "&bigcup;"], [0, "&diam;"], [0, "&sdot;"], [0, "&sstarf;"], [0, "&divideontimes;"], [0, "&bowtie;"], [0, "&ltimes;"], [0, "&rtimes;"], [0, "&leftthreetimes;"], [0, "&rightthreetimes;"], [0, "&backsimeq;"], [0, "&curlyvee;"], [0, "&curlywedge;"], [0, "&Sub;"], [0, "&Sup;"], [0, "&Cap;"], [0, "&Cup;"], [0, "&fork;"], [0, "&epar;"], [0, "&lessdot;"], [0, "&gtdot;"], [0, { v: "&Ll;", n: 824, o: "&nLl;" }], [0, { v: "&Gg;", n: 824, o: "&nGg;" }], [0, { v: "&leg;", n: 65024, o: "&lesg;" }], [0, { v: "&gel;", n: 65024, o: "&gesl;" }], [2, "&cuepr;"], [0, "&cuesc;"], [0, "&NotPrecedesSlantEqual;"], [0, "&NotSucceedsSlantEqual;"], [0, "&NotSquareSubsetEqual;"], [0, "&NotSquareSupersetEqual;"], [2, "&lnsim;"], [0, "&gnsim;"], [0, "&precnsim;"], [0, "&scnsim;"], [0, "&nltri;"], [0, "&NotRightTriangle;"], [0, "&nltrie;"], [0, "&NotRightTriangleEqual;"], [0, "&vellip;"], [0, "&ctdot;"], [0, "&utdot;"], [0, "&dtdot;"], [0, "&disin;"], [0, "&isinsv;"], [0, "&isins;"], [0, { v: "&isindot;", n: 824, o: "&notindot;" }], [0, "&notinvc;"], [0, "&notinvb;"], [1, { v: "&isinE;", n: 824, o: "&notinE;" }], [0, "&nisd;"], [0, "&xnis;"], [0, "&nis;"], [0, "&notnivc;"], [0, "&notnivb;"], [6, "&barwed;"], [0, "&Barwed;"], [1, "&lceil;"], [0, "&rceil;"], [0, "&LeftFloor;"], [0, "&rfloor;"], [0, "&drcrop;"], [0, "&dlcrop;"], [0, "&urcrop;"], [0, "&ulcrop;"], [0, "&bnot;"], [1, "&profline;"], [0, "&profsurf;"], [1, "&telrec;"], [0, "&target;"], [5, "&ulcorn;"], [0, "&urcorn;"], [0, "&dlcorn;"], [0, "&drcorn;"], [2, "&frown;"], [0, "&smile;"], [9, "&cylcty;"], [0, "&profalar;"], [7, "&topbot;"], [6, "&ovbar;"], [1, "&solbar;"], [60, "&angzarr;"], [51, "&lmoustache;"], [0, "&rmoustache;"], [2, "&OverBracket;"], [0, "&bbrk;"], [0, "&bbrktbrk;"], [37, "&OverParenthesis;"], [0, "&UnderParenthesis;"], [0, "&OverBrace;"], [0, "&UnderBrace;"], [2, "&trpezium;"], [4, "&elinters;"], [59, "&blank;"], [164, "&circledS;"], [55, "&boxh;"], [1, "&boxv;"], [9, "&boxdr;"], [3, "&boxdl;"], [3, "&boxur;"], [3, "&boxul;"], [3, "&boxvr;"], [7, "&boxvl;"], [7, "&boxhd;"], [7, "&boxhu;"], [7, "&boxvh;"], [19, "&boxH;"], [0, "&boxV;"], [0, "&boxdR;"], [0, "&boxDr;"], [0, "&boxDR;"], [0, "&boxdL;"], [0, "&boxDl;"], [0, "&boxDL;"], [0, "&boxuR;"], [0, "&boxUr;"], [0, "&boxUR;"], [0, "&boxuL;"], [0, "&boxUl;"], [0, "&boxUL;"], [0, "&boxvR;"], [0, "&boxVr;"], [0, "&boxVR;"], [0, "&boxvL;"], [0, "&boxVl;"], [0, "&boxVL;"], [0, "&boxHd;"], [0, "&boxhD;"], [0, "&boxHD;"], [0, "&boxHu;"], [0, "&boxhU;"], [0, "&boxHU;"], [0, "&boxvH;"], [0, "&boxVh;"], [0, "&boxVH;"], [19, "&uhblk;"], [3, "&lhblk;"], [3, "&block;"], [8, "&blk14;"], [0, "&blk12;"], [0, "&blk34;"], [13, "&square;"], [8, "&blacksquare;"], [0, "&EmptyVerySmallSquare;"], [1, "&rect;"], [0, "&marker;"], [2, "&fltns;"], [1, "&bigtriangleup;"], [0, "&blacktriangle;"], [0, "&triangle;"], [2, "&blacktriangleright;"], [0, "&rtri;"], [3, "&bigtriangledown;"], [0, "&blacktriangledown;"], [0, "&dtri;"], [2, "&blacktriangleleft;"], [0, "&ltri;"], [6, "&loz;"], [0, "&cir;"], [32, "&tridot;"], [2, "&bigcirc;"], [8, "&ultri;"], [0, "&urtri;"], [0, "&lltri;"], [0, "&EmptySmallSquare;"], [0, "&FilledSmallSquare;"], [8, "&bigstar;"], [0, "&star;"], [7, "&phone;"], [49, "&female;"], [1, "&male;"], [29, "&spades;"], [2, "&clubs;"], [1, "&hearts;"], [0, "&diamondsuit;"], [3, "&sung;"], [2, "&flat;"], [0, "&natural;"], [0, "&sharp;"], [163, "&check;"], [3, "&cross;"], [8, "&malt;"], [21, "&sext;"], [33, "&VerticalSeparator;"], [25, "&lbbrk;"], [0, "&rbbrk;"], [84, "&bsolhsub;"], [0, "&suphsol;"], [28, "&LeftDoubleBracket;"], [0, "&RightDoubleBracket;"], [0, "&lang;"], [0, "&rang;"], [0, "&Lang;"], [0, "&Rang;"], [0, "&loang;"], [0, "&roang;"], [7, "&longleftarrow;"], [0, "&longrightarrow;"], [0, "&longleftrightarrow;"], [0, "&DoubleLongLeftArrow;"], [0, "&DoubleLongRightArrow;"], [0, "&DoubleLongLeftRightArrow;"], [1, "&longmapsto;"], [2, "&dzigrarr;"], [258, "&nvlArr;"], [0, "&nvrArr;"], [0, "&nvHarr;"], [0, "&Map;"], [6, "&lbarr;"], [0, "&bkarow;"], [0, "&lBarr;"], [0, "&dbkarow;"], [0, "&drbkarow;"], [0, "&DDotrahd;"], [0, "&UpArrowBar;"], [0, "&DownArrowBar;"], [2, "&Rarrtl;"], [2, "&latail;"], [0, "&ratail;"], [0, "&lAtail;"], [0, "&rAtail;"], [0, "&larrfs;"], [0, "&rarrfs;"], [0, "&larrbfs;"], [0, "&rarrbfs;"], [2, "&nwarhk;"], [0, "&nearhk;"], [0, "&hksearow;"], [0, "&hkswarow;"], [0, "&nwnear;"], [0, "&nesear;"], [0, "&seswar;"], [0, "&swnwar;"], [8, { v: "&rarrc;", n: 824, o: "&nrarrc;" }], [1, "&cudarrr;"], [0, "&ldca;"], [0, "&rdca;"], [0, "&cudarrl;"], [0, "&larrpl;"], [2, "&curarrm;"], [0, "&cularrp;"], [7, "&rarrpl;"], [2, "&harrcir;"], [0, "&Uarrocir;"], [0, "&lurdshar;"], [0, "&ldrushar;"], [2, "&LeftRightVector;"], [0, "&RightUpDownVector;"], [0, "&DownLeftRightVector;"], [0, "&LeftUpDownVector;"], [0, "&LeftVectorBar;"], [0, "&RightVectorBar;"], [0, "&RightUpVectorBar;"], [0, "&RightDownVectorBar;"], [0, "&DownLeftVectorBar;"], [0, "&DownRightVectorBar;"], [0, "&LeftUpVectorBar;"], [0, "&LeftDownVectorBar;"], [0, "&LeftTeeVector;"], [0, "&RightTeeVector;"], [0, "&RightUpTeeVector;"], [0, "&RightDownTeeVector;"], [0, "&DownLeftTeeVector;"], [0, "&DownRightTeeVector;"], [0, "&LeftUpTeeVector;"], [0, "&LeftDownTeeVector;"], [0, "&lHar;"], [0, "&uHar;"], [0, "&rHar;"], [0, "&dHar;"], [0, "&luruhar;"], [0, "&ldrdhar;"], [0, "&ruluhar;"], [0, "&rdldhar;"], [0, "&lharul;"], [0, "&llhard;"], [0, "&rharul;"], [0, "&lrhard;"], [0, "&udhar;"], [0, "&duhar;"], [0, "&RoundImplies;"], [0, "&erarr;"], [0, "&simrarr;"], [0, "&larrsim;"], [0, "&rarrsim;"], [0, "&rarrap;"], [0, "&ltlarr;"], [1, "&gtrarr;"], [0, "&subrarr;"], [1, "&suplarr;"], [0, "&lfisht;"], [0, "&rfisht;"], [0, "&ufisht;"], [0, "&dfisht;"], [5, "&lopar;"], [0, "&ropar;"], [4, "&lbrke;"], [0, "&rbrke;"], [0, "&lbrkslu;"], [0, "&rbrksld;"], [0, "&lbrksld;"], [0, "&rbrkslu;"], [0, "&langd;"], [0, "&rangd;"], [0, "&lparlt;"], [0, "&rpargt;"], [0, "&gtlPar;"], [0, "&ltrPar;"], [3, "&vzigzag;"], [1, "&vangrt;"], [0, "&angrtvbd;"], [6, "&ange;"], [0, "&range;"], [0, "&dwangle;"], [0, "&uwangle;"], [0, "&angmsdaa;"], [0, "&angmsdab;"], [0, "&angmsdac;"], [0, "&angmsdad;"], [0, "&angmsdae;"], [0, "&angmsdaf;"], [0, "&angmsdag;"], [0, "&angmsdah;"], [0, "&bemptyv;"], [0, "&demptyv;"], [0, "&cemptyv;"], [0, "&raemptyv;"], [0, "&laemptyv;"], [0, "&ohbar;"], [0, "&omid;"], [0, "&opar;"], [1, "&operp;"], [1, "&olcross;"], [0, "&odsold;"], [1, "&olcir;"], [0, "&ofcir;"], [0, "&olt;"], [0, "&ogt;"], [0, "&cirscir;"], [0, "&cirE;"], [0, "&solb;"], [0, "&bsolb;"], [3, "&boxbox;"], [3, "&trisb;"], [0, "&rtriltri;"], [0, { v: "&LeftTriangleBar;", n: 824, o: "&NotLeftTriangleBar;" }], [0, { v: "&RightTriangleBar;", n: 824, o: "&NotRightTriangleBar;" }], [11, "&iinfin;"], [0, "&infintie;"], [0, "&nvinfin;"], [4, "&eparsl;"], [0, "&smeparsl;"], [0, "&eqvparsl;"], [5, "&blacklozenge;"], [8, "&RuleDelayed;"], [1, "&dsol;"], [9, "&bigodot;"], [0, "&bigoplus;"], [0, "&bigotimes;"], [1, "&biguplus;"], [1, "&bigsqcup;"], [5, "&iiiint;"], [0, "&fpartint;"], [2, "&cirfnint;"], [0, "&awint;"], [0, "&rppolint;"], [0, "&scpolint;"], [0, "&npolint;"], [0, "&pointint;"], [0, "&quatint;"], [0, "&intlarhk;"], [10, "&pluscir;"], [0, "&plusacir;"], [0, "&simplus;"], [0, "&plusdu;"], [0, "&plussim;"], [0, "&plustwo;"], [1, "&mcomma;"], [0, "&minusdu;"], [2, "&loplus;"], [0, "&roplus;"], [0, "&Cross;"], [0, "&timesd;"], [0, "&timesbar;"], [1, "&smashp;"], [0, "&lotimes;"], [0, "&rotimes;"], [0, "&otimesas;"], [0, "&Otimes;"], [0, "&odiv;"], [0, "&triplus;"], [0, "&triminus;"], [0, "&tritime;"], [0, "&intprod;"], [2, "&amalg;"], [0, "&capdot;"], [1, "&ncup;"], [0, "&ncap;"], [0, "&capand;"], [0, "&cupor;"], [0, "&cupcap;"], [0, "&capcup;"], [0, "&cupbrcap;"], [0, "&capbrcup;"], [0, "&cupcup;"], [0, "&capcap;"], [0, "&ccups;"], [0, "&ccaps;"], [2, "&ccupssm;"], [2, "&And;"], [0, "&Or;"], [0, "&andand;"], [0, "&oror;"], [0, "&orslope;"], [0, "&andslope;"], [1, "&andv;"], [0, "&orv;"], [0, "&andd;"], [0, "&ord;"], [1, "&wedbar;"], [6, "&sdote;"], [3, "&simdot;"], [2, { v: "&congdot;", n: 824, o: "&ncongdot;" }], [0, "&easter;"], [0, "&apacir;"], [0, { v: "&apE;", n: 824, o: "&napE;" }], [0, "&eplus;"], [0, "&pluse;"], [0, "&Esim;"], [0, "&Colone;"], [0, "&Equal;"], [1, "&ddotseq;"], [0, "&equivDD;"], [0, "&ltcir;"], [0, "&gtcir;"], [0, "&ltquest;"], [0, "&gtquest;"], [0, { v: "&leqslant;", n: 824, o: "&nleqslant;" }], [0, { v: "&geqslant;", n: 824, o: "&ngeqslant;" }], [0, "&lesdot;"], [0, "&gesdot;"], [0, "&lesdoto;"], [0, "&gesdoto;"], [0, "&lesdotor;"], [0, "&gesdotol;"], [0, "&lap;"], [0, "&gap;"], [0, "&lne;"], [0, "&gne;"], [0, "&lnap;"], [0, "&gnap;"], [0, "&lEg;"], [0, "&gEl;"], [0, "&lsime;"], [0, "&gsime;"], [0, "&lsimg;"], [0, "&gsiml;"], [0, "&lgE;"], [0, "&glE;"], [0, "&lesges;"], [0, "&gesles;"], [0, "&els;"], [0, "&egs;"], [0, "&elsdot;"], [0, "&egsdot;"], [0, "&el;"], [0, "&eg;"], [2, "&siml;"], [0, "&simg;"], [0, "&simlE;"], [0, "&simgE;"], [0, { v: "&LessLess;", n: 824, o: "&NotNestedLessLess;" }], [0, { v: "&GreaterGreater;", n: 824, o: "&NotNestedGreaterGreater;" }], [1, "&glj;"], [0, "&gla;"], [0, "&ltcc;"], [0, "&gtcc;"], [0, "&lescc;"], [0, "&gescc;"], [0, "&smt;"], [0, "&lat;"], [0, { v: "&smte;", n: 65024, o: "&smtes;" }], [0, { v: "&late;", n: 65024, o: "&lates;" }], [0, "&bumpE;"], [0, { v: "&PrecedesEqual;", n: 824, o: "&NotPrecedesEqual;" }], [0, { v: "&sce;", n: 824, o: "&NotSucceedsEqual;" }], [2, "&prE;"], [0, "&scE;"], [0, "&precneqq;"], [0, "&scnE;"], [0, "&prap;"], [0, "&scap;"], [0, "&precnapprox;"], [0, "&scnap;"], [0, "&Pr;"], [0, "&Sc;"], [0, "&subdot;"], [0, "&supdot;"], [0, "&subplus;"], [0, "&supplus;"], [0, "&submult;"], [0, "&supmult;"], [0, "&subedot;"], [0, "&supedot;"], [0, { v: "&subE;", n: 824, o: "&nsubE;" }], [0, { v: "&supE;", n: 824, o: "&nsupE;" }], [0, "&subsim;"], [0, "&supsim;"], [2, { v: "&subnE;", n: 65024, o: "&varsubsetneqq;" }], [0, { v: "&supnE;", n: 65024, o: "&varsupsetneqq;" }], [2, "&csub;"], [0, "&csup;"], [0, "&csube;"], [0, "&csupe;"], [0, "&subsup;"], [0, "&supsub;"], [0, "&subsub;"], [0, "&supsup;"], [0, "&suphsub;"], [0, "&supdsub;"], [0, "&forkv;"], [0, "&topfork;"], [0, "&mlcp;"], [8, "&Dashv;"], [1, "&Vdashl;"], [0, "&Barv;"], [0, "&vBar;"], [0, "&vBarv;"], [1, "&Vbar;"], [0, "&Not;"], [0, "&bNot;"], [0, "&rnmid;"], [0, "&cirmid;"], [0, "&midcir;"], [0, "&topcir;"], [0, "&nhpar;"], [0, "&parsim;"], [9, { v: "&parsl;", n: 8421, o: "&nparsl;" }], [44343, { n: new Map(/* @__PURE__ */ restoreDiff([[56476, "&Ascr;"], [1, "&Cscr;"], [0, "&Dscr;"], [2, "&Gscr;"], [2, "&Jscr;"], [0, "&Kscr;"], [2, "&Nscr;"], [0, "&Oscr;"], [0, "&Pscr;"], [0, "&Qscr;"], [1, "&Sscr;"], [0, "&Tscr;"], [0, "&Uscr;"], [0, "&Vscr;"], [0, "&Wscr;"], [0, "&Xscr;"], [0, "&Yscr;"], [0, "&Zscr;"], [0, "&ascr;"], [0, "&bscr;"], [0, "&cscr;"], [0, "&dscr;"], [1, "&fscr;"], [1, "&hscr;"], [0, "&iscr;"], [0, "&jscr;"], [0, "&kscr;"], [0, "&lscr;"], [0, "&mscr;"], [0, "&nscr;"], [1, "&pscr;"], [0, "&qscr;"], [0, "&rscr;"], [0, "&sscr;"], [0, "&tscr;"], [0, "&uscr;"], [0, "&vscr;"], [0, "&wscr;"], [0, "&xscr;"], [0, "&yscr;"], [0, "&zscr;"], [52, "&Afr;"], [0, "&Bfr;"], [1, "&Dfr;"], [0, "&Efr;"], [0, "&Ffr;"], [0, "&Gfr;"], [2, "&Jfr;"], [0, "&Kfr;"], [0, "&Lfr;"], [0, "&Mfr;"], [0, "&Nfr;"], [0, "&Ofr;"], [0, "&Pfr;"], [0, "&Qfr;"], [1, "&Sfr;"], [0, "&Tfr;"], [0, "&Ufr;"], [0, "&Vfr;"], [0, "&Wfr;"], [0, "&Xfr;"], [0, "&Yfr;"], [1, "&afr;"], [0, "&bfr;"], [0, "&cfr;"], [0, "&dfr;"], [0, "&efr;"], [0, "&ffr;"], [0, "&gfr;"], [0, "&hfr;"], [0, "&ifr;"], [0, "&jfr;"], [0, "&kfr;"], [0, "&lfr;"], [0, "&mfr;"], [0, "&nfr;"], [0, "&ofr;"], [0, "&pfr;"], [0, "&qfr;"], [0, "&rfr;"], [0, "&sfr;"], [0, "&tfr;"], [0, "&ufr;"], [0, "&vfr;"], [0, "&wfr;"], [0, "&xfr;"], [0, "&yfr;"], [0, "&zfr;"], [0, "&Aopf;"], [0, "&Bopf;"], [1, "&Dopf;"], [0, "&Eopf;"], [0, "&Fopf;"], [0, "&Gopf;"], [1, "&Iopf;"], [0, "&Jopf;"], [0, "&Kopf;"], [0, "&Lopf;"], [0, "&Mopf;"], [1, "&Oopf;"], [3, "&Sopf;"], [0, "&Topf;"], [0, "&Uopf;"], [0, "&Vopf;"], [0, "&Wopf;"], [0, "&Xopf;"], [0, "&Yopf;"], [1, "&aopf;"], [0, "&bopf;"], [0, "&copf;"], [0, "&dopf;"], [0, "&eopf;"], [0, "&fopf;"], [0, "&gopf;"], [0, "&hopf;"], [0, "&iopf;"], [0, "&jopf;"], [0, "&kopf;"], [0, "&lopf;"], [0, "&mopf;"], [0, "&nopf;"], [0, "&oopf;"], [0, "&popf;"], [0, "&qopf;"], [0, "&ropf;"], [0, "&sopf;"], [0, "&topf;"], [0, "&uopf;"], [0, "&vopf;"], [0, "&wopf;"], [0, "&xopf;"], [0, "&yopf;"], [0, "&zopf;"]])) }], [8906, "&fflig;"], [0, "&filig;"], [0, "&fllig;"], [0, "&ffilig;"], [0, "&ffllig;"]]));
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/escape.js
+// node_modules/entities/lib/esm/escape.js
 var xmlCodeMap = /* @__PURE__ */ new Map([
   [34, "&quot;"],
   [38, "&amp;"],
@@ -14960,7 +15401,7 @@ var escapeText = getEscaper(/[&<>\u00A0]/g, /* @__PURE__ */ new Map([
   [160, "&nbsp;"]
 ]));
 
-// ../../../../../../Develop/pi-view-omp/node_modules/entities/lib/esm/index.js
+// node_modules/entities/lib/esm/index.js
 var EntityLevel;
 (function(EntityLevel2) {
   EntityLevel2[EntityLevel2["XML"] = 0] = "XML";
@@ -14975,7 +15416,7 @@ var EncodingMode;
   EncodingMode2[EncodingMode2["Text"] = 4] = "Text";
 })(EncodingMode || (EncodingMode = {}));
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/common/utils.mjs
+// node_modules/markdown-it/lib/common/utils.mjs
 function _class(obj) {
   return Object.prototype.toString.call(obj);
 }
@@ -15201,7 +15642,7 @@ function asciiTrim(str) {
 }
 var lib = { mdurl: mdurl_exports, ucmicro: uc_exports };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/helpers/index.mjs
+// node_modules/markdown-it/lib/helpers/index.mjs
 var helpers_exports = {};
 __export(helpers_exports, {
   parseLinkDestination: () => parseLinkDestination,
@@ -15209,7 +15650,7 @@ __export(helpers_exports, {
   parseLinkTitle: () => parseLinkTitle
 });
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/helpers/parse_link_label.mjs
+// node_modules/markdown-it/lib/helpers/parse_link_label.mjs
 function parseLinkLabel(state, start, disableNested) {
   let level, found, marker, prevPos;
   const max = state.posMax;
@@ -15244,7 +15685,7 @@ function parseLinkLabel(state, start, disableNested) {
   return labelEnd;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/helpers/parse_link_destination.mjs
+// node_modules/markdown-it/lib/helpers/parse_link_destination.mjs
 function parseLinkDestination(str, start, max) {
   let code2;
   let pos = start;
@@ -15320,7 +15761,7 @@ function parseLinkDestination(str, start, max) {
   return result;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/helpers/parse_link_title.mjs
+// node_modules/markdown-it/lib/helpers/parse_link_title.mjs
 function parseLinkTitle(str, start, max, prev_state) {
   let code2;
   let pos = start;
@@ -15373,7 +15814,7 @@ function parseLinkTitle(str, start, max, prev_state) {
   return state;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/renderer.mjs
+// node_modules/markdown-it/lib/renderer.mjs
 var default_rules = {};
 default_rules.code_inline = function(tokens, idx, options, env, slf) {
   const token = tokens[idx];
@@ -15538,7 +15979,7 @@ Renderer.prototype.render = function(tokens, options, env) {
 };
 var renderer_default = Renderer;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/ruler.mjs
+// node_modules/markdown-it/lib/ruler.mjs
 function Ruler() {
   this.__rules__ = [];
   this.__cache__ = null;
@@ -15681,7 +16122,7 @@ Ruler.prototype.getRules = function(chainName) {
 };
 var ruler_default = Ruler;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/token.mjs
+// node_modules/markdown-it/lib/token.mjs
 function Token(type, tag, nesting) {
   this.type = type;
   this.tag = tag;
@@ -15743,7 +16184,7 @@ Token.prototype.attrJoin = function attrJoin(name, value) {
 };
 var token_default = Token;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/state_core.mjs
+// node_modules/markdown-it/lib/rules_core/state_core.mjs
 function StateCore(src, md2, env) {
   this.src = src;
   this.env = env;
@@ -15754,7 +16195,7 @@ function StateCore(src, md2, env) {
 StateCore.prototype.Token = token_default;
 var state_core_default = StateCore;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/normalize.mjs
+// node_modules/markdown-it/lib/rules_core/normalize.mjs
 var NEWLINES_RE = /\r\n?|\n/g;
 var NULL_RE = /\0/g;
 function normalize(state) {
@@ -15764,7 +16205,7 @@ function normalize(state) {
   state.src = str;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/block.mjs
+// node_modules/markdown-it/lib/rules_core/block.mjs
 function block(state) {
   let token;
   if (state.inlineMode) {
@@ -15778,7 +16219,7 @@ function block(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/inline.mjs
+// node_modules/markdown-it/lib/rules_core/inline.mjs
 function inline(state) {
   const tokens = state.tokens;
   for (let i = 0, l3 = tokens.length; i < l3; i++) {
@@ -15789,7 +16230,7 @@ function inline(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/linkify.mjs
+// node_modules/markdown-it/lib/rules_core/linkify.mjs
 function isLinkOpen(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -15909,7 +16350,7 @@ function linkify(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/replacements.mjs
+// node_modules/markdown-it/lib/rules_core/replacements.mjs
 var RARE_RE = /\+-|\.\.|\?\?\?\?|!!!!|,,|--/;
 var SCOPED_ABBR_TEST_RE = /\((c|tm|r)\)/i;
 var SCOPED_ABBR_RE = /\((c|tm|r)\)/ig;
@@ -15971,7 +16412,7 @@ function replace(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/smartquotes.mjs
+// node_modules/markdown-it/lib/rules_core/smartquotes.mjs
 var QUOTE_TEST_RE = /['"]/;
 var QUOTE_RE = /['"]/g;
 var APOSTROPHE = "\u2019";
@@ -16146,7 +16587,7 @@ function smartquotes(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_core/text_join.mjs
+// node_modules/markdown-it/lib/rules_core/text_join.mjs
 function text_join(state) {
   let curr, last;
   const blockTokens = state.tokens;
@@ -16176,7 +16617,7 @@ function text_join(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/parser_core.mjs
+// node_modules/markdown-it/lib/parser_core.mjs
 var _rules = [
   ["normalize", normalize],
   ["block", block],
@@ -16203,7 +16644,7 @@ Core.prototype.process = function(state) {
 Core.prototype.State = state_core_default;
 var parser_core_default = Core;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/state_block.mjs
+// node_modules/markdown-it/lib/rules_block/state_block.mjs
 function StateBlock(src, md2, env, tokens) {
   this.src = src;
   this.md = md2;
@@ -16360,7 +16801,7 @@ StateBlock.prototype.getLines = function getLines(begin, end, indent, keepLastLF
 StateBlock.prototype.Token = token_default;
 var state_block_default = StateBlock;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/table.mjs
+// node_modules/markdown-it/lib/rules_block/table.mjs
 var MAX_AUTOCOMPLETED_CELLS = 65536;
 function getLine(state, line) {
   const pos = state.bMarks[line] + state.tShift[line];
@@ -16550,7 +16991,7 @@ function table(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/code.mjs
+// node_modules/markdown-it/lib/rules_block/code.mjs
 function code(state, startLine, endLine) {
   if (state.sCount[startLine] - state.blkIndent < 4) {
     return false;
@@ -16576,7 +17017,7 @@ function code(state, startLine, endLine) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/fence.mjs
+// node_modules/markdown-it/lib/rules_block/fence.mjs
 function fence(state, startLine, endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -16645,7 +17086,7 @@ function fence(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/blockquote.mjs
+// node_modules/markdown-it/lib/rules_block/blockquote.mjs
 function blockquote(state, startLine, endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -16770,7 +17211,7 @@ function blockquote(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/hr.mjs
+// node_modules/markdown-it/lib/rules_block/hr.mjs
 function hr(state, startLine, endLine, silent) {
   const max = state.eMarks[startLine];
   if (state.sCount[startLine] - state.blkIndent >= 4) {
@@ -16804,7 +17245,7 @@ function hr(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/list.mjs
+// node_modules/markdown-it/lib/rules_block/list.mjs
 function skipBulletListMarker(state, startLine) {
   const max = state.eMarks[startLine];
   let pos = state.bMarks[startLine] + state.tShift[startLine];
@@ -17028,7 +17469,7 @@ function list(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/reference.mjs
+// node_modules/markdown-it/lib/rules_block/reference.mjs
 var MAX_LABEL_LENGTH = 999;
 function countCodePoints(str) {
   let length = str.length;
@@ -17230,7 +17671,7 @@ function reference(state, startLine, _endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/common/html_blocks.mjs
+// node_modules/markdown-it/lib/common/html_blocks.mjs
 var html_blocks_default = [
   "address",
   "article",
@@ -17296,7 +17737,7 @@ var html_blocks_default = [
   "ul"
 ];
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/common/html_re.mjs
+// node_modules/markdown-it/lib/common/html_re.mjs
 var attr_name = "[a-zA-Z_:][a-zA-Z0-9:._-]*";
 var unquoted = "[^\"'=<>`\\x00-\\x20]+";
 var single_quoted = "'[^']*'";
@@ -17312,7 +17753,7 @@ var cdata = "<!\\[CDATA\\[[\\s\\S]*?\\]\\]>";
 var HTML_TAG_RE = new RegExp("^(?:" + open_tag + "|" + close_tag + "|" + comment + "|" + processing + "|" + declaration + "|" + cdata + ")");
 var HTML_OPEN_CLOSE_TAG_RE = new RegExp("^(?:" + open_tag + "|" + close_tag + ")");
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/html_block.mjs
+// node_modules/markdown-it/lib/rules_block/html_block.mjs
 var HTML_SEQUENCES = [
   [/^<(script|pre|style|textarea)(?=(\s|>|$))/i, /<\/(script|pre|style|textarea)>/i, true],
   [/^<!--/, /-->/, true],
@@ -17374,7 +17815,7 @@ function html_block(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/heading.mjs
+// node_modules/markdown-it/lib/rules_block/heading.mjs
 function heading(state, startLine, endLine, silent) {
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
@@ -17415,7 +17856,7 @@ function heading(state, startLine, endLine, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/lheading.mjs
+// node_modules/markdown-it/lib/rules_block/lheading.mjs
 function lheading(state, startLine, endLine) {
   const terminatorRules = state.md.block.ruler.getRules("paragraph");
   if (state.sCount[startLine] - state.blkIndent >= 4) {
@@ -17478,7 +17919,7 @@ function lheading(state, startLine, endLine) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_block/paragraph.mjs
+// node_modules/markdown-it/lib/rules_block/paragraph.mjs
 function paragraph(state, startLine, endLine) {
   const terminatorRules = state.md.block.ruler.getRules("paragraph");
   const oldParentType = state.parentType;
@@ -17515,7 +17956,7 @@ function paragraph(state, startLine, endLine) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/parser_block.mjs
+// node_modules/markdown-it/lib/parser_block.mjs
 var _rules2 = [
   // First 2 params - rule name & source. Secondary array - list of rules,
   // which can be terminated by this one.
@@ -17589,7 +18030,7 @@ ParserBlock.prototype.parse = function(src, md2, env, outTokens) {
 ParserBlock.prototype.State = state_block_default;
 var parser_block_default = ParserBlock;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/state_inline.mjs
+// node_modules/markdown-it/lib/rules_inline/state_inline.mjs
 function StateInline(src, md2, env, outTokens) {
   this.src = src;
   this.env = env;
@@ -17684,7 +18125,7 @@ StateInline.prototype.scanDelims = function(start, canSplitWord) {
 StateInline.prototype.Token = token_default;
 var state_inline_default = StateInline;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/text.mjs
+// node_modules/markdown-it/lib/rules_inline/text.mjs
 function isTerminatorChar(ch) {
   switch (ch) {
     case 10:
@@ -17730,7 +18171,7 @@ function text(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/linkify.mjs
+// node_modules/markdown-it/lib/rules_inline/linkify.mjs
 function isAsciiAlpha(code2) {
   return code2 >= 65 && code2 <= 90 || code2 >= 97 && code2 <= 122;
 }
@@ -17782,7 +18223,7 @@ function linkify2(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/newline.mjs
+// node_modules/markdown-it/lib/rules_inline/newline.mjs
 function newline(state, silent) {
   let pos = state.pos;
   if (state.src.charCodeAt(pos) !== 10) {
@@ -17813,7 +18254,7 @@ function newline(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/escape.mjs
+// node_modules/markdown-it/lib/rules_inline/escape.mjs
 var ESCAPED = [];
 for (let i = 0; i < 256; i++) {
   ESCAPED.push(0);
@@ -17874,7 +18315,7 @@ function escape2(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/backticks.mjs
+// node_modules/markdown-it/lib/rules_inline/backticks.mjs
 function backtick(state, silent) {
   let pos = state.pos;
   const ch = state.src.charCodeAt(pos);
@@ -17919,7 +18360,7 @@ function backtick(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/strikethrough.mjs
+// node_modules/markdown-it/lib/rules_inline/strikethrough.mjs
 function strikethrough_tokenize(state, silent) {
   const start = state.pos;
   const marker = state.src.charCodeAt(start);
@@ -18015,7 +18456,7 @@ var strikethrough_default = {
   postProcess: strikethrough_postProcess
 };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/emphasis.mjs
+// node_modules/markdown-it/lib/rules_inline/emphasis.mjs
 function emphasis_tokenize(state, silent) {
   const start = state.pos;
   const marker = state.src.charCodeAt(start);
@@ -18102,7 +18543,7 @@ var emphasis_default = {
   postProcess: emphasis_post_process
 };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/link.mjs
+// node_modules/markdown-it/lib/rules_inline/link.mjs
 function link(state, silent) {
   let code2, label, res, ref;
   let href = "";
@@ -18210,7 +18651,7 @@ function link(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/image.mjs
+// node_modules/markdown-it/lib/rules_inline/image.mjs
 function image(state, silent) {
   let code2, content, label, pos, ref, res, title, start;
   let href = "";
@@ -18323,7 +18764,7 @@ function image(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/autolink.mjs
+// node_modules/markdown-it/lib/rules_inline/autolink.mjs
 var EMAIL_RE = /^([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/;
 var AUTOLINK_RE = /^([a-zA-Z][a-zA-Z0-9+.-]{1,31}):([^<>\x00-\x20]*)$/;
 function autolink(state, silent) {
@@ -18381,7 +18822,7 @@ function autolink(state, silent) {
   return false;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/html_inline.mjs
+// node_modules/markdown-it/lib/rules_inline/html_inline.mjs
 function isLinkOpen2(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -18459,7 +18900,7 @@ function html_inline(state, silent) {
   return true;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/entity.mjs
+// node_modules/markdown-it/lib/rules_inline/entity.mjs
 var DIGITAL_RE = /^&#((?:x[a-f0-9]{1,6}|[0-9]{1,7}));/i;
 var NAMED_RE = /^&([a-z][a-z0-9]{1,31});/i;
 function entity(state, silent) {
@@ -18500,7 +18941,7 @@ function entity(state, silent) {
   return false;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/balance_pairs.mjs
+// node_modules/markdown-it/lib/rules_inline/balance_pairs.mjs
 function processDelimiters(delimiters) {
   const openersBottom = {};
   const max = delimiters.length;
@@ -18564,7 +19005,7 @@ function link_pairs(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/rules_inline/fragments_join.mjs
+// node_modules/markdown-it/lib/rules_inline/fragments_join.mjs
 function fragments_join(state) {
   let curr, last;
   let level = 0;
@@ -18588,7 +19029,7 @@ function fragments_join(state) {
   }
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/parser_inline.mjs
+// node_modules/markdown-it/lib/parser_inline.mjs
 var _rules3 = [
   ["text", text],
   ["linkify", linkify2],
@@ -18695,7 +19136,7 @@ ParserInline.prototype.parse = function(str, md2, env, outTokens) {
 ParserInline.prototype.State = state_inline_default;
 var parser_inline_default = ParserInline;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/linkify-it/lib/re.mjs
+// node_modules/linkify-it/lib/re.mjs
 function re_default(opts) {
   const re2 = {};
   opts = opts || {};
@@ -18737,7 +19178,7 @@ function re_default(opts) {
   return re2;
 }
 
-// ../../../../../../Develop/pi-view-omp/node_modules/linkify-it/index.mjs
+// node_modules/linkify-it/index.mjs
 function assign2(obj) {
   const sources = Array.prototype.slice.call(arguments, 1);
   sources.forEach(function(source) {
@@ -19124,10 +19565,10 @@ LinkifyIt.prototype.onCompile = function onCompile() {
 };
 var linkify_it_default = LinkifyIt;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/index.mjs
+// node_modules/markdown-it/lib/index.mjs
 var import_punycode = __toESM(require_punycode(), 1);
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/presets/default.mjs
+// node_modules/markdown-it/lib/presets/default.mjs
 var default_default = {
   options: {
     // Enable HTML tags in source
@@ -19166,7 +19607,7 @@ var default_default = {
   }
 };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/presets/zero.mjs
+// node_modules/markdown-it/lib/presets/zero.mjs
 var zero_default = {
   options: {
     // Enable HTML tags in source
@@ -19224,7 +19665,7 @@ var zero_default = {
   }
 };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/presets/commonmark.mjs
+// node_modules/markdown-it/lib/presets/commonmark.mjs
 var commonmark_default = {
   options: {
     // Enable HTML tags in source
@@ -19301,7 +19742,7 @@ var commonmark_default = {
   }
 };
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it/lib/index.mjs
+// node_modules/markdown-it/lib/index.mjs
 var config = {
   default: default_default,
   zero: zero_default,
@@ -19458,7 +19899,7 @@ MarkdownIt.prototype.renderInline = function(src, env) {
 };
 var lib_default = MarkdownIt;
 
-// ../../../../../../Develop/pi-view-omp/node_modules/markdown-it-mark/index.mjs
+// node_modules/markdown-it-mark/index.mjs
 function ins_plugin(md2) {
   function tokenize(state, silent) {
     const start = state.pos;
@@ -19683,6 +20124,8 @@ function frontMatter(source) {
   const record = data && typeof data === "object" ? data : {};
   const raw = record.markmap && typeof record.markmap === "object" ? record.markmap : {};
   const options = {};
+  const layout = MAP_STYLES.find((style) => style === raw.layout);
+  if (layout) options.layout = layout;
   for (const key of NUMERIC_OPTIONS) {
     const value = raw[key];
     if (typeof value === "number" && Number.isFinite(value)) options[key] = value;
@@ -19828,9 +20271,9 @@ function assignIds(node, id) {
   for (const child of node.children) {
     const text2 = child.kind === "code" ? child.code?.lines.join("\n") ?? "" : child.kind === "table" ? JSON.stringify(child.table?.header) : plainText(child.runs);
     const key = `${child.kind}:${createHash2("sha1").update(text2).digest("base64url").slice(0, 11)}`;
-    const n2 = seen.get(key) ?? 0;
-    seen.set(key, n2 + 1);
-    assignIds(child, `${id}/${key}${n2 ? `~${n2}` : ""}`);
+    const n3 = seen.get(key) ?? 0;
+    seen.set(key, n3 + 1);
+    assignIds(child, `${id}/${key}${n3 ? `~${n3}` : ""}`);
   }
 }
 function parseMarkdown(source) {
@@ -19840,25 +20283,65 @@ function parseMarkdown(source) {
   return { root, options: fm.options, ...fm.title ? { title: fm.title } : {} };
 }
 
+// src/mindmap/structure.ts
+function structureLayout(layout) {
+  const widths = /* @__PURE__ */ new Map();
+  const gaps = /* @__PURE__ */ new Map();
+  for (const box of layout.order) {
+    widths.set(box.depth, Math.max(widths.get(box.depth) ?? 0, box.width));
+    if (box.parent) {
+      const gap = box.x - box.parent.x - box.parent.width;
+      gaps.set(box.depth, Math.max(gaps.get(box.depth) ?? 0, gap));
+    }
+  }
+  const columns = /* @__PURE__ */ new Map([[layout.root.depth, layout.root.x]]);
+  const depths = [...widths.keys()].sort((a, b) => a - b);
+  for (const depth of depths) {
+    if (depth === layout.root.depth) continue;
+    const previous = depth - 1;
+    columns.set(depth, (columns.get(previous) ?? layout.root.x) + (widths.get(previous) ?? 0) + (gaps.get(depth) ?? 0));
+  }
+  const byId = /* @__PURE__ */ new Map();
+  const copy = (box, parent) => {
+    const next = { ...box, parent, children: [], x: columns.get(box.depth) ?? box.x };
+    byId.set(next.node.id, next);
+    next.children = box.children.map((child) => copy(child, next));
+    return next;
+  };
+  const root = copy(layout.root, void 0);
+  const order = layout.order.map((box) => byId.get(box.node.id));
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const box of order) {
+    x1 = Math.min(x1, box.x);
+    y1 = Math.min(y1, box.y);
+    x2 = Math.max(x2, box.x + box.width);
+    y2 = Math.max(y2, box.y + box.height + lineWidth(box.depth));
+  }
+  return { root, order, byId, x1, y1, x2, y2 };
+}
+
 // src/mindmap/svg.ts
 function markmapColours(text2, dark) {
   return dark ? { text: text2, open: "#444444", link: "#0097e6", codeBg: "#1a1b26", codeText: "#dddddd", highlightBg: "#ffeaa7", highlightText: "#333333" } : { text: text2, open: "#ffffff", link: "#0097e6", codeBg: "#f0f0f0", codeText: "#555555", highlightBg: "#ffeaa7", highlightText: "#333333" };
 }
-function escapeXml(text2) {
+function escapeXml2(text2) {
   return text2.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[&<>"]/g, (ch) => ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;");
 }
-var n = (v) => Math.round(v * 10) / 10;
+var n2 = (v) => Math.round(v * 10) / 10;
 var BASELINE = 15;
 function drawLine(line, x2, baseline, c, out) {
   let at2 = x2;
   for (const run2 of line.runs) {
     const w = runPx(run2);
-    if (run2.code) out.push(`<rect x="${n(at2)}" y="${n(baseline - 13)}" width="${n(w)}" height="17" rx="2" fill="${c.codeBg}"/>`);
-    if (run2.mark) out.push(`<rect x="${n(at2)}" y="${n(baseline - 14)}" width="${n(w)}" height="19" fill="${c.highlightBg}"/>`);
+    if (run2.code) out.push(`<rect x="${n2(at2)}" y="${n2(baseline - 13)}" width="${n2(w)}" height="17" rx="2" fill="${c.codeBg}"/>`);
+    if (run2.mark) out.push(`<rect x="${n2(at2)}" y="${n2(baseline - 14)}" width="${n2(w)}" height="19" fill="${c.highlightBg}"/>`);
     out.push(runText(run2, run2.code ? at2 + CODE_PAD : at2, baseline, c));
     if (run2.strike) {
       const colour = run2.code ? c.codeText : run2.mark ? c.highlightText : run2.link ? c.link : c.text;
-      out.push(`<line x1="${n(at2)}" y1="${n(baseline - 5)}" x2="${n(at2 + w)}" y2="${n(baseline - 5)}" stroke="${colour}" stroke-width="1.2"/>`);
+      out.push(`<line x1="${n2(at2)}" y1="${n2(baseline - 5)}" x2="${n2(at2 + w)}" y2="${n2(baseline - 5)}" stroke="${colour}" stroke-width="1.2"/>`);
     }
     at2 += w;
   }
@@ -19872,7 +20355,7 @@ function runText(run2, x2, y2, c) {
   if (run2.bold) attrs.push(`font-weight="700"`);
   if (run2.italic) attrs.push(`font-style="italic"`);
   if (run2.link) attrs.push(`text-decoration="underline"`);
-  return `<text x="${n(x2)}" y="${n(y2)}"${attrs.length ? ` ${attrs.join(" ")}` : ""}>${escapeXml(run2.text)}</text>`;
+  return `<text x="${n2(x2)}" y="${n2(y2)}"${attrs.length ? ` ${attrs.join(" ")}` : ""}>${escapeXml2(run2.text)}</text>`;
 }
 function drawContent(box, x2, c, out) {
   const content = box.content;
@@ -19881,12 +20364,12 @@ function drawContent(box, x2, c, out) {
     if (content.checked !== void 0) {
       const fill = content.checked ? c.link : "none";
       const stroke = content.checked ? c.link : c.muted;
-      out.push(`<rect x="${n(x2 + 1)}" y="${n(y2 + 3.5)}" width="13" height="13" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`);
+      out.push(`<rect x="${n2(x2 + 1)}" y="${n2(y2 + 3.5)}" width="13" height="13" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`);
       if (content.checked)
-        out.push(`<path d="M${n(x2 + 4)},${n(y2 + 10)}l3,3l5,-6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+        out.push(`<path d="M${n2(x2 + 4)},${n2(y2 + 10)}l3,3l5,-6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`);
     } else if (content.image) {
       out.push(
-        `<g fill="none" stroke="${c.muted}" stroke-width="1.3"><rect x="${n(x2 + 1)}" y="${n(y2 + 3.5)}" width="14" height="12" rx="2"/><path d="M${n(x2 + 3)},${n(y2 + 13.5)}l3.5,-4l2.5,2.5l2,-2l2,3.5"/></g>`
+        `<g fill="none" stroke="${c.muted}" stroke-width="1.3"><rect x="${n2(x2 + 1)}" y="${n2(y2 + 3.5)}" width="14" height="12" rx="2"/><path d="M${n2(x2 + 3)},${n2(y2 + 13.5)}l3.5,-4l2.5,2.5l2,-2l2,3.5"/></g>`
       );
     }
     const lead = content.checked !== void 0 || content.image ? CHECKBOX_PX : 0;
@@ -19895,13 +20378,13 @@ function drawContent(box, x2, c, out) {
   }
   if (content.type === "code") {
     const width2 = contentWidth(box);
-    out.push(`<rect x="${n(x2)}" y="${n(y2)}" width="${n(width2)}" height="${n(box.height)}" rx="3" fill="${c.codeBg}"/>`);
+    out.push(`<rect x="${n2(x2)}" y="${n2(y2)}" width="${n2(width2)}" height="${n2(box.height)}" rx="3" fill="${c.codeBg}"/>`);
     const lines = content.lines.map(
-      (l3, i) => `<text x="${n(x2 + CODE_PAD)}" y="${n(y2 + CODE_PAD + BASELINE - 1 + i * LINE_PX)}">${escapeXml(l3)}</text>`
+      (l3, i) => `<text x="${n2(x2 + CODE_PAD)}" y="${n2(y2 + CODE_PAD + BASELINE - 1 + i * LINE_PX)}">${escapeXml2(l3)}</text>`
     );
     if (content.more)
       lines.push(
-        `<text x="${n(x2 + CODE_PAD)}" y="${n(y2 + CODE_PAD + BASELINE - 1 + content.lines.length * LINE_PX)}" fill="${c.muted}">\u2026 +${content.more} \u884C</text>`
+        `<text x="${n2(x2 + CODE_PAD)}" y="${n2(y2 + CODE_PAD + BASELINE - 1 + content.lines.length * LINE_PX)}" fill="${c.muted}">\u2026 +${content.more} \u884C</text>`
       );
     out.push(`<g font-family="${MONO}" font-size="${CODE_FONT_PX}" fill="${c.codeText}" xml:space="preserve">${lines.join("")}</g>`);
     return;
@@ -19909,13 +20392,13 @@ function drawContent(box, x2, c, out) {
   const { columns, header, rows, more } = content;
   const width = columns.reduce((a, b) => a + b, 0);
   const height = (1 + rows.length) * ROW_PX;
-  const grid = [`<rect x="${n(x2)}" y="${n(y2)}" width="${n(width)}" height="${n(height)}"/>`];
+  const grid = [`<rect x="${n2(x2)}" y="${n2(y2)}" width="${n2(width)}" height="${n2(height)}"/>`];
   let cx = x2;
   for (const w of columns.slice(0, -1)) {
     cx += w;
-    grid.push(`<line x1="${n(cx)}" y1="${n(y2)}" x2="${n(cx)}" y2="${n(y2 + height)}"/>`);
+    grid.push(`<line x1="${n2(cx)}" y1="${n2(y2)}" x2="${n2(cx)}" y2="${n2(y2 + height)}"/>`);
   }
-  for (let r = 1; r <= rows.length; r++) grid.push(`<line x1="${n(x2)}" y1="${n(y2 + r * ROW_PX)}" x2="${n(x2 + width)}" y2="${n(y2 + r * ROW_PX)}"/>`);
+  for (let r = 1; r <= rows.length; r++) grid.push(`<line x1="${n2(x2)}" y1="${n2(y2 + r * ROW_PX)}" x2="${n2(x2 + width)}" y2="${n2(y2 + r * ROW_PX)}"/>`);
   out.push(`<g fill="none" stroke="${c.text}" stroke-opacity="0.45" stroke-width="1">${grid.join("")}</g>`);
   [header, ...rows].forEach((row, r) => {
     let at2 = x2;
@@ -19925,43 +20408,92 @@ function drawContent(box, x2, c, out) {
       at2 += columns[i] ?? 0;
     });
   });
-  if (more) out.push(`<text x="${n(x2 + CELL_PAD)}" y="${n(y2 + height + BASELINE)}" fill="${c.muted}">\u2026 +${more} \u884C</text>`);
+  if (more) out.push(`<text x="${n2(x2 + CELL_PAD)}" y="${n2(y2 + height + BASELINE)}" fill="${c.muted}">\u2026 +${more} \u884C</text>`);
 }
 function contentWidth(box) {
   return box.width - 2 * box.padding;
 }
-function mindmapSvg(layout, view, pixels, selectedId, matches, c) {
+function mindmapSvg(layout, view, pixels, selectedId, matches, c, style = "classic") {
+  c = {
+    text: escapeXml2(c.text),
+    muted: escapeXml2(c.muted),
+    accent: escapeXml2(c.accent),
+    mark: escapeXml2(c.mark),
+    open: escapeXml2(c.open),
+    link: escapeXml2(c.link),
+    codeBg: escapeXml2(c.codeBg),
+    codeText: escapeXml2(c.codeText),
+    highlightBg: escapeXml2(c.highlightBg),
+    highlightText: escapeXml2(c.highlightText)
+  };
   const slack = 40;
   const vx1 = view.left - slack;
   const vy1 = view.top - slack;
   const vx2 = view.left + view.width + slack;
   const vy2 = view.top + view.height + slack;
-  const visible = (x1, y1, x2, y2) => x2 >= vx1 && x1 <= vx2 && y2 >= vy1 && y1 <= vy2;
-  const lineY = (b) => b.y + b.height + lineWidth(b.depth) / 2;
+  const visible = (x1, y1, x2, y2) => Math.max(x1, x2) >= vx1 && Math.min(x1, x2) <= vx2 && Math.max(y1, y2) >= vy1 && Math.min(y1, y2) <= vy2;
+  const lineY2 = (b) => b.y + b.height + lineWidth(b.depth) / 2;
   const links = [];
   const lines = [];
   const circles = [];
   const marks = [];
   const labels = [];
+  const backgrounds = [];
+  if (style === "fishbone") links.push(fishboneLinks(layout, view));
   for (const b of layout.order) {
     const sx = b.x + b.width;
-    const sy = lineY(b);
-    for (const child of b.children) {
-      const tx = child.x;
-      const ty = lineY(child);
-      if (!visible(sx, Math.min(sy, ty), tx, Math.max(sy, ty))) continue;
-      const mx = (sx + tx) / 2;
-      links.push(
-        `<path d="M${n(sx)},${n(sy)}C${n(mx)},${n(sy)} ${n(mx)},${n(ty)} ${n(tx)},${n(ty)}" stroke="${child.color}" stroke-width="${n(lineWidth(child.depth))}"/>`
-      );
+    const sy = lineY2(b);
+    if (style === "tree" && b.children.length) {
+      const tx = b.children[0].x;
+      const trunkX = (sx + tx) / 2;
+      const elbow = Math.min(8, Math.abs(tx - trunkX) / 2);
+      const elbowStart = (ty) => ty - Math.sign(ty - sy) * Math.min(elbow, Math.abs(ty - sy));
+      let top = sy, bottom = sy;
+      for (const child of b.children) {
+        const start = elbowStart(lineY2(child));
+        top = Math.min(top, start);
+        bottom = Math.max(bottom, start);
+      }
+      if (visible(sx, sy, trunkX, sy))
+        links.push(`<path d="M${n2(sx)},${n2(sy)}H${n2(trunkX)}" stroke="${escapeXml2(b.color)}" stroke-width="${n2(lineWidth(b.depth))}"/>`);
+      if (top !== bottom && visible(trunkX, top, trunkX, bottom))
+        links.push(`<path d="M${n2(trunkX)},${n2(top)}V${n2(bottom)}" stroke="${escapeXml2(b.color)}" stroke-width="${n2(lineWidth(b.depth))}"/>`);
+      for (const child of b.children) {
+        const ty = lineY2(child);
+        const start = elbowStart(ty);
+        if (!visible(trunkX, start, child.x, ty)) continue;
+        const d = start === ty ? `M${n2(trunkX)},${n2(ty)}H${n2(child.x)}` : `M${n2(trunkX)},${n2(start)}Q${n2(trunkX)},${n2(ty)} ${n2(trunkX + Math.abs(ty - start))},${n2(ty)}H${n2(child.x)}`;
+        links.push(`<path d="${d}" stroke="${escapeXml2(child.color)}" stroke-width="${n2(lineWidth(child.depth))}"/>`);
+      }
+    } else if (style !== "fishbone") {
+      for (const child of b.children) {
+        const tx = child.x;
+        const ty = lineY2(child);
+        if (!visible(sx, sy, tx, ty)) continue;
+        const mx = (sx + tx) / 2;
+        const color2 = escapeXml2(child.color);
+        if (style === "branch") {
+          const sourceWidth = lineWidth(b.depth) * 2;
+          const targetWidth = lineWidth(child.depth);
+          links.push(`<path d="M${n2(sx)},${n2(sy - sourceWidth / 2)}C${n2(mx)},${n2(sy - sourceWidth / 2)} ${n2(mx)},${n2(ty - targetWidth / 2)} ${n2(tx)},${n2(ty - targetWidth / 2)}L${n2(tx)},${n2(ty + targetWidth / 2)}C${n2(mx)},${n2(ty + targetWidth / 2)} ${n2(mx)},${n2(sy + sourceWidth / 2)} ${n2(sx)},${n2(sy + sourceWidth / 2)}Z" fill="${color2}" stroke="none"/>`);
+        } else {
+          links.push(`<path d="M${n2(sx)},${n2(sy)}C${n2(mx)},${n2(sy)} ${n2(mx)},${n2(ty)} ${n2(tx)},${n2(ty)}" stroke="${color2}" stroke-width="${n2(lineWidth(child.depth))}"/>`);
+        }
+      }
     }
     if (!visible(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8)) continue;
     const lw = lineWidth(b.depth);
-    if (b.width > 0)
-      lines.push(`<line x1="${n(b.x - 1)}" y1="${n(sy)}" x2="${n(sx + 2)}" y2="${n(sy)}" stroke="${b.color}" stroke-width="${n(lw)}"/>`);
+    const color = escapeXml2(b.color);
+    if (style === "branch" && b === layout.root && b.width > 0)
+      backgrounds.push(`<rect x="${n2(b.x - 4)}" y="${n2(b.y - 3)}" width="${n2(b.width + 8)}" height="${n2(b.height + 6)}" rx="6" fill="${color}" fill-opacity="0.12"/>`);
+    if (b.width > 0) {
+      const x1 = style === "fishbone" ? b.x : b.x - 1;
+      const x2 = style === "fishbone" ? sx : sx + 2;
+      lines.push(`<line x1="${n2(x1)}" y1="${n2(sy)}" x2="${n2(x2)}" y2="${n2(sy)}" stroke="${color}" stroke-width="${n2(lw)}"/>`);
+    }
     if (b.node.children.length > 0) {
-      const fill = b.hidden > 0 ? b.color : c.open;
-      circles.push(`<circle cx="${n(sx)}" cy="${n(sy)}" r="6" fill="${fill}" stroke="${b.color}" stroke-width="1.5"/>`);
+      const fill = b.hidden > 0 ? color : c.open;
+      circles.push(`<circle cx="${n2(sx)}" cy="${n2(sy)}" r="6" fill="${fill}" stroke="${color}" stroke-width="1.5"/>`);
     }
     const selected = b.node.id === selectedId;
     if (selected || matches.has(b.node.id)) {
@@ -19970,13 +20502,14 @@ function mindmapSvg(layout, view, pixels, selectedId, matches, c) {
       const w = Math.max(b.width, 12);
       const outline = selected ? ` stroke="${fill}" stroke-width="1.5"` : "";
       marks.push(
-        `<rect x="${n(b.x - pad)}" y="${n(b.y - pad)}" width="${n(w + 2 * pad)}" height="${n(b.height + lw + 2 * pad)}" rx="4" fill="${fill}" fill-opacity="${selected ? 0.22 : 0.3}"${outline}/>`
+        `<rect x="${n2(b.x - pad)}" y="${n2(b.y - pad)}" width="${n2(w + 2 * pad)}" height="${n2(b.height + lw + 2 * pad)}" rx="4" fill="${fill}" fill-opacity="${selected ? 0.22 : 0.3}"${outline}/>`
       );
     }
     drawContent(b, b.x + b.padding, c, labels);
   }
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n(view.left)} ${n(view.top)} ${n(view.width)} ${n(view.height)}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n2(view.left)} ${n2(view.top)} ${n2(view.width)} ${n2(view.height)}">`,
+    backgrounds.join(""),
     marks.join(""),
     `<g fill="none">${links.join("")}${lines.join("")}</g>`,
     circles.join(""),
@@ -19992,7 +20525,8 @@ var MAX_RASTER_PIXELS = 16777216;
 var ZOOM_STEP = 1.25;
 var ZOOM_MIN = 0.3;
 var ZOOM_MAX = 3;
-var HINTS = "\u2191\u2193\u2190\u2192/hjkl/C-p C-n C-b C-f \u79FB\u52A8 \xB7 space \u6298\u53E0 \xB7 1-9 \u5C55\u5F00\u5C42\u7EA7 \xB7 0 \u5168\u5C55\u5F00 \xB7 +/- \u7F29\u653E \xB7 / \u6216 C-s \u641C\u7D22 \xB7 n/N \u4E0B/\u4E0A\u4E00\u4E2A \xB7 v \u56FE/\u5B57 \xB7 r \u91CD\u8F7D \xB7 q \u9000\u51FA";
+var HINTS = "m \u5E03\u5C40 \xB7 v \u56FE/\u5B57 \xB7 \u2191\u2193\u2190\u2192/hjkl \u79FB\u52A8 \xB7 space \u6298\u53E0 \xB7 1-9 \u5C55\u5F00\u5C42\u7EA7 \xB7 0 \u5168\u5C55\u5F00 \xB7 +/- \u7F29\u653E \xB7 / \u6216 C-s \u641C\u7D22 \xB7 n/N \u4E0B/\u4E0A\u4E00\u4E2A \xB7 r \u91CD\u8F7D \xB7 q \u9000\u51FA";
+var STYLE_NAMES = { branch: "\u679D\u5E72\u5F0F", tree: "\u7ED3\u6784\u6811", fishbone: "\u9C7C\u9AA8\u56FE", classic: "\u7ECF\u5178" };
 var EMPTY_NOTE = "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u8282\u70B9\uFF08\u5BFC\u56FE\u53EA\u53D6\u6807\u9898\u3001\u5217\u8868\u3001\u4EE3\u7801\u5757\u3001\u8868\u683C\u548C\u56FE\u7247\uFF09";
 function allIds(root, out = /* @__PURE__ */ new Set()) {
   out.add(root.id);
@@ -20000,8 +20534,8 @@ function allIds(root, out = /* @__PURE__ */ new Set()) {
   return out;
 }
 function truecolor(hex, text2) {
-  const n2 = Number.parseInt(hex.slice(1), 16);
-  return `\x1B[38;2;${n2 >> 16 & 255};${n2 >> 8 & 255};${n2 & 255}m${text2}\x1B[39m`;
+  const n3 = Number.parseInt(hex.slice(1), 16);
+  return `\x1B[38;2;${n3 >> 16 & 255};${n3 >> 8 & 255};${n3 & 255}m${text2}\x1B[39m`;
 }
 function paintWith(theme) {
   return (text2, a) => {
@@ -20051,7 +20585,12 @@ async function showMindmap(ctx, file, register) {
         const first = parseMarkdown(source);
         const doc = signal(first);
         const tree = computed(() => doc().root);
-        const colours = computed(() => nodeColours(tree(), doc().options));
+        const override = signal(void 0);
+        const style = computed(() => override() ?? doc().options.layout ?? "branch");
+        const colours = computed(() => {
+          const options = doc().options;
+          return nodeColours(tree(), style() !== "classic" && options.colorFreezeLevel === void 0 ? { ...options, colorFreezeLevel: 2 } : options);
+        });
         const collapsed = signal(initialFolded(first.root, first.options));
         let known = allIds(first.root);
         const selectedId = signal("root");
@@ -20065,16 +20604,26 @@ async function showMindmap(ctx, file, register) {
         const zoom = signal(1);
         const scale = () => zoom() * cell.h / LINE_PX;
         const textLayout = computed(() => layoutTree(tree(), collapsed(), colours()));
-        const pxLayout = computed(() => flexLayout(tree(), collapsed(), colours(), flexOptions(doc().options)));
+        const pxLayout = computed(() => {
+          const base = flexLayout(tree(), collapsed(), colours(), flexOptions(doc().options));
+          switch (style()) {
+            case "tree":
+              return structureLayout(base);
+            case "fishbone":
+              return fishboneLayout(base);
+            default:
+              return base;
+          }
+        });
         const nav = () => mode() === "image" ? pxLayout() : textLayout();
         const parents = computed(() => parentIndex(tree()));
         const matches = computed(() => {
           const q2 = search().query.toLowerCase();
           const ids = [];
           if (!q2) return ids;
-          const visit = (n2) => {
-            if (displayText(n2).toLowerCase().includes(q2)) ids.push(n2.id);
-            n2.children.forEach(visit);
+          const visit = (n3) => {
+            if (displayText(n3).toLowerCase().includes(q2)) ids.push(n3.id);
+            n3.children.forEach(visit);
           };
           visit(tree());
           return ids;
@@ -20135,6 +20684,10 @@ async function showMindmap(ctx, file, register) {
             for (const id of collapsed()) if (ids.has(id)) keep.add(id);
             for (const id of folded) if (!known.has(id)) keep.add(id);
             known = ids;
+            if (next.options.layout !== doc().options.layout) {
+              override.set(void 0);
+              pxScroll = void 0;
+            }
             collapsed.set(keep);
             doc.set(next);
             status.set(isEmpty2(next) ? EMPTY_NOTE : `\u5DF2\u540C\u6B65 ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`);
@@ -20160,7 +20713,7 @@ async function showMindmap(ctx, file, register) {
           const view = pxView(columns, mapRows);
           const w = columns * cell.w;
           const h2 = mapRows * cell.h;
-          const svg = mindmapSvg(pxLayout(), view, { w, h: h2 }, selectedIn(pxLayout()).node.id, matchSet(), palette);
+          const svg = mindmapSvg(pxLayout(), view, { w, h: h2 }, selectedIn(pxLayout()).node.id, matchSet(), palette, style());
           if (svg === lastSvg) return;
           lastSvg = svg;
           if (w * h2 > MAX_RASTER_PIXELS) {
@@ -20223,10 +20776,13 @@ async function showMindmap(ctx, file, register) {
           const l3 = nav();
           const cur = selectedIn(l3);
           const vertical = (dir) => {
-            const pool = l3.order.filter((b) => b.depth === cur.depth && (b.mid - cur.mid) * dir > 0);
-            if (pool.length === 0) return;
-            const near = pool.reduce((a, b) => Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a);
-            selectedId.set(near.node.id);
+            for (let i = l3.order.indexOf(cur) + dir; i >= 0 && i < l3.order.length; i += dir) {
+              const b = l3.order[i];
+              if (b.depth === cur.depth) {
+                selectedId.set(b.node.id);
+                break;
+              }
+            }
           };
           const pageRows = Math.max(1, ui.size().rows - 4);
           const page = mode() === "image" ? pageRows * cell.h / scale() : pageRows;
@@ -20300,6 +20856,14 @@ async function showMindmap(ctx, file, register) {
             case "r":
               void reload();
               return true;
+            case "m":
+              if (mode() === "text") status.set("\u5E03\u5C40\u53EA\u4F5C\u7528\u4E8E\u56FE\u89C6\u56FE");
+              else {
+                pxScroll = void 0;
+                override.set(MAP_STYLES[(MAP_STYLES.indexOf(style()) + 1) % MAP_STYLES.length]);
+                status.set("");
+              }
+              return true;
             case "v":
               if (!canDraw) status.set("\u7EC8\u7AEF\u4E0D\u652F\u6301\u56FE\u7247\u534F\u8BAE\uFF08tmux \u9700 allow-passthrough on\uFF09\uFF0C\u53EA\u80FD\u7528\u6587\u5B57\u89C6\u56FE");
               else {
@@ -20323,7 +20887,8 @@ async function showMindmap(ctx, file, register) {
         const paint = paintWith(theme);
         const header = (width) => {
           const count = parents().size;
-          const text2 = ` \u25C9 \u601D\u7EF4\u5BFC\u56FE  ${label}  \xB7  ${count} \u4E2A\u8282\u70B9${status() ? `  \xB7  ${status()}` : ""}`;
+          const layoutLabel = mode() === "image" ? STYLE_NAMES[style()] : "\u6587\u5B57";
+          const text2 = ` \u25C9 \u601D\u7EF4\u5BFC\u56FE \xB7 ${layoutLabel}  ${label}  \xB7  ${count} \u4E2A\u8282\u70B9${status() ? `  \xB7  ${status()}` : ""}`;
           return padTo(theme.style("strong", truncate2(text2, width)), width);
         };
         const footer = (width) => {

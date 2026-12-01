@@ -7,12 +7,14 @@ import { execFile, type ExecFileException } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
 import { marked, type Token } from "marked";
 import { decodeImage } from "./image-client.ts";
+import { parseMarkdownPie, type MarkdownPie } from "./markdown-pie.ts";
 export { renderRaster } from "./image-client.ts";
 
 export interface ImageSource { data: Buffer; width: number; height: number; label: string }
-export type DocumentBlock = { kind: "text"; text: string } | { kind: "image"; target: string; alt: string };
+export type DocumentBlock = { kind: "text"; text: string } | { kind: "image"; target: string; alt: string } | { kind: "pie"; source: string; pie?: MarkdownPie };
 export type PreviewDocument =
   | { kind: "text" | "markdown"; path: string; source: string; language?: string; blocks: DocumentBlock[] }
+  | { kind: "binary"; path: string; bytes: Buffer }
   | { kind: "image"; path: string; image: ImageSource }
   | { kind: "pdf"; path: string; pages: number };
 export interface RasterOptions {
@@ -29,9 +31,12 @@ export function isImagePath(path: string): boolean {
   return Object.hasOwn(imageExtensions, extname(path).toLowerCase());
 }
 
+function stripTerminalEscapes(text: string): string {
+  return stripVTControlCharacters(text.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, ""));
+}
+
 export function safeText(text: string): string {
-  return stripVTControlCharacters(text.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, ""))
-    .replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
+  return stripTerminalEscapes(text).replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
 }
 
 async function boundedRead(path: string, limit: number, signal?: AbortSignal): Promise<Buffer> {
@@ -56,7 +61,7 @@ async function boundedRead(path: string, limit: number, signal?: AbortSignal): P
 
 // Walk token ranges, not a source regex: image-looking examples in code stay code.
 export function markdownBlocks(source: string): DocumentBlock[] {
-  const spans: { start: number; end: number; target: string; alt: string }[] = [];
+  const spans: ({ start: number; end: number } & ({ kind: "image"; target: string; alt: string } | { kind: "pie"; source: string; pie?: MarkdownPie }))[] = [];
   const usages: { start: number; href: string; title: string | null }[] = [];
   // Marked removes quote/list prefixes from child raw text. Match in the same
   // normalized coordinate space, then translate image spans back to the file.
@@ -71,7 +76,7 @@ export function markdownBlocks(source: string): DocumentBlock[] {
     for (let i = removed; i < line.length; i++) positions.push(match.index + i);
   }
   function recordImage(at: number, stop: number, target: string, alt: string): void {
-    spans.push({ start: positions[at], end: positions[stop - 1] + 1, target, alt });
+    spans.push({ kind: "image", start: positions[at], end: positions[stop - 1] + 1, target, alt });
   }
   function recordUsage(at: number, href: string, title?: string | null): void {
     usages.push({ start: positions[at], href, title: title ?? null });
@@ -86,6 +91,13 @@ export function markdownBlocks(source: string): DocumentBlock[] {
       const stop = at + raw.length;
       cursor = stop;
       if (token.type === "image") recordImage(at, stop, token.href, token.text);
+      else if (token.type === "code" && token.lang?.trim() === "mermaid" && /^(?:\s|%%[^\n]*(?:\n|$))*pie(?:\s|$)/.test(token.text)) {
+        const fence = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*\n {0,3}(`{3,}|~{3,})[ \t]*(?:\n|$)/.exec(raw);
+        if (fence && fence[1][0] === fence[2][0] && fence[2].length >= fence[1].length) {
+          const from = positions[at], to = positions[stop - 1] + 1;
+          spans.push({ kind: "pie", start: from, end: to, source: source.slice(from, to), pie: parseMarkdownPie(token.text) });
+        }
+      }
       else if (token.type === "link" && raw.startsWith("[") && raw.endsWith("]")) recordUsage(at, token.href, token.title);
       if (token.type !== "code" && token.type !== "codespan" && token.type !== "html") {
         if ("tokens" in token && Array.isArray(token.tokens)) visit(token.tokens, at, stop);
@@ -160,7 +172,8 @@ export function markdownBlocks(source: string): DocumentBlock[] {
       blocks.push(block);
       fragments.push({ block, from: cursor, to: span.start });
     }
-    blocks.push({ kind: "image", target: span.target, alt: safeText(span.alt) });
+    if (span.kind === "image") blocks.push({ kind: "image", target: span.target, alt: safeText(span.alt) });
+    else blocks.push({ kind: "pie", source: span.source, pie: span.pie });
     cursor = span.end;
   }
   if (cursor < source.length) {
@@ -194,9 +207,6 @@ export function markdownBlocks(source: string): DocumentBlock[] {
 export async function loadDocument(path: string, signal?: AbortSignal): Promise<PreviewDocument> {
   if (isImagePath(path)) return { kind: "image", path, image: await loadImage(pathToFileURL(path).href, dirname(path), false, signal) };
   const extension = extname(path).toLowerCase();
-  if ([".html", ".htm", ".xhtml", ".mhtml", ".mht"].includes(extension)) {
-    throw new Error("HTML and webpage preview are intentionally not supported");
-  }
   if (extension === ".pdf") {
     await checkPdf(path, signal);
     const info = await run("pdfinfo", [path], signal);
@@ -205,11 +215,13 @@ export async function loadDocument(path: string, signal?: AbortSignal): Promise<
     return { kind: "pdf", path, pages };
   }
   const bytes = await boundedRead(path, TEXT_LIMIT, signal);
-  let source: string;
-  try { source = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
-  catch { throw new Error("This is not a supported image/PDF or UTF-8 text file"); }
-  if (source.includes("\0")) throw new Error("Binary file preview is not supported");
-  source = safeText(source);
+  if (bytes.includes(0)) return { kind: "binary", path, bytes };
+  let decoded: string;
+  try { decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return { kind: "binary", path, bytes }; }
+  const plain = stripTerminalEscapes(decoded);
+  if (/[\x01-\x08\x0e-\x1f\x7f-\x9f]/.test(plain)) return { kind: "binary", path, bytes };
+  const source = plain.replace(/\r\n?/g, "\n").replace(/[\x0b\x0c]/g, "");
   const markdown = [".md", ".markdown", ".mdown", ".mkd"].includes(extension);
   return { kind: markdown ? "markdown" : "text", path, source, language: extension.slice(1),
     blocks: markdown ? markdownBlocks(source) : [{ kind: "text", text: source }] };

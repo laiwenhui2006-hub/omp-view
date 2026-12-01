@@ -3,15 +3,19 @@ import { lstat, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { lexer, type Token } from "marked";
+import { markdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
 import { highlightCode, isKeyRelease, keyOf, markdownLines, motionId, sliceByColumn, terminalCapabilities, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
 import { LineInput } from "./line-input.ts";
 import { listDirectory, MAX_LIST_ENTRIES, type FileEntry } from "./paths.ts";
+import { readFileDetails, type FileDetails } from "./file-details.ts";
+import { fileColumns, FULL_LIST_WIDTH, shellWidth } from "./file-columns.ts";
 import { isImagePath, loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
 import { capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
 import { runEmacs } from "./emacs.ts";
 import { splitShell } from "./shell.ts";
 import { startShellPane, type ShellPane } from "./shell-pane.ts";
 import { flushLineNumbersSave, queueLineNumbersSave, readLineNumbers } from "./settings.ts";
+import { pieImageTarget, pieLegend } from "./markdown-pie.ts";
 
 type TextUnit = { content: string; spans: { row: number; start: number; end: number; offset: number }[] };
 type LayoutBlock = { kind: "text"; lines: string[]; units?: TextUnit[] } | { kind: "image"; target: string; alt: string; rows: number };
@@ -97,7 +101,7 @@ w                          Toggle line wrapping
 s                          Markdown source / PDF extracted text
 e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
 !                          Shell in the right pane, focused immediately
-                           F6 switches sides (tmux: prefix then o); exit closes shell
+                           C-x then o, or F6, switches sides (tmux: prefix then o)
                            VIEW_PATH is the selected entry or previewed file
 x                          Mind map of a Markdown file (q / Esc returns)
 Enter or i                 Focus the first visible Markdown image
@@ -126,7 +130,8 @@ g or r                     Re-read the directory
 PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
 Images are bounded to 4096px per side; actual size uses that raster.
 PDF requires Poppler. Scans have no searchable text without OCR.
-Previews exclude HTML/webpages, animation, JavaScript and automatic remote fetching.
+Binary files show byte offsets, hex bytes and printable ASCII side by side.
+HTML opens as source only. Scripts never run; remote images are not fetched automatically.
 Quick Open: arrows or C-p/C-n select, Tab completes, Enter opens; Esc clears then closes.
 PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
 Ghostty forwarding if needed: keybind = super+p=csi:112;9u
@@ -144,11 +149,13 @@ export class PreviewViewer {
   private watcher?: { path: string; listener: (current: Stats, previous: Stats) => void };
   private reloadTimer?: NodeJS.Timeout;
   private offset = 0;
+  private binaryRowBytes = 0;
   private matchRow?: number;
   private matchHit?: { list: SearchMatch[]; index: number };
   private horizontal = 0;
   private width = 80;
   private bodyHeight = 20;
+  private directoryPageSize = 1;
   private totalRows = 0;
   private wrap = true;
   private numbers = readLineNumbers();
@@ -178,11 +185,14 @@ export class PreviewViewer {
   private query = "";
   private filter = "";
   private picker?: { directory: string; entries: FileEntry[]; selected: number };
+  private readonly fileDetails = new WeakMap<FileEntry, FileDetails>();
+  private readingDetails = false;
   private gallery?: { entries: FileEntry[]; index: number };
   private readonly parents: { directory: string; filter: string }[] = [];
   private editorRunning = false;
   private shellPane?: ShellPane;
   private shellFocused = false;
+  private focusPrefix = false;
   private openingShellPane = false;
   private _focused = true;
 
@@ -250,6 +260,7 @@ export class PreviewViewer {
     if (!this.watcher) this.watchPath(path);
     if (!reload) {
       this.document = undefined; this.picker = undefined; this.panel = undefined;
+      this.binaryRowBytes = 0;
       this.offset = 0; this.horizontal = 0; this.source = false; this.page = 1;
       this.query = ""; this.filter = filter; this.focusImage = undefined; this.remoteAllowed = false;
       this.resetZoom();
@@ -324,7 +335,7 @@ export class PreviewViewer {
     const panel = this.panel;
     const media = await mediaDiagnostics();
     if (!this.closed && this.panel === panel) {
-      this.panel = ["omp-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML/webpages and animation: disabled", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
+      this.panel = ["omp-view diagnostics", "", ...cap.details, "", ...media, "", "Images: sharp, static first frame; maximum source raster 4096px/side", "HTML: source only; no webpage rendering or script execution", "Remote Markdown images: permission required", "Preview content: never added to model context", "", "q / Esc: back or close"].join("\n");
       this.redraw(true);
     }
   }
@@ -345,7 +356,7 @@ export class PreviewViewer {
     if (!this.shellPane) {
       const { columns, rows } = this.ui.size();
       try {
-        this.shellPane = this.startShellPane(cwd, selected, Math.max(1, Math.floor(columns / 2)), Math.max(1, rows - 2),
+        this.shellPane = this.startShellPane(cwd, selected, shellWidth(columns, !!this.picker), Math.max(1, rows - 2),
           () => this.redraw(), message => { void this.shellEnded(message); });
       } catch (error) {
         this.message = safeText(`Shell failed: ${(error as Error).message}`);
@@ -361,6 +372,7 @@ export class PreviewViewer {
     const pane = this.shellPane;
     this.shellPane = undefined;
     this.shellFocused = false;
+    this.focusPrefix = false;
     pane?.dispose();
     this.redraw();
     // The left pane may have navigated while the shell was running.
@@ -378,19 +390,29 @@ export class PreviewViewer {
   handleShellInput(raw: string): boolean {
     if (!this.shellPane || this.editorRunning || this.closed) return false;
     const key = keyOf(raw);
-    if (key?.id === "f6") {
-      if (key.kind === "press") { this.shellFocused = !this.shellFocused; this.redraw(); }
+    if (key?.kind === "release") return this.focusPrefix || this.shellFocused || key.id === "f6";
+    let switchFocus = key?.id === "f6";
+    if (this.focusPrefix) {
+      this.focusPrefix = false;
+      if (key?.id === "o" && key.kind === "press") switchFocus = true;
+      else if (this.shellFocused) this.shellPane.write("\x18"); // replay C-x for other shell bindings
+    } else if (key?.id === "ctrl+x" && key.kind === "press") {
+      this.focusPrefix = true;
+      return true;
+    }
+    if (switchFocus) {
+      if (key?.kind === "press") { this.shellFocused = !this.shellFocused; this.redraw(); }
       return true;
     }
     if (!this.shellFocused) return false;
-    if (key?.kind !== "release") this.shellPane.write(raw);
+    this.shellPane.write(raw);
     return true;
   }
 
   private async openShellPane(pane: string, cwd: string, selected: string | undefined): Promise<void> {
     if (this.openingShellPane) return;
     this.openingShellPane = true;
-    try { await splitShell(pane, cwd, selected); }
+    try { await splitShell(pane, cwd, selected, shellWidth(this.ui.size().columns, !!this.picker)); }
     catch (error) {
       if (!this.closed) {
         const err = error as Error & { stderr?: string };
@@ -511,6 +533,10 @@ export class PreviewViewer {
       else this.openParent();
       return;
     }
+    if (!this.panel && this.document?.kind === "binary") {
+      this.scroll(id, data, false);
+      return;
+    }
     if (data === "f" && this.document?.kind === "markdown") { this.remotePrompt = true; this.redraw(); return; }
     if (data === "/" || id === "ctrl+s" || id === "ctrl+r") { this.startInput(this.picker && !this.panel ? "filter" : "search"); return; }
     if (this.picker && !this.panel) {
@@ -532,8 +558,8 @@ export class PreviewViewer {
       else if ((data === "D" || id === "delete") && entry) this.confirmDelete = entry;
       else if (id === "up" || data === "k" || data === "p") this.picker.selected = Math.max(0, this.picker.selected - 1);
       else if (id === "down" || data === "j" || data === "n") this.picker.selected = Math.min(last, this.picker.selected + 1);
-      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.bodyHeight);
-      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.bodyHeight);
+      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.directoryPageSize);
+      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.directoryPageSize);
       else if (id === "home") this.picker.selected = 0;
       else if (id === "end") this.picker.selected = last;
       this.redraw(); return;
@@ -583,14 +609,19 @@ export class PreviewViewer {
     if (data === "w") { this.wrap = !this.wrap; this.horizontal = 0; this.redraw(true); return; }
     if (data === "#") { this.toggleNumbers(); return; }
     if (data === "n" || data === "N") { this.findMatch(data === "N" ? -1 : 1); return; }
+    this.scroll(id, data, true);
+  }
+
+  private scroll(id: string, data: string, horizontal: boolean): void {
     if (id === "up" || data === "k") this.offset--;
     else if (id === "down" || data === "j") this.offset++;
     else if (id === "pageUp") this.offset -= this.bodyHeight;
     else if (id === "pageDown" || data === " ") this.offset += this.bodyHeight;
     else if (id === "home") this.offset = 0;
     else if (id === "end") this.offset = Math.max(0, this.totalRows - this.bodyHeight);
-    else if (id === "left" || data === "h") this.horizontal = Math.max(0, this.horizontal - 8);
-    else if (id === "right" || data === "l") this.horizontal = Math.min(100_000, this.horizontal + 8);
+    else if (horizontal && (id === "left" || data === "h")) this.horizontal = Math.max(0, this.horizontal - 8);
+    else if (horizontal && (id === "right" || data === "l")) this.horizontal = Math.min(100_000, this.horizontal + 8);
+    else return;
     this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
     this.redraw();
   }
@@ -683,7 +714,23 @@ export class PreviewViewer {
   }
 
   private filteredEntries(): FileEntry[] {
-    return this.picker?.entries.filter(entry => entry.name.toLowerCase().includes(this.filter.toLowerCase())) ?? [];
+    const entries = this.picker?.entries ?? [];
+    const filter = this.filter.toLowerCase();
+    return filter ? entries.filter(entry => entry.name.toLowerCase().includes(filter)) : entries;
+  }
+
+  // After scrolling, schedule the current viewport, not previously visible rows.
+  private loadVisibleDetails(entries: readonly FileEntry[]): void {
+    if (this.readingDetails) return;
+    const batch: Promise<void>[] = [];
+    for (const entry of entries) {
+      if (this.fileDetails.has(entry)) continue;
+      batch.push(readFileDetails(entry).then(details => { this.fileDetails.set(entry, details); }));
+      if (batch.length === 8) break;
+    }
+    if (!batch.length) return;
+    this.readingDetails = true;
+    void Promise.all(batch).finally(() => { this.readingDetails = false; this.redraw(); });
   }
 
   private textLines(text: string, width: number, code = false): { lines: string[]; units: TextUnit[] } {
@@ -718,15 +765,21 @@ export class PreviewViewer {
 
   private getLayout(width: number): { key: string; blocks: LayoutBlock[]; search?: SearchState } {
     const cap = capabilities();
-    const key = `${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}`;
+    const key = `${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}|${markdownLook().mermaid}`;
     if (this.layout?.key === key) return this.layout;
     let blocks: LayoutBlock[] = [];
     if (this.panel) blocks = [{ kind: "text", ...this.textLines(this.panel, width) }];
     else if (this.document?.kind === "markdown" && !this.source) {
       const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth(line)), width));
-      blocks = this.document.blocks.map(block => block.kind === "image"
-        ? { kind: "image", target: block.target, alt: block.alt, rows: this.inlineImageSize(block.target, width, cap).rows }
-        : this.markdownBlock(markdownLines(block.text, renderWidth, this.theme), block.text));
+      blocks = this.document.blocks.flatMap<LayoutBlock>(block => {
+        if (block.kind === "image") return [{ kind: "image" as const, target: block.target, alt: block.alt, rows: this.inlineImageSize(block.target, width, cap).rows }];
+        if (block.kind === "text") return [this.markdownBlock(markdownLines(block.text, renderWidth, this.theme), block.text)];
+        if (!block.pie || !markdownLook().mermaid) return [{ kind: "text" as const, ...this.textLines(block.source, width) }];
+        const legend: LayoutBlock = { kind: "text", ...this.textLines(pieLegend(block.pie), width) };
+        if (!cap.protocol || width < 5) return [legend];
+        const target = pieImageTarget(block.pie);
+        return [{ kind: "image" as const, target, alt: "Pie chart", rows: this.inlineImageSize(target, width, cap).rows }, legend];
+      });
     } else if (this.document?.kind === "text" || this.document?.kind === "markdown") {
       blocks = [{ kind: "text", ...this.textLines(this.document.source, width, true) }];
     } else if (this.document?.kind === "pdf" && this.source) {
@@ -994,9 +1047,9 @@ export class PreviewViewer {
     return [truncateToWidth(this.theme.fg("muted", `[${safeText(label)}]${status}`.replace(/[\n\t]/g, " ")), width), ...Array(rows - 1).fill("")];
   }
 
-  private frame(title: string, body: string[], status: string, width: number): string[] {
+  private frame(title: string, body: string[], status: string, width: number, header?: string): string[] {
     const border = this.theme.fg("borderMuted", "─".repeat(width));
-    return [this.theme.fg("accent", truncateToWidth(safeText(title).replace(/[\n\t]/g, " "), width)), border,
+    return [this.theme.fg("accent", truncateToWidth(safeText(title).replace(/[\n\t]/g, " "), width)), header ?? border,
       ...body.slice(0, this.bodyHeight), border, truncateToWidth(status.replace(/[\n\t]/g, " "), width)];
   }
 
@@ -1005,12 +1058,12 @@ export class PreviewViewer {
     if (!pane) return this.renderPreview(width);
     const rows = this.ui.size().rows;
     if (width < 4 || rows < 6) return [truncateToWidth("Enlarge terminal for split view", width)];
-    const right = Math.floor(width / 2);
+    const right = shellWidth(width, !!this.picker);
     const left = width - right - 1;
     pane.resize(right, rows - 2);
     const lines = this.renderPreview(left);
     const shell = pane.render(this.shellFocused && this.focused);
-    const heading = this.theme.fg(this.shellFocused ? "accent" : "muted", "Shell · F6: switch focus");
+    const heading = this.theme.fg(this.shellFocused ? "accent" : "muted", "Shell · F6 / C-x o: switch focus");
     const divider = this.theme.fg("borderMuted", "│");
     for (let i = 0; i < lines.length; i++) {
       lines[i] = truncateToWidth(lines[i], left, "", true) + divider
@@ -1028,6 +1081,7 @@ export class PreviewViewer {
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
     const used = new Set<string>();
     let body: string[] = [];
+    let listHeader: string | undefined;
     this.visibleImages = [];
     const document = this.document;
     let title = this.picker ? this.picker.directory : this.path;
@@ -1036,17 +1090,69 @@ export class PreviewViewer {
     if (this.loading) body = ["Loading…"];
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
-      const start = Math.max(0, this.picker.selected - this.bodyHeight + 1);
       const symbols = this.theme.symbols;
       const defaultIcon = symbols.langIcon(undefined);
       const iconWidth = symbols.preset === "ascii" ? 6 : 2;
-      body = entries.slice(start, start + this.bodyHeight).map((entry, i) => {
+      const nameFor = (entry: FileEntry, selected: boolean): string => {
         const glyph = entry.directory ? symbols.icon("folder") : symbols.langIcon(languageFromPath(entry.name));
         const icon = !entry.directory && (!glyph || glyph === defaultIcon) ? symbols.icon("file") : glyph;
         const padding = " ".repeat(Math.max(0, iconWidth - visibleWidth(icon)));
-        const line = `${start + i === this.picker!.selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
-        return truncateToWidth(start + i === this.picker!.selected ? this.theme.fg("accent", line) : line, width);
-      });
+        return `${selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
+      };
+      const compact = width < FULL_LIST_WIDTH && (!!this.shellPane || terminalCapabilities().multiplexer === "tmux");
+      if (compact && entries.length) {
+        const selected = this.picker.selected;
+        const entryLines = (entry: FileEntry, index: number): string[] => {
+          const name = truncateToWidth(nameFor(entry, index === selected), width);
+          const details = this.fileDetails.get(entry);
+          const fields = [
+            `Type: ${details?.type || "—"}`,
+            `Mode: ${details?.permissions || "—"}`,
+            `Size: ${details?.size || "—"}`,
+            `Created: ${details?.created || "—"}`,
+          ];
+          return [index === selected ? this.theme.fg("accent", name) : name,
+            ...fields.flatMap(field => wrapTextWithAnsi(field, width).map(line => truncateToWidth(line, width, "")))];
+        };
+        const selectedLines = entryLines(entries[selected], selected);
+        this.directoryPageSize = 1;
+        if (width < 20 || selectedLines.length > this.bodyHeight) {
+          listHeader = this.theme.fg("muted", truncateToWidth(width < 20 ? "Enlarge pane for details" : "Enlarge height for details", width));
+          body = [selectedLines[0]];
+        } else {
+          listHeader = this.theme.fg("muted", truncateToWidth("Name and file details", width));
+          let start = selected;
+          let end = selected + 1;
+          body = selectedLines;
+          while (start > 0) {
+            const lines = entryLines(entries[start - 1], start - 1);
+            if (body.length + lines.length > this.bodyHeight) break;
+            body.unshift(...lines);
+            start--;
+          }
+          while (end < entries.length) {
+            const lines = entryLines(entries[end], end);
+            if (body.length + lines.length > this.bodyHeight) break;
+            body.push(...lines);
+            end++;
+          }
+          const visible = entries.slice(start, end);
+          this.directoryPageSize = visible.length;
+          this.loadVisibleDetails(visible);
+        }
+      } else {
+        const start = Math.max(0, this.picker.selected - this.bodyHeight + 1);
+        const columns = fileColumns(width);
+        listHeader = this.theme.fg("muted", columns.header);
+        const visible = entries.slice(start, start + this.bodyHeight);
+        this.directoryPageSize = this.bodyHeight;
+        if (columns.hasDetails) this.loadVisibleDetails(visible);
+        body = visible.map((entry, i) => {
+          const selected = start + i === this.picker!.selected;
+          const line = columns.row(nameFor(entry, selected), this.fileDetails.get(entry));
+          return selected ? this.theme.fg("accent", line) : line;
+        });
+      }
       if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; a/A creates, Backspace goes to parent", width)];
       title += this.filter ? ` · filter: ${this.filter}` : "";
     } else if (this.imageMode()) {
@@ -1054,6 +1160,30 @@ export class PreviewViewer {
       body = this.imageLines(target, width, this.bodyHeight, 0, this.bodyHeight, true, used);
       title += ` · ${this.actualSize ? "actual" : "fit"} ×${this.zoom.toFixed(2)}`;
       if (document?.kind === "pdf") title += ` · page ${this.page}/${document.pages}`;
+    } else if (document?.kind === "binary" && !this.panel) {
+      // Eight address digits, two gaps and ASCII delimiters: 13 + 4n cells.
+      const rowBytes = Math.max(1, Math.min(16, Math.floor((width - 13) / 4)));
+      if (this.binaryRowBytes && this.binaryRowBytes !== rowBytes) {
+        this.offset = Math.floor(this.offset * this.binaryRowBytes / rowBytes);
+      }
+      this.binaryRowBytes = rowBytes;
+      this.totalRows = Math.ceil(document.bytes.length / rowBytes);
+      this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
+      const last = Math.min(this.totalRows, this.offset + this.bodyHeight);
+      for (let row = this.offset; row < last; row++) {
+        const start = row * rowBytes;
+        const end = Math.min(start + rowBytes, document.bytes.length);
+        const hex: string[] = [];
+        let ascii = "";
+        for (let i = start; i < end; i++) {
+          const byte = document.bytes[i];
+          hex.push(byte.toString(16).padStart(2, "0"));
+          ascii += byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".";
+        }
+        const address = start.toString(16).padStart(8, "0");
+        body.push(truncateToWidth(`${address}  ${hex.join(" ").padEnd(rowBytes * 3 - 1)}  |${ascii}|`, width, ""));
+      }
+      if (this.totalRows) title += ` · ${this.offset + 1}/${this.totalRows} · binary`;
     } else {
       const { blocks } = this.getLayout(width);
       this.totalRows = blocks.reduce((sum, block) => sum + (block.kind === "text" ? block.lines.length : block.rows), 0);
@@ -1090,11 +1220,12 @@ export class PreviewViewer {
       : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete · any other key: cancel`
       : this.message || (this.imageMode() || (this.gallery && !this.panel) ? `${this.gallery ? "[: prev · ]: next · " : ""}+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · q/Esc: ${quit}`
       : this.picker && !this.panel ? `Enter/→: open · ←/^: parent · a/A: new file/dir · R: rename · D: delete · /: filter · q/Esc: ${quit}`
+      : document?.kind === "binary" && !this.panel ? `↑↓/PgUp/PgDn: scroll · Home/End: start/end · ?: help · q/Esc: ${quit}`
       : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · q/Esc: ${quit}`);
     if (this.inputMode) {
       this.input.focused = this.focused && !this.shellFocused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
     }
-    return this.frame(title, body, status, width);
+    return this.frame(title, body, status, width, listHeader);
   }
 }

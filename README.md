@@ -42,15 +42,18 @@ Quick Open shows up to 20 existing files mentioned or opened in the current sess
 | Format | Behavior | Limits or requirements |
 | --- | --- | --- |
 | Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`) | Rendered text, local and embedded images, source and mind map | 2 MiB text; images require terminal graphics |
-| UTF-8 text and code | Search, wrapping, source line numbers, syntax highlighting where available | 2 MiB; binary and non-UTF-8 files are rejected |
+| UTF-8 text and code | Search, wrapping and source line numbers; supported languages are highlighted up to 100,000 characters | 2 MiB |
+| Binary or non-UTF-8 data | Read-only byte offsets, hex bytes and matching printable ASCII (`.` for other bytes); rows adapt to terminal width | 2 MiB |
 | PNG, JPEG, GIF, WebP, SVG | Zoom and pan; GIF displays its first frame | 32 MiB input, 40 megapixels, raster downsampled to 4096 pixels per side; SVG external resources rejected |
 | PDF | Page images and extracted, searchable text | 128 MiB file; pages rendered at up to 2400 pixels on the longest side; extracted text up to 2 MiB; Poppler required |
 
-Without terminal graphics, images use labels and PDF uses extracted text. PDF extraction is not OCR. HTML/webpages, animation, and scripts are not supported. Image actual-size zoom refers to the rendered raster, not necessarily the original. Directory listings are capped at 10,000 entries and completion at 500 matches.
+Without terminal graphics, images use labels and PDF uses extracted text. PDF extraction is not OCR. HTML opens as source, not as a webpage; scripts do not run. Animated images show only their first frame. Image actual-size zoom refers to the rendered raster, not necessarily the original. Directory listings are capped at 10,000 entries and completion at 500 matches.
 
 ## Directory browsing and file management
 
 Directories appear before files; each row uses the OMP theme's folder or file-type icon, with a generic icon for unknown types and a trailing `/` for directories. Opening a child and pressing `q` or `Esc` returns one level and restores the directory's filter and selection. Further presses return through the browsing stack and close at its outermost level; a directly opened file has no directory stack. `Ctrl+C` closes the viewer unless an embedded shell is still open.
+
+After each name, **Type**, **Mode** (POSIX permissions), **Size** and **Created** (local `YYYY-MM-DD`) form a compact table on the left. Opening a shell reserves space for all four columns; in a narrow split the details wrap below each filename instead. Regular files show their extension and size in B, KB, MB or GB (1024 per step). Directories are not recursively measured; links show their own metadata, not the target's. `—` means unavailable or not applicable. Press `r` to refresh after external changes.
 
 Open an image from the directory to browse the images in the current filtered list, in the order shown. Use `[` / `]` or `PgUp` / `PgDn` for the previous / next image; moving past either end wraps around. Arrow keys still pan. Press `q` or `Esc` to return with the current image selected. Opening an image file directly shows only that file.
 
@@ -75,7 +78,7 @@ Press `!` in a directory listing or file preview. The shell opens on the right a
 
 | | Without tmux | Inside tmux |
 | --- | --- | --- |
-| Switch sides while a command runs | `F6`; `!` on the left refocuses the same shell | Use tmux pane navigation (default: `Ctrl-b`, then `o`) |
+| Switch sides while a command runs | Press `Ctrl+x`, release it, then press `o` (or use `F6`); `!` on the left refocuses the same shell | Use tmux pane navigation (default: `Ctrl-b`, then `o`) |
 | Return to full-width `/view` | Type `exit`, or press `Ctrl-D` at an empty POSIX shell prompt | Exit the shell to close its tmux pane |
 
 With the shell focused, `Ctrl+C` interrupts its foreground command, not the viewer. Returning keeps the latest position on the left, even if you browsed elsewhere while the shell ran. The embedded viewer refreshes on return; in tmux press `r` to refresh a directory listing. On Windows use `exit`.
@@ -105,9 +108,26 @@ Previews reload when the source changes; `r` reloads manually. `o` browses the f
 
 In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or PDF text. In a name or search prompt, `C-a` / `C-e` move to start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, and `C-k` / `C-u` delete to end / start.
 
+### Pie charts in Markdown
+
+Open a Markdown file with `/view` to render a fenced Mermaid pie chart. Graphics terminals show a numbered pie with a searchable legend; text terminals show the legend with the original values and percentages. Press `s` for the Markdown source. This preview is separate from `/mindmap`.
+
+```mermaid
+pie showData title Work by stage
+    "Build" : 45
+    "Test" : 35
+    "Ship" : 20
+```
+
+Use distinct double-quoted labels and positive numbers with at most two decimal places. `showData` and `title` are optional. Unsupported pie syntax, more than 64 slices, or a disabled host `tui.renderMermaid` setting leave the code visible.
+
 ## Mind maps
 
 Use `/mindmap README.md` directly or press `x` in a rendered or source Markdown preview. The map includes headings, lists, code blocks, tables and images, and supports markmap-style front matter and fold comments. It follows file changes. A supported terminal displays an image; otherwise a box-drawing text view is used.
+
+The default **branch** picture has tapered limbs and keeps the descendants of a main branch the same colour unless `colorFreezeLevel` is set. Press `m` to cycle through **branch → structure tree → fishbone → classic** without losing the selected node or folds. Use the tree for a hierarchy, or the fishbone for cause analysis: the root is the effect, its immediate children are cause categories, and their descendants are causes. Give the document a root heading (or a front-matter `title`) to label the effect.
+
+To choose a file's opening layout, set `markmap.layout` to `branch`, `tree`, `fishbone`, or `classic` in YAML front matter. The box-drawing fallback always shows the hierarchy as a text tree.
 
 | Action | Keys |
 | --- | --- |
@@ -116,6 +136,7 @@ Use `/mindmap README.md` directly or press `x` in a rendered or source Markdown 
 | Expand to depth / expand all | `1`–`9` / `0` |
 | Zoom image view | `+` / `-` |
 | Search; next / previous | `/`, `C-s` / `C-r`; `n` / `N` |
+| Cycle picture layouts | `m` |
 | Toggle image / text view | `v` |
 | Reload / return one level | `r` / `q` or `Esc` |
 

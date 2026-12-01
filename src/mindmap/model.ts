@@ -48,8 +48,14 @@ export interface MindNode {
 	children: MindNode[];
 }
 
+/** Picture layouts, in the order used by the viewer's layout switch. */
+export const MAP_STYLES = ["branch", "tree", "fishbone", "classic"] as const;
+export type MapStyle = (typeof MAP_STYLES)[number];
+
 /** The `markmap:` front-matter options this viewer honours (markmap-view names and meanings). */
 export interface MarkmapOptions {
+	/** Viewer-specific picture layout; omitted or unknown values use branch. */
+	layout?: MapStyle;
 	/** Levels shown expanded at open; -1 or absent = all. Root is level 1. */
 	initialExpandLevel?: number;
 	/** Nodes deeper than this level take their ancestor's colour. */

@@ -1,12 +1,12 @@
 /**
- * Mind map view: a Markdown file as a left-to-right mind map on the terminal's
+ * Mind map view: a Markdown file as an interactive mind map on the terminal's
  * alternate screen, following edits to the file while it is open. Opened by
  * `/mindmap <file.md>` or `x` in a Markdown preview.
  *
  * Processing and display follow obsidian-mind-map (markmap-lib + markmap-view): the map
  * holds headings, list items, code blocks, tables and images (markdown.ts); terminals with
- * an image protocol (kitty, iTerm2, SIXEL; tmux with passthrough) get markmap's picture
- * (flex.ts + svg.ts) rasterized at the terminal's cell size; others, or `v`, get a
+ * an image protocol (kitty, iTerm2, SIXEL; tmux with passthrough) get the selected layout
+ * rasterized at the terminal's cell size; others, or `v`, get a
  * box-drawing text rendering of the same tree (layout.ts).
  */
 import * as fs from "node:fs";
@@ -18,6 +18,7 @@ import { activeTerminalDriver } from "@oh-my-pi/pi-tui/driver/session";
 import { registerBlob, releaseBlob } from "@oh-my-pi/pi-tui/native/blobs";
 import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
 import { motionId } from "../tui.ts";
+import { fishboneLayout } from "./fishbone.ts";
 import { flexLayout, flexOptions, followBox, initialView, type PxView } from "./flex.ts";
 import {
 	type CellAttrs,
@@ -31,7 +32,8 @@ import {
 } from "./layout.ts";
 import { parseMarkdown } from "./markdown.ts";
 import { LINE_PX } from "./measure.ts";
-import { initialFolded, type MindNode, nodeColours, type ParsedDoc } from "./model.ts";
+import { initialFolded, MAP_STYLES, type MapStyle, type MindNode, nodeColours, type ParsedDoc } from "./model.ts";
+import { structureLayout } from "./structure.ts";
 import { markmapColours, mindmapSvg, type SvgColours } from "./svg.ts";
 
 const RELOAD_DEBOUNCE_MS = 120;
@@ -43,7 +45,8 @@ const ZOOM_STEP = 1.25;
 const ZOOM_MIN = 0.3;
 const ZOOM_MAX = 3;
 const HINTS =
-	"↑↓←→/hjkl/C-p C-n C-b C-f 移动 · space 折叠 · 1-9 展开层级 · 0 全展开 · +/- 缩放 · / 或 C-s 搜索 · n/N 下/上一个 · v 图/字 · r 重载 · q 退出";
+	"m 布局 · v 图/字 · ↑↓←→/hjkl 移动 · space 折叠 · 1-9 展开层级 · 0 全展开 · +/- 缩放 · / 或 C-s 搜索 · n/N 下/上一个 · r 重载 · q 退出";
+const STYLE_NAMES: Record<MapStyle, string> = { branch: "枝干式", tree: "结构树", fishbone: "鱼骨图", classic: "经典" };
 const EMPTY_NOTE = "没有可显示的节点（导图只取标题、列表、代码块、表格和图片）";
 
 type Mode = "image" | "text";
@@ -145,7 +148,13 @@ export async function showMindmap(
 				const first = parseMarkdown(source);
 				const doc = signal<ParsedDoc>(first);
 				const tree = computed(() => doc().root);
-				const colours = computed(() => nodeColours(tree(), doc().options));
+				const override = signal<MapStyle | undefined>(undefined);
+				const style = computed(() => override() ?? doc().options.layout ?? "branch");
+				const colours = computed(() => {
+					const options = doc().options;
+					return nodeColours(tree(), style() !== "classic" && options.colorFreezeLevel === undefined
+						? { ...options, colorFreezeLevel: 2 } : options);
+				});
 				const collapsed = signal<ReadonlySet<string>>(initialFolded(first.root, first.options));
 				let known = allIds(first.root);
 				const selectedId = signal("root");
@@ -161,7 +170,14 @@ export async function showMindmap(
 				const scale = () => (zoom() * cell.h) / LINE_PX;
 
 				const textLayout = computed(() => layoutTree(tree(), collapsed(), colours()));
-				const pxLayout = computed(() => flexLayout(tree(), collapsed(), colours(), flexOptions(doc().options)));
+				const pxLayout = computed(() => {
+					const base = flexLayout(tree(), collapsed(), colours(), flexOptions(doc().options));
+					switch (style()) {
+						case "tree": return structureLayout(base);
+						case "fishbone": return fishboneLayout(base);
+						default: return base;
+					}
+				});
 				const nav = (): NavLayout => (mode() === "image" ? pxLayout() : textLayout());
 				const parents = computed(() => parentIndex(tree()));
 				const matches = computed(() => {
@@ -240,6 +256,10 @@ export async function showMindmap(
 						for (const id of collapsed()) if (ids.has(id)) keep.add(id);
 						for (const id of folded) if (!known.has(id)) keep.add(id);
 						known = ids;
+						if (next.options.layout !== doc().options.layout) {
+							override.set(undefined);
+							pxScroll = undefined;
+						}
 						collapsed.set(keep);
 						doc.set(next);
 						status.set(isEmpty(next) ? EMPTY_NOTE : `已同步 ${new Date().toLocaleTimeString()}`);
@@ -268,7 +288,7 @@ export async function showMindmap(
 					const view = pxView(columns, mapRows);
 					const w = columns * cell.w;
 					const h = mapRows * cell.h;
-					const svg = mindmapSvg(pxLayout(), view, { w, h }, selectedIn(pxLayout()).node.id, matchSet(), palette);
+					const svg = mindmapSvg(pxLayout(), view, { w, h }, selectedIn(pxLayout()).node.id, matchSet(), palette, style());
 					if (svg === lastSvg) return;
 					lastSvg = svg;
 					if (w * h > MAX_RASTER_PIXELS) {
@@ -338,12 +358,12 @@ export async function showMindmap(
 					if (search().typing) return onSearchKey(key);
 					const l = nav();
 					const cur = selectedIn(l);
-					/** ↑/↓: the nearest node above/below in the same column (←/→ change depth). */
+					// Follow visual order at this depth. Fishbone ribs can have identical y coordinates.
 					const vertical = (dir: 1 | -1) => {
-						const pool = l.order.filter(b => b.depth === cur.depth && (b.mid - cur.mid) * dir > 0);
-						if (pool.length === 0) return;
-						const near = pool.reduce((a, b) => (Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a));
-						selectedId.set(near.node.id);
+						for (let i = l.order.indexOf(cur) + dir; i >= 0 && i < l.order.length; i += dir) {
+							const b = l.order[i]!;
+							if (b.depth === cur.depth) { selectedId.set(b.node.id); break; }
+						}
 					};
 					const pageRows = Math.max(1, ui.size().rows - 4);
 					// A page in the layout's own units: rows in text, layout pixels in the picture.
@@ -418,6 +438,14 @@ export async function showMindmap(
 						case "r":
 							void reload();
 							return true;
+						case "m":
+							if (mode() === "text") status.set("布局只作用于图视图");
+							else {
+								pxScroll = undefined;
+								override.set(MAP_STYLES[(MAP_STYLES.indexOf(style()) + 1) % MAP_STYLES.length]);
+								status.set("");
+							}
+							return true;
 						case "v":
 							if (!canDraw) status.set("终端不支持图片协议（tmux 需 allow-passthrough on），只能用文字视图");
 							else {
@@ -442,7 +470,8 @@ export async function showMindmap(
 				const paint = paintWith(theme);
 				const header = (width: number) => {
 					const count = parents().size;
-					const text = ` ◉ 思维导图  ${label}  ·  ${count} 个节点${status() ? `  ·  ${status()}` : ""}`;
+					const layoutLabel = mode() === "image" ? STYLE_NAMES[style()] : "文字";
+					const text = ` ◉ 思维导图 · ${layoutLabel}  ${label}  ·  ${count} 个节点${status() ? `  ·  ${status()}` : ""}`;
 					return padTo(theme.style("strong", truncate(text, width)), width);
 				};
 				const footer = (width: number) => {

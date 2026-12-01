@@ -25,7 +25,7 @@ after(() => {
   if (priorPlaceholders === undefined) delete process.env.PI_NO_KITTY_PLACEHOLDERS;
   else process.env.PI_NO_KITTY_PLACEHOLDERS = priorPlaceholders;
 });
-async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean; onMindmap?: (path: string) => void }) {
+async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean; multiplexer?: "tmux"; onMindmap?: (path: string) => void }) {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-ui-test-"));
   setStateFile(join(dir, "settings.json"));
   const previous = process.env.PI_VIEW_IMAGES;
@@ -33,7 +33,7 @@ async function setup(t: { after(fn: () => void | Promise<void>): void }, filenam
   const writes: string[] = [];
   const terminal = { rows: 18, columns: 72 };
   const driver = {
-    capabilities: { images: options?.images ? "kitty" : null, cell: { w: 10, h: 20 }, truecolor: true, kittyKeyboard: false, multiplexer: null },
+    capabilities: { images: options?.images ? "kitty" : null, cell: { w: 10, h: 20 }, truecolor: true, kittyKeyboard: false, multiplexer: options?.multiplexer ?? null },
     writeRaw(data: string) {
       for (const sink of sinks) sink.push(data);
       const match = /^\x1b_Ga=t,[^;]*i=(\d+)[^;]*;/.exec(data);
@@ -155,6 +155,56 @@ function fakeShell(viewer: PreviewViewer) {
   return { calls, panes };
 }
 
+test("Narrow embedded directory shows metadata and navigates by visible entries", async t => {
+  const { viewer, dir, terminal } = await setup(t);
+  for (const name of ["keep-a.txt", "keep-b.txt", "keep-c.txt", "keep-d.txt", "other.txt"])
+    await writeFile(join(dir, name), "abc");
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("keep-d.txt"));
+  const unsplit = stripVTControlCharacters(viewer.render(35).join("\n"));
+  assert.match(unsplit, /keep-a\.txt/);
+  assert.doesNotMatch(unsplit, /Type: TXT/);
+  fakeShell(viewer);
+  viewer.handleInput("!");
+  viewer.handleInput("\x1b[17~");
+  const first = await screen(viewer, text => text.includes("Type: TXT") && (process.platform === "win32" || !text.includes("Mode: —")), 72);
+  assert.match(first, /^> \S+ +keep-a\.txt/m);
+  assert.match(first, /Type: TXT/);
+  assert.match(first, process.platform === "win32" ? /Mode: —/ : /Mode: [rwxstST-]{9}/);
+  assert.match(first, /Size: (?!—)[^\s│]/);
+  assert.match(first, /Created: (?:\d{4}-\d{2}-\d{2}|—)/);
+  assert.ok(viewer.render(72).every(line => visibleWidth(line) <= 72));
+  viewer.handleInput("\x1b[6~");
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /^> \S+ +keep-c\.txt/m);
+  viewer.handleInput("\x1b[5~");
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /^> \S+ +keep-a\.txt/m);
+  viewer.handleInput("/"); type(viewer, "keep-");
+  viewer.handleInput("n");
+  const filtered = stripVTControlCharacters(viewer.render(72).join("\n"));
+  assert.match(filtered, /^> \S+ +keep-b\.txt/m);
+  assert.doesNotMatch(filtered, /other\.txt/);
+  terminal.rows = 8;
+  const short = stripVTControlCharacters(viewer.render(72).join("\n"));
+  assert.match(short, /Enlarge height/);
+  assert.match(short, /^> \S+ +keep-b\.txt/m);
+});
+
+test("Native tmux narrow panes show all directory fields even without an embedded shell", async t => {
+  const { viewer, dir } = await setup(t, undefined, undefined, { multiplexer: "tmux" });
+  await writeFile(join(dir, "example.txt"), "abc");
+  viewer.handleInput("r");
+  const text = await screen(viewer, text => text.includes("Type: TXT") && (process.platform === "win32" || !text.includes("Mode: —")), 35);
+  assert.match(text, /^> \S+ +example\.txt/m);
+  assert.match(text, process.platform === "win32" ? /Mode: —/ : /Mode: [rwxstST-]{9}/);
+  assert.match(text, /Size: (?!—)[^\s]/);
+  assert.match(text, /Created: (?:\d{4}-\d{2}-\d{2}|—)/);
+  for (const line of viewer.render(35)) assert.ok(visibleWidth(line) <= 35);
+  const atTwenty = stripVTControlCharacters(viewer.render(20).join("\n"));
+  for (const label of ["Type: TXT", "Mode:", "Size:", "Created:"]) assert.ok(atTwenty.includes(label));
+  for (const line of viewer.render(20)) assert.ok(visibleWidth(line) <= 20);
+  assert.match(stripVTControlCharacters(viewer.render(15).join("\n")), /Enlarge pane/);
+});
+
 test("Shell opens beside the viewer, routes focus and protects a live pane", async t => {
   const { viewer, dir, path, closes, suspends, terminal } = await setup(t, "notes ! $quoted.txt", "viewer-content\n");
   await screen(viewer, text => text.includes("viewer-content"), 120);
@@ -195,6 +245,29 @@ test("Shell opens beside the viewer, routes focus and protects a live pane", asy
   shell.panes[0].exit();
   await screen(viewer, text => text.includes("viewer-content"), 120);
   assert.equal(viewer.requestClose(), true);
+});
+
+test("C-x then o switches embedded panes in both directions without stealing other shell bindings", async t => {
+  const { viewer } = await setup(t, "notes.txt", "viewer-content");
+  await screen(viewer, text => text.includes("viewer-content"));
+  const shell = fakeShell(viewer);
+  assert.equal(viewer.handleShellInput("\x18"), false);
+  viewer.handleInput("!");
+  const pane = shell.panes[0];
+  viewer.handleInput("\x18"); viewer.handleInput("\x05"); // readline C-x C-e
+  viewer.handleInput("\x18"); viewer.handleInput("\x18"); // readline C-x C-x
+  viewer.handleInput("\x18"); viewer.handleInput("\x1b[120;5:3u"); viewer.handleInput("o");
+  viewer.render(100);
+  assert.equal(pane.focused.at(-1), false);
+  viewer.handleInput("\x18"); viewer.handleInput("o");
+  viewer.render(100);
+  assert.equal(pane.focused.at(-1), true);
+  viewer.handleInput("o");
+  assert.deepEqual(pane.input, ["\x18", "\x05", "\x18", "\x18", "o"]);
+  viewer.handleInput("\x18"); pane.exit();
+  await screen(viewer, text => text.includes("viewer-content"));
+  viewer.handleInput("!"); viewer.handleInput("o");
+  assert.deepEqual(shell.panes[1].input, ["o"]);
 });
 
 test("Shell refreshes a filtered directory while retaining selection, including after deletion", async t => {
@@ -542,9 +615,9 @@ test("Directory rows distinguish folders, known file types and unrecognized file
   ] as const;
   for (const [name] of files) await writeFile(join(dir, name), "");
   viewer.handleInput("r");
-  const rows = (await screen(viewer, s => s.includes("photo.PNG"))).split("\n");
+  const rows = (await screen(viewer, s => /photo\.PNG\s+PNG\s+\S+\s+0B/.test(s), 100)).split("\n");
   for (const [name, icon] of [["assets.png/", symbols.icon("folder")], ...files]) {
-    const row = rows.find(line => line.trimEnd().endsWith(` ${name}`));
+    const row = rows.find(line => line.includes(` ${name} `));
     assert.equal(row?.slice(2, row.lastIndexOf(name)).trim(), icon, name);
   }
 });
@@ -635,10 +708,30 @@ test("Failed reloads remain watched and large short-line files remain searchable
   await screen(viewer, value => !value.includes("Loading"));
   viewer.handleInput("/"); type(viewer, "needle");
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /needle/);
-  await writeFile(path, Buffer.from([0]));
-  await screen(viewer, value => value.includes("Binary file"));
+  await writeFile(path, Buffer.alloc(2 * 1024 * 1024 + 1));
+  await screen(viewer, value => value.includes("preview limit"));
   await writeFile(path, "recovered text");
   await screen(viewer, value => value.includes("recovered text"));
+});
+
+test("Hex and ASCII stay paired on full and short rows, including after resizing", async t => {
+  const bytes = Buffer.alloc(16 * 32, 0x61);
+  bytes.set([0x41, 0, 0xff, 0x7e]);
+  const { viewer } = await setup(t, "sample.bin", Buffer.concat([bytes, Buffer.from("XYZ")]));
+  const initial = await screen(viewer, s => /41 00 ff 7e/i.test(s), 100);
+  assert.match(initial, /00000000[^\n]*41 00 ff 7e[^\n]*A\.\.~a{12}/i);
+  viewer.handleInput("\x1b[6~");
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(100).slice(2, -2).join("\n")), /41 00 ff 7e/i);
+  viewer.handleInput("\x1b[F");
+  const rows = viewer.render(100).map(stripVTControlCharacters);
+  const full = rows.find(line => /a{16}/.test(line));
+  const tail = rows.find(line => /00000200[^\n]*58 59 5a[^\n]*XYZ/i.test(line));
+  assert.ok(full && tail);
+  assert.equal(tail.indexOf("XYZ"), full.indexOf("aaaaaaaaaaaaaaaa"));
+  viewer.handleInput("\x1b[H");
+  const narrow = viewer.render(32).map(stripVTControlCharacters);
+  assert.ok(narrow.some(line => /00000000[^\n]*41 00[^\n]*A\./i.test(line)));
+  assert.ok(narrow.every(line => visibleWidth(line) <= 32));
 });
 
 test("Search matches phrases across soft wraps", async t => {
