@@ -28,6 +28,7 @@ Keep the linked checkout and restart OMP. Try `/view README.md`. To update, pull
 | --- | --- |
 | Open Quick Open | `/view` or `/v` |
 | Browse a directory | `/view .` |
+| Run a command beside the viewer | Press `!` in a directory or file preview to open the [right-hand shell](#right-hand-shell) |
 | Open a file | `/v src/index.ts` |
 | Open a path with spaces | `/view "design files/mockup.png"` |
 | Open a Markdown mind map | `/mindmap README.md` or `x` in its preview |
@@ -49,7 +50,7 @@ Without terminal graphics, images use labels and PDF uses extracted text. PDF ex
 
 ## Directory browsing and file management
 
-Directories appear before files; each row uses the OMP theme's folder or file-type icon, with a generic icon for unknown types and a trailing `/` for directories. Opening a child and pressing `q` or `Esc` returns one level and restores the directory's filter and selection. Further presses return through the browsing stack and close at its outermost level; a directly opened file has no directory stack. `Ctrl+C` closes the entire viewer.
+Directories appear before files; each row uses the OMP theme's folder or file-type icon, with a generic icon for unknown types and a trailing `/` for directories. Opening a child and pressing `q` or `Esc` returns one level and restores the directory's filter and selection. Further presses return through the browsing stack and close at its outermost level; a directly opened file has no directory stack. `Ctrl+C` closes the viewer unless an embedded shell is still open.
 
 Open an image from the directory to browse the images in the current filtered list, in the order shown. Use `[` / `]` or `PgUp` / `PgDn` for the previous / next image; moving past either end wraps around. Arrow keys still pan. Press `q` or `Esc` to return with the current image selected. Opening an image file directly shows only that file.
 
@@ -64,8 +65,22 @@ Open an image from the directory to browse the images in the current filtered li
 | Rename selected entry | `R`, name, `Enter` |
 | Delete selected entry | `D` or `Delete`, then `y` |
 | Reload listing | `g` or `r` |
+| Open an interactive shell | `!` |
 
 Names must be single path components; creating or renaming rejects existing names. **Deletion is permanent, not Trash:** deleting a directory recursively deletes its contents; deleting a symbolic link removes the link, not its target. `Esc` or `C-g` cancels a prompt or confirmation.
+
+### Right-hand shell
+
+Press `!` in a directory listing or file preview. The shell opens on the right and takes keyboard focus; the left pane stays on the current selection. In a search, filter or rename prompt, `!` is ordinary text.
+
+| | Without tmux | Inside tmux |
+| --- | --- | --- |
+| Switch sides while a command runs | `F6`; `!` on the left refocuses the same shell | Use tmux pane navigation (default: `Ctrl-b`, then `o`) |
+| Return to full-width `/view` | Type `exit`, or press `Ctrl-D` at an empty POSIX shell prompt | Exit the shell to close its tmux pane |
+
+With the shell focused, `Ctrl+C` interrupts its foreground command, not the viewer. Returning keeps the latest position on the left, even if you browsed elsewhere while the shell ran. The embedded viewer refreshes on return; in tmux press `r` to refresh a directory listing. On Windows use `exit`.
+
+The shell starts in the browsed directory or the previewed file's parent. `VIEW_PATH` holds the absolute path of the entry selected at launch (unset for an empty selection). Later navigation changes neither the shell's directory nor `VIEW_PATH`. Commands run with your permissions; nothing runs automatically on the selection, and shell output is not sent to the model.
 
 ## File preview and search
 
@@ -85,6 +100,7 @@ Previews reload when the source changes; `r` reloads manually. `o` browses the f
 | Previous / next PDF page in image view | `[` / `]`, `PgUp` / `PgDn` |
 | Jump to PDF page | `g`, page number, `Enter` |
 | Edit text or Markdown in Emacs | `e` |
+| Open an interactive shell | `!` |
 | Help / diagnostics; return | `?` / `d`; `q` or `b` |
 
 In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or PDF text. In a name or search prompt, `C-a` / `C-e` move to start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, and `C-k` / `C-u` delete to end / start.

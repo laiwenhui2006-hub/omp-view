@@ -54,7 +54,7 @@ export default function piView(pi: ExtensionAPI): void {
 
   async function showPreview(ctx: ExtensionContext, path: string, initial?: "help" | "diagnostics"): Promise<void> {
     if (closePreview && !closePreview()) {
-      ctx.ui.notify("Emacs is running — exit it with C-x C-c, then try again", "warning");
+      ctx.ui.notify("Exit the foreground program before opening another preview", "warning");
       return;
     }
     let viewer: PreviewViewer | undefined;
@@ -127,10 +127,10 @@ export default function piView(pi: ExtensionAPI): void {
     // One global hook covers the editor and overlays. Editor-only shortcut
     // registration is redundant and rejects reserved chords such as Ctrl+P.
     detachShortcut = ctx.ui.onTerminalInput(data => {
+      if (activeViewer?.focused && activeViewer.handleShellInput(data)) return { consume: true };
       if (!matchesKey(data, shortcut)) return;
-      // Emacs owns every key while it runs, and omp-view screens own their
-      // navigation chords (Ctrl+P moves up there): pass those through.
-      if (activeViewer?.editing || ((activeViewer || closeQuick || closeMindmap) && isViewChord(shortcut))) return;
+      // Don't steal input from a foreground program or override viewer navigation.
+      if (activeViewer?.terminalBusy || ((activeViewer || closeQuick || closeMindmap) && isViewChord(shortcut))) return;
       if (!isKeyRelease(data)) void showQuick(ctx).catch(error => ctx.ui.notify(safeText((error as Error).message), "error"));
       return { consume: true };
     });

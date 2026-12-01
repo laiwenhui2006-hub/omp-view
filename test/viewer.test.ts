@@ -120,13 +120,257 @@ test("e hands the terminal to the editor, then reloads what it saved", async t =
   viewer.handleInput("e");
   assert.deepEqual(edited, [path]);
   assert.equal(suspends(), 1);
-  assert.equal(viewer.editing, true);
+  assert.equal(viewer.terminalBusy, true);
   assert.equal(viewer.requestClose(), false);
   await writeFile(path, "after\n");
   exit.resolve("Emacs exited with code 1");
   await screen(viewer, text => text.includes("after") && text.includes("Emacs exited with code 1"));
-  assert.equal(viewer.editing, false);
+  assert.equal(viewer.terminalBusy, false);
   assert.equal(viewer.requestClose(), true);
+});
+
+function fakeShell(viewer: PreviewViewer) {
+  const calls: { cwd: string; selected: string | undefined; cols: number; rows: number }[] = [];
+  const panes: {
+    input: string[];
+    sizes: [number, number][];
+    focused: boolean[];
+    disposed: number;
+    exit: (message?: string) => void;
+    redraw: () => void;
+  }[] = [];
+  Object.assign(viewer, {
+    startShellPane(cwd: string, selected: string | undefined, cols: number, rows: number, redraw: () => void, onExit: (message?: string) => void) {
+      calls.push({ cwd, selected, cols, rows });
+      const state = { input: [] as string[], sizes: [] as [number, number][], focused: [] as boolean[], disposed: 0, exit: onExit, redraw };
+      panes.push(state);
+      return {
+        write(raw: string) { state.input.push(raw); },
+        resize(width: number, height: number) { state.sizes.push([width, height]); },
+        render(focused: boolean) { state.focused.push(focused); return ["shell-pane-marker"]; },
+        dispose() { state.disposed++; },
+      };
+    },
+  });
+  return { calls, panes };
+}
+
+test("Shell opens beside the viewer, routes focus and protects a live pane", async t => {
+  const { viewer, dir, path, closes, suspends, terminal } = await setup(t, "notes ! $quoted.txt", "viewer-content\n");
+  await screen(viewer, text => text.includes("viewer-content"), 120);
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  assert.equal(shell.calls.length, 1);
+  assert.deepEqual([shell.calls[0].cwd, shell.calls[0].selected], [dir, path]);
+  assert.ok(shell.calls[0].cols > 0 && shell.calls[0].rows > 0);
+  assert.equal(suspends(), 0);
+  assert.equal(viewer.terminalBusy, false);
+  const split = stripVTControlCharacters(viewer.render(120).join("\n"));
+  assert.match(split, /viewer-content/);
+  assert.match(split, /shell-pane-marker/);
+  assert.equal(shell.panes[0].focused.at(-1), true);
+  assert.equal(viewer.requestClose(), false);
+
+  viewer.handleInput("echo hi");
+  viewer.handleInput("\x03");
+  viewer.handleInput("\x1b");
+  assert.deepEqual(shell.panes[0].input, ["echo hi", "\x03", "\x1b"]);
+  assert.equal(closes(), 0);
+  viewer.handleInput("\x1b[17~");
+  viewer.render(120);
+  assert.equal(shell.panes[0].focused.at(-1), false);
+  viewer.handleInput("!");
+  viewer.render(120);
+  assert.equal(shell.calls.length, 1);
+  assert.equal(shell.panes[0].focused.at(-1), true);
+  viewer.handleInput("x");
+  assert.deepEqual(shell.panes[0].input, ["echo hi", "\x03", "\x1b", "x"]);
+  terminal.rows = 22;
+  viewer.render(100);
+  assert.ok(shell.panes[0].sizes.some(([cols, rows]) => cols > 0 && rows > 0));
+  viewer.handleInput("\x1b[17~");
+  viewer.handleInput("q");
+  assert.equal(closes(), 0);
+  assert.equal(viewer.requestClose(), false);
+  shell.panes[0].exit();
+  await screen(viewer, text => text.includes("viewer-content"), 120);
+  assert.equal(viewer.requestClose(), true);
+});
+
+test("Shell refreshes a filtered directory while retaining selection, including after deletion", async t => {
+  const { viewer, dir } = await setup(t);
+  await writeFile(join(dir, "keep-a.txt"), "a");
+  await writeFile(join(dir, "keep-b.txt"), "b");
+  await writeFile(join(dir, "other.txt"), "other");
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("keep-b.txt"));
+  viewer.handleInput("/"); type(viewer, "keep-");
+  viewer.handleInput("n");
+  assert.match(stripVTControlCharacters(viewer.render(120).join("\n")), /^> \S+ +keep-b\.txt/m);
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  assert.deepEqual([shell.calls[0].cwd, shell.calls[0].selected], [dir, join(dir, "keep-b.txt")]);
+  await writeFile(join(dir, "keep-c.txt"), "c");
+  shell.panes[0].exit();
+  const refreshed = await screen(viewer, text => text.includes("keep-c.txt") && text.includes("filter: keep-"), 120);
+  assert.match(refreshed, /^> \S+ +keep-b\.txt/m);
+  assert.doesNotMatch(refreshed, /other\.txt/);
+
+  viewer.handleInput("!");
+  assert.deepEqual([shell.calls[1].cwd, shell.calls[1].selected], [dir, join(dir, "keep-b.txt")]);
+  await rm(join(dir, "keep-b.txt"));
+  shell.panes[1].exit();
+  const deleted = await screen(viewer, text => text.includes("keep-c.txt") && !text.includes("keep-b.txt") && text.includes("filter: keep-"), 120);
+  assert.match(deleted, /^> \S+ +keep-[ac]\.txt/m);
+  assert.doesNotMatch(deleted, /other\.txt/);
+});
+
+test("Shell can refresh an empty filtered directory", async t => {
+  const { viewer, dir } = await setup(t);
+  await screen(viewer, text => text.includes("a/A: new file/dir"), 120);
+  viewer.handleInput("/"); type(viewer, "future");
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  assert.deepEqual([shell.calls[0].cwd, shell.calls[0].selected], [dir, undefined]);
+  await writeFile(join(dir, "future.txt"), "new");
+  await writeFile(join(dir, "unrelated.txt"), "hidden");
+  shell.panes[0].exit();
+  const refreshed = await screen(viewer, text => text.includes("future.txt") && text.includes("filter: future"), 120);
+  assert.match(refreshed, /^> \S+ +future\.txt/m);
+  assert.doesNotMatch(refreshed, /unrelated\.txt/);
+});
+
+test("Shell exit refreshes the latest preview rather than the original one", async t => {
+  const { viewer, dir } = await setup(t);
+  await writeFile(join(dir, "first.txt"), "first content\n");
+  await writeFile(join(dir, "second.txt"), "second before\n");
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("second.txt"), 120);
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("first content"));
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  assert.deepEqual([shell.calls[0].cwd, shell.calls[0].selected], [dir, join(dir, "first.txt")]);
+  viewer.handleInput("\x1b[17~");
+  viewer.handleInput("q");
+  await screen(viewer, text => text.includes("second.txt"), 120);
+  viewer.handleInput("n");
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("second before"), 120);
+  await writeFile(join(dir, "second.txt"), "second after\n");
+  shell.panes[0].exit();
+  const refreshed = await screen(viewer, text => text.includes("second after"), 120);
+  assert.doesNotMatch(refreshed, /first content|second before/);
+});
+
+test("Shell exit refreshes the latest directory and preserves its selection", async t => {
+  const { viewer, dir } = await setup(t);
+  await writeFile(join(dir, "first.txt"), "first content");
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("first.txt"), 120);
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("first content"));
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  viewer.handleInput("\x1b[17~");
+  viewer.handleInput("q");
+  await screen(viewer, text => text.includes("first.txt"), 120);
+  await writeFile(join(dir, "second.txt"), "new");
+  shell.panes[0].exit();
+  const refreshed = await screen(viewer, text => text.includes("second.txt"), 120);
+  assert.match(refreshed, /^> \S+ +first\.txt/m);
+});
+
+test("A latest preview moved during the shell falls back to its filtered parent", async t => {
+  const { viewer, dir } = await setup(t);
+  const path = join(dir, "keep-original.txt");
+  const latest = join(dir, "keep-other.txt");
+  await writeFile(path, "original content");
+  await writeFile(latest, "other content");
+  await writeFile(join(dir, "hidden.txt"), "hidden");
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("keep-original.txt"));
+  viewer.handleInput("/"); type(viewer, "keep-");
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("original content"));
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  assert.deepEqual([shell.calls[0].cwd, shell.calls[0].selected], [dir, path]);
+  viewer.handleInput("\x1b[17~");
+  viewer.handleInput("q");
+  const listing = await screen(viewer, text => text.includes("keep-other.txt"), 120);
+  assert.doesNotMatch(listing, /hidden\.txt/);
+  viewer.handleInput("n");
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("other content"));
+  await rename(latest, join(dir, "moved.txt"));
+  shell.panes[0].exit();
+  const fallback = await screen(viewer, text => text.includes("keep-original.txt") && text.includes("filter: keep-"), 120);
+  assert.doesNotMatch(fallback, /hidden\.txt|moved\.txt/);
+  assert.match(fallback, /^> \S+ +keep-original\.txt/m);
+});
+
+test("Forced disposal closes the pane after browsing elsewhere and ignores a late shell exit", async t => {
+  const { viewer, dir, closes } = await setup(t);
+  await writeFile(join(dir, "first.txt"), "first content");
+  await writeFile(join(dir, "second.txt"), "second content");
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("second.txt"), 120);
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("first content"));
+  const shell = fakeShell(viewer);
+  viewer.handleInput("!");
+  viewer.handleInput("\x1b[17~");
+  viewer.handleInput("q");
+  await screen(viewer, text => text.includes("second.txt"), 120);
+  viewer.handleInput("n");
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("second content"), 120);
+  viewer.dispose();
+  assert.equal(shell.panes[0].disposed, 1);
+  shell.panes[0].exit("late exit");
+  assert.equal(closes(), 0);
+  assert.equal(shell.panes[0].disposed, 1);
+});
+
+test("Exclamation marks remain literal in prompts, and shell failures release the pane guard", async t => {
+  const { viewer, dir, suspends } = await setup(t);
+  await screen(viewer, text => text.includes("a/A: new file/dir"), 120);
+  const shell = fakeShell(viewer);
+  viewer.handleInput("a"); type(viewer, "literal!.txt");
+  await screen(viewer, text => text.includes("Created literal!.txt"), 120);
+  await writeFile(join(dir, "literal!.txt"), "find! here\n");
+  viewer.handleInput("/"); type(viewer, "literal!");
+  await screen(viewer, text => text.includes("filter: literal!"), 120);
+  assert.equal(shell.calls.length, 0);
+  viewer.handleInput("\r");
+  await screen(viewer, text => text.includes("find! here"));
+  viewer.handleInput("/"); type(viewer, "find!");
+  assert.deepEqual(highlightedText(viewer), ["find!"]);
+  assert.equal(shell.calls.length, 0);
+  viewer.handleInput("!");
+  assert.deepEqual([shell.calls[0].cwd, shell.calls[0].selected], [dir, join(dir, "literal!.txt")]);
+  assert.equal(viewer.requestClose(), false);
+  shell.panes[0].exit("shell launch failed");
+  await screen(viewer, text => text.includes("shell launch failed"), 120);
+  assert.equal(viewer.requestClose(), true);
+  viewer.handleInput("!");
+  assert.equal(shell.calls.length, 2);
+  assert.equal(suspends(), 0);
+  shell.panes[1].exit();
+  await screen(viewer, text => text.includes("find! here"), 120);
+});
+
+test("A shell startup failure reports the error without trapping the viewer", async t => {
+  const { viewer, closes, suspends } = await setup(t, "notes.txt", "content");
+  await screen(viewer, text => text.includes("content"));
+  Object.assign(viewer, { startShellPane() { throw new Error("shell startup failed"); } });
+  viewer.handleInput("!");
+  await screen(viewer, text => text.includes("shell startup failed"), 120);
+  assert.equal(suspends(), 0);
+  assert.equal(viewer.requestClose(), true);
+  viewer.handleInput("q");
+  assert.equal(closes(), 1);
 });
 
 test("Search highlights every literal occurrence, not surrounding text or line numbers", async t => {

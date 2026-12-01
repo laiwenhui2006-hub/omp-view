@@ -15,7 +15,9 @@ async function buildPackage() {
     platform: "node",
     target: "node22",
     format: "esm",
-    external: ["@oh-my-pi/*", "sharp"],
+    // The packaged host does not expose pi-utils/vterm to extensions. Bundle
+    // its pure TypeScript implementation while keeping host packages external.
+    external: ["@oh-my-pi/pi-coding-agent*", "@oh-my-pi/pi-tui*", "@oh-my-pi/pi-natives*", "sharp"],
     legalComments: "inline",
   })));
   console.log("Built omp-view");

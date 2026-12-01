@@ -3,12 +3,14 @@ import { lstat, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { lexer, type Token } from "marked";
-import { highlightCode, isKeyRelease, keyOf, markdownLines, motionId, sliceByColumn, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
+import { highlightCode, isKeyRelease, keyOf, markdownLines, motionId, sliceByColumn, terminalCapabilities, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
 import { LineInput } from "./line-input.ts";
 import { listDirectory, MAX_LIST_ENTRIES, type FileEntry } from "./paths.ts";
 import { isImagePath, loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
 import { capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
 import { runEmacs } from "./emacs.ts";
+import { splitShell } from "./shell.ts";
+import { startShellPane, type ShellPane } from "./shell-pane.ts";
 import { flushLineNumbersSave, queueLineNumbersSave, readLineNumbers } from "./settings.ts";
 
 type TextUnit = { content: string; spans: { row: number; start: number; end: number; offset: number }[] };
@@ -94,6 +96,9 @@ w                          Toggle line wrapping
 #                          Toggle source line numbers (remembered)
 s                          Markdown source / PDF extracted text
 e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
+!                          Shell in the right pane, focused immediately
+                           F6 switches sides (tmux: prefix then o); exit closes shell
+                           VIEW_PATH is the selected entry or previewed file
 x                          Mind map of a Markdown file (q / Esc returns)
 Enter or i                 Focus the first visible Markdown image
 b                          Return from an image/help/diagnostics
@@ -176,6 +181,9 @@ export class PreviewViewer {
   private gallery?: { entries: FileEntry[]; index: number };
   private readonly parents: { directory: string; filter: string }[] = [];
   private editorRunning = false;
+  private shellPane?: ShellPane;
+  private shellFocused = false;
+  private openingShellPane = false;
   private _focused = true;
 
   constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void, private isFocused?: () => boolean, private onMindmap?: (path: string) => void) {
@@ -191,9 +199,8 @@ export class PreviewViewer {
     this._focused = value; this.input.focused = value && !!this.inputMode;
   }
 
-  // True while Emacs owns the terminal; the host's global shortcut must not
-  // open overlays underneath it.
-  get editing(): boolean { return this.editorRunning; }
+  // External programs own all input until the terminal is handed back.
+  get terminalBusy(): boolean { return this.editorRunning; }
 
   private redraw(clearLayout = false): void {
     if (clearLayout) { this.layout = undefined; this.matchRow = undefined; }
@@ -208,6 +215,8 @@ export class PreviewViewer {
   dispose(): void {
     if (this.closed) return;
     this.closed = true;
+    this.shellPane?.dispose();
+    this.shellPane = undefined;
     this.abort.abort();
     this.stopWatching();
     clearTimeout(this.reloadTimer);
@@ -227,7 +236,7 @@ export class PreviewViewer {
    * before a reload, else the previously open path (the file or child directory
    * just left).
    */
-  private async open(path: string, reload = false, select?: string, filter = ""): Promise<void> {
+  private async open(path: string, reload = false, select?: string, filter = ""): Promise<"missing" | void> {
     const previous = select ?? (reload ? this.filteredEntries()[this.picker?.selected ?? -1]?.path : this.path);
     clearTimeout(this.reloadTimer);
     this.abort.abort();
@@ -275,7 +284,11 @@ export class PreviewViewer {
         if (this.source && document.kind === "pdf") void this.loadPdfText();
       }
     } catch (error) {
-      if (!controller.signal.aborted) this.message = safeText((error as Error).message);
+      if (!controller.signal.aborted) {
+        this.message = safeText((error as Error).message);
+        const cause = error as NodeJS.ErrnoException;
+        if (cause.code === "ENOENT" && cause.path === path) return "missing";
+      }
     } finally {
       if (!controller.signal.aborted) { this.loading = false; this.redraw(true); }
     }
@@ -326,27 +339,91 @@ export class PreviewViewer {
   /** Runs the editor on the handed-over terminal; resolves with an error message, if any. */
   protected runEditor(path: string): Promise<string | undefined> { return runEmacs(path); }
 
+  protected startShellPane = startShellPane;
+
+  private startEmbeddedShell(cwd: string, selected: string | undefined): void {
+    if (!this.shellPane) {
+      const { columns, rows } = this.ui.size();
+      try {
+        this.shellPane = this.startShellPane(cwd, selected, Math.max(1, Math.floor(columns / 2)), Math.max(1, rows - 2),
+          () => this.redraw(), message => { void this.shellEnded(message); });
+      } catch (error) {
+        this.message = safeText(`Shell failed: ${(error as Error).message}`);
+        this.redraw(); return;
+      }
+    }
+    this.shellFocused = true;
+    this.redraw();
+  }
+
+  private async shellEnded(message?: string): Promise<void> {
+    if (this.closed) return;
+    const pane = this.shellPane;
+    this.shellPane = undefined;
+    this.shellFocused = false;
+    pane?.dispose();
+    this.redraw();
+    // The left pane may have navigated while the shell was running.
+    if (!this.editorRunning && !this.loading) {
+      const result = await this.open(this.path, true);
+      if (result === "missing" && !this.closed) {
+        const parent = this.parents.pop();
+        await this.open(parent?.directory ?? dirname(this.path), false, undefined, parent?.filter);
+      }
+    }
+    if (message && !this.closed) { this.message = safeText(message); this.redraw(); }
+  }
+
+  /** Run before host shortcuts, including Ctrl-C and bracketed paste. */
+  handleShellInput(raw: string): boolean {
+    if (!this.shellPane || this.editorRunning || this.closed) return false;
+    const key = keyOf(raw);
+    if (key?.id === "f6") {
+      if (key.kind === "press") { this.shellFocused = !this.shellFocused; this.redraw(); }
+      return true;
+    }
+    if (!this.shellFocused) return false;
+    if (key?.kind !== "release") this.shellPane.write(raw);
+    return true;
+  }
+
+  private async openShellPane(pane: string, cwd: string, selected: string | undefined): Promise<void> {
+    if (this.openingShellPane) return;
+    this.openingShellPane = true;
+    try { await splitShell(pane, cwd, selected); }
+    catch (error) {
+      if (!this.closed) {
+        const err = error as Error & { stderr?: string };
+        this.message = safeText(`tmux split failed: ${err.stderr?.trim() || err.message}`);
+        this.redraw();
+      }
+    } finally { this.openingShellPane = false; }
+  }
+
   private async startEditing(): Promise<void> {
-    if (this.closed || this.editorRunning || !this.editable()) return;
     this.editorRunning = true;
     this.stopWatching(); this.clearFrames();
     clearTimeout(this.reloadTimer);
     this.matchRow = undefined; this.matchHit = undefined;
-    let message: string | undefined;
-    try { message = await this.ui.suspend(() => this.runEditor(this.path)); }
-    catch (error) { message = `Emacs failed: ${(error as Error).message}`; }
-    finally { this.editorRunning = false; }
-    if (this.closed) return;
-    await this.open(this.path, true);
-    if (message && !this.closed) { this.message = message; this.redraw(); }
+    try {
+      let message: string | undefined;
+      try { message = await this.ui.suspend(() => this.runEditor(this.path)); }
+      catch (error) { message = `Emacs failed: ${(error as Error).message}`; }
+      if (this.closed) return;
+      await this.open(this.path, true);
+      if (message && !this.closed) { this.message = safeText(message); this.redraw(); }
+    } finally { this.editorRunning = false; }
   }
 
   requestClose(): boolean {
-    if (!this.editorRunning) return true;
-    this.message = "Emacs is running — exit it with C-x C-c first";
+    if (!this.editorRunning && !this.shellPane) return true;
+    this.message = this.editorRunning ? "Emacs is running — exit it with C-x C-c first" : "Shell is running — press F6 and exit it first";
     this.redraw(); return false;
   }
 
+  private closeViewer(): void {
+    if (this.requestClose()) { this.dispose(); this.done(); }
+  }
 
   private setPage(page: number): void {
     if (this.document?.kind !== "pdf") return;
@@ -374,12 +451,12 @@ export class PreviewViewer {
   }
 
   handleInput(data: string): void {
-    if (this.closed || isKeyRelease(data)) return;
+    if (this.closed || this.terminalBusy || this.handleShellInput(data) || isKeyRelease(data)) return;
     const raw = data;
     const key = keyOf(data);
     if (key?.text) data = key.text;
     const id = motionId(key?.id ?? "");
-    if (id === "ctrl+c") { this.dispose(); this.done(); return; }
+    if (id === "ctrl+c") { this.closeViewer(); return; }
     if (id === "escape" || id === "ctrl+g") {
       if (this.inputMode || this.confirmDelete || this.remotePrompt) {
         this.inputMode = undefined; this.input.focused = false; this.confirmDelete = undefined; this.remotePrompt = false;
@@ -404,10 +481,19 @@ export class PreviewViewer {
     }
     if (this.inputMode === "search" && (id === "ctrl+s" || id === "ctrl+r")) { this.isearch(id === "ctrl+s" ? 1 : -1); return; }
     if (this.inputMode) { this.input.handleInput(raw); this.redraw(); return; }
+    if (data === "!" && !this.panel && !this.loading && (this.picker || this.document)) {
+      const cwd = this.picker?.directory ?? dirname(this.path);
+      const selected = this.picker ? this.filteredEntries()[this.picker.selected]?.path : this.path;
+      const pane = process.env.TMUX_PANE;
+      if (terminalCapabilities().multiplexer === "tmux" && process.env.TMUX && pane && /^%\d+$/.test(pane))
+        void this.openShellPane(pane, cwd, selected);
+      else this.startEmbeddedShell(cwd, selected);
+      return;
+    }
     const back = data === "q" || id === "escape";
     if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.parents.length || this.loading))) {
       if (this.parents.length) this.openParent(true);
-      else { this.dispose(); this.done(); }
+      else this.closeViewer();
       return;
     }
     if (data === "?") { this.panel = HELP; this.offset = 0; this.clearFrames(); this.redraw(true); return; }
@@ -915,6 +1001,25 @@ export class PreviewViewer {
   }
 
   render(width: number): string[] {
+    const pane = this.shellPane;
+    if (!pane) return this.renderPreview(width);
+    const rows = this.ui.size().rows;
+    if (width < 4 || rows < 6) return [truncateToWidth("Enlarge terminal for split view", width)];
+    const right = Math.floor(width / 2);
+    const left = width - right - 1;
+    pane.resize(right, rows - 2);
+    const lines = this.renderPreview(left);
+    const shell = pane.render(this.shellFocused && this.focused);
+    const heading = this.theme.fg(this.shellFocused ? "accent" : "muted", "Shell · F6: switch focus");
+    const divider = this.theme.fg("borderMuted", "│");
+    for (let i = 0; i < lines.length; i++) {
+      lines[i] = truncateToWidth(lines[i], left, "", true) + divider
+        + truncateToWidth(i === 0 ? heading : (shell[i - 1] ?? ""), right, "");
+    }
+    return lines;
+  }
+
+  private renderPreview(width: number): string[] {
     width = Math.max(1, width);
     const quit = this.parents.length || this.focusImage || (this.panel && (this.document || this.picker)) ? "back" : "close";
     if (this.ui.size().rows < 6) return [truncateToWidth(`omp-view · enlarge terminal · Esc: ${quit}`, width)];
@@ -987,7 +1092,7 @@ export class PreviewViewer {
       : this.picker && !this.panel ? `Enter/→: open · ←/^: parent · a/A: new file/dir · R: rename · D: delete · /: filter · q/Esc: ${quit}`
       : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · q/Esc: ${quit}`);
     if (this.inputMode) {
-      this.input.focused = this.focused;
+      this.input.focused = this.focused && !this.shellFocused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
     }
     return this.frame(title, body, status, width);
