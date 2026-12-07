@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@oh-my-pi/pi-coding-agent": "19.3.0",
-    "@oh-my-pi/pi-tui": "19.3.0",
+    "@oh-my-pi/pi-tui": "19.4.3",
     "@types/markdown-it": "14.2.0",
     "@types/node": "^22.0.0",
     "d3-flextree": "2.1.2",
