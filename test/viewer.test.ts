@@ -6,8 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentExtensionTheme } from "./theme.ts";
 import { claimTerminal, releaseTerminal } from "@oh-my-pi/pi-tui/driver/session";
 import type { ProcessTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
 import { visibleWidth, type UiHost } from "../src/tui.ts";
@@ -16,7 +15,7 @@ import { PreviewViewer } from "../src/viewer.ts";
 import { resetStateFile, setStateFile } from "../src/settings.ts";
 import { mediaDiagnostics } from "../src/documents.ts";
 
-const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
+const theme = currentExtensionTheme();
 const transmissions = new Map<number, string>();
 const sinks = new Set<string[]>();
 const priorPlaceholders = process.env.PI_NO_KITTY_PLACEHOLDERS;

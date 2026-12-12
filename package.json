@@ -1,6 +1,6 @@
 {
   "name": "omp-view",
-  "version": "1.1.0-omp.0",
+  "version": "1.1.0-omp.1",
   "private": false,
   "license": "MIT",
   "repository": {
@@ -14,7 +14,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "In-terminal file previews for Oh My Pi (OMP 19.3 port)",
+  "description": "In-terminal file previews for Oh My Pi",
   "keywords": [
     "pi-package"
   ],
@@ -51,8 +51,8 @@
     }
   },
   "devDependencies": {
-    "@oh-my-pi/pi-coding-agent": "19.3.0",
-    "@oh-my-pi/pi-tui": "19.3.0",
+    "@oh-my-pi/pi-coding-agent": "19.5.1",
+    "@oh-my-pi/pi-tui": "19.5.1",
     "@types/markdown-it": "14.2.0",
     "@types/node": "^22.0.0",
     "d3-flextree": "2.1.2",
@@ -65,7 +65,7 @@
     "yaml": "2.9.1"
   },
   "peerDependencies": {
-    "@oh-my-pi/pi-coding-agent": ">=19.3.0 <19.4.0",
-    "@oh-my-pi/pi-tui": ">=19.3.0 <19.4.0"
+    "@oh-my-pi/pi-coding-agent": ">=19.5.1 <19.6.0",
+    "@oh-my-pi/pi-tui": ">=19.5.1 <19.6.0"
   }
 }

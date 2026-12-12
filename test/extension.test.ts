@@ -6,8 +6,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import type { ExtensionAPI, ExtensionContext, ExtensionOverlayHandle } from "@oh-my-pi/pi-coding-agent";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentExtensionTheme } from "./theme.ts";
 import { CombinedAutocompleteProvider, type AutocompleteProvider } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
 import type { Theme, UiHost } from "../src/tui.ts";
 import piView from "../src/index.ts";
@@ -46,7 +45,7 @@ async function host(t: { after(fn: () => void | Promise<void>): void }, init?: (
     for (const listener of listeners) if (listener(data)?.consume) return;
     focused()?.handleInput?.(data);
   };
-  const fire = (name: string) => events.get(name)?.({}, context);
+  const fire = (name: string, event: unknown = {}) => events.get(name)?.(event, context);
   const context = {
     cwd, hasUI: true, sessionManager: { getBranch: () => entries },
     ui: {
@@ -66,7 +65,7 @@ async function host(t: { after(fn: () => void | Promise<void>): void }, init?: (
             if (index >= 0) stack.splice(index, 1);
             view?.dispose?.(); setFocus();
           };
-          view = factory(tui, Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse }), undefined as never, value => { close(); resolve(value); });
+          view = factory(tui, currentExtensionTheme(), undefined as never, value => { close(); resolve(value); });
           Promise.resolve().then(() => {
             if (closed || !view) return;
             stack.push(view); setFocus();
@@ -206,6 +205,27 @@ test("Windows defaults to Ctrl+P for both legacy and Kitty input encodings", asy
 test("Misspelled PI_VIEW_SHORTCUT modifier fails init instead of swallowing plain letters", () => {
   withEnv({ shortcut: "ctil+p" }, () =>
     assert.throws(() => piView({} as ExtensionAPI), /Invalid PI_VIEW_SHORTCUT/));
+});
+
+test("Quick Open survives new, resumed and forked conversations", async t => {
+  const app = await host(t);
+  await writeFile(join(app.cwd, "fixture.txt"), "fixture");
+  const chord = "\x1b[112;9u";
+  for (const reason of ["new", "resume"]) {
+    app.listeners.clear(); // The host parks outgoing listeners before calling switch hooks.
+    app.fire("session_switch", { reason });
+    app.send(chord);
+    await until(() => app.focused() instanceof QuickOpen);
+    app.send("\x1b");
+    await until(() => !app.hasOverlay());
+  }
+  app.send(chord);
+  await until(() => app.focused() instanceof QuickOpen);
+  const picker = app.focused();
+  app.fire("session_switch", { reason: "fork" });
+  assert.equal(app.focused(), picker);
+  app.send("\x1b");
+  await until(() => !app.hasOverlay());
 });
 
 test("Overlapping /view requests mount exactly one preview", async t => {

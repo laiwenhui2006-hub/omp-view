@@ -10966,6 +10966,7 @@ var Terminal = class {
   /** Currently active input modes. */
   modes = { applicationCursorKeysMode: false };
   #scrollback;
+  #convertEol;
   #normal;
   #alternate;
   #active;
@@ -10994,6 +10995,7 @@ var Terminal = class {
     this.cols = Math.max(2, Math.floor(options.cols ?? 80));
     this.rows = Math.max(1, Math.floor(options.rows ?? 24));
     this.#scrollback = Math.max(0, Math.floor(options.scrollback ?? 1e3));
+    this.#convertEol = options.convertEol ?? false;
     this.#scrollBottom = this.rows - 1;
     this.#normal = createState(this.cols, this.rows);
     this.#alternate = createState(this.cols, this.rows);
@@ -11015,6 +11017,18 @@ var Terminal = class {
     const text2 = typeof data === "string" ? data : this.#decoder.decode(data, { stream: true });
     this.#parse(text2);
     if (callback) queueMicrotask(callback);
+  }
+  /**
+   * Drops the normal buffer's scrollback rows, leaving the screen, the cursor and the parser
+   * mid-sequence as they are. Not in xterm: a reader that copies rows out as they scroll off the
+   * screen calls it to keep the buffer from trimming rows it has not read.
+   */
+  discardScrollback() {
+    const normal = this.#normal;
+    if (normal.baseY === 0) return;
+    normal.lines = normal.lines.slice(normal.baseY);
+    normal.baseY = 0;
+    normal.viewportY = 0;
   }
   /** Changes the terminal grid and reflows wrapped normal-buffer lines. */
   resize(columns, rows) {
@@ -11134,6 +11148,7 @@ var Terminal = class {
       case "\n":
       case "\v":
       case "\f":
+        if (this.#convertEol) this.#active.cursorX = 0;
         this.#lineFeed(false);
         break;
       case "\r":
@@ -21055,13 +21070,12 @@ function piView(pi) {
     if (picked && lifetime !== requested) picked = void 0;
     if (picked) await showPreview(ctx, picked);
   }
-  pi.on("session_start", (_event, ctx) => {
+  function bindSessionUi(ctx) {
     lifetime++;
     cwd = ctx.cwd;
     closePreview?.(true);
     closeQuick?.();
     closeMindmap?.();
-    detachShortcut?.();
     if (!ctx.hasUI) return;
     detachShortcut = ctx.ui.onTerminalInput((data) => {
       if (activeViewer?.focused && activeViewer.handleShellInput(data)) return { consume: true };
@@ -21097,6 +21111,13 @@ function piView(pi) {
         shouldTriggerFileCompletion: current.shouldTriggerFileCompletion?.bind(current)
       }));
     }
+  }
+  pi.on("session_start", (_event, ctx) => {
+    detachShortcut?.();
+    bindSessionUi(ctx);
+  });
+  pi.on("session_switch", (event, ctx) => {
+    if (event.reason !== "fork") bindSessionUi(ctx);
   });
   pi.on("session_shutdown", () => {
     lifetime++;

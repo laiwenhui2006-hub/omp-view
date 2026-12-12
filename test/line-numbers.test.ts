@@ -5,8 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentExtensionTheme } from "./theme.ts";
 import type { UiHost } from "../src/tui.ts";
 import { PreviewViewer } from "../src/viewer.ts";
 import {
@@ -14,7 +13,7 @@ import {
   resetStateFile, setStateFile, writeLineNumbers,
 } from "../src/settings.ts";
 
-const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
+const theme = currentExtensionTheme();
 
 /** Isolate the preference file for one test and restore the real location after. */
 async function isolateState(t: { after(fn: () => void | Promise<void>): void }): Promise<string> {
@@ -154,8 +153,8 @@ test("Help and directory views never gain meaningless gutters", async t => {
   const { viewer } = makeViewer(t, dir);
   await screen(viewer, value => value.includes("entry.txt"));
   viewer.handleInput("?");
-  // The panel replaces the path title with "pi-view"; help wording is not pinned.
-  let help = await screen(viewer, value => value.startsWith("pi-view"));
+  // The panel replaces the path title with the package name; help wording is not pinned.
+  let help = await screen(viewer, value => value.startsWith("omp-view"));
   assert.doesNotMatch(help, /│/, "help stays gutter-free even with numbering remembered on");
   for (let page = 0; page < 3; page++) {
     viewer.handleInput("\x1b[6~"); // page down through every help viewport

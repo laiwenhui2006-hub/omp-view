@@ -6,8 +6,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import sharp from "sharp";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentExtensionTheme } from "./theme.ts";
 import { claimTerminal, releaseTerminal } from "@oh-my-pi/pi-tui/driver/session";
 import { markdownLook, setMarkdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
 import type { ProcessTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
@@ -83,7 +82,7 @@ test("preview legend, search, source mode and host Mermaid setting work without 
   const driver = { capabilities: { images: null, cell: { w: 10, h: 20 }, truecolor: true, kittyKeyboard: false, multiplexer: null }, writeRaw() {} } as unknown as ProcessTerminalDriver;
   claimTerminal(driver, async () => {});
   const ui: UiHost = { size: () => ({ rows: 24, columns: 72 }), requestRender() {}, suspend: async run => run() };
-  const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
+  const theme = currentExtensionTheme();
   const viewer = new PreviewViewer(ui, theme, () => {}, path);
   t.after(async () => {
     viewer.dispose(); releaseTerminal(driver); setMarkdownLook(previous);
@@ -121,7 +120,7 @@ test("graphics-capable preview transmits a rendered pie and retains the text leg
   const driver = { capabilities: { images: "kitty", cell: { w: 10, h: 20 }, truecolor: true, kittyKeyboard: false, multiplexer: null }, writeRaw(data: string) { writes.push(data); } } as unknown as ProcessTerminalDriver;
   claimTerminal(driver, async () => {});
   const ui: UiHost = { size: () => ({ rows: 30, columns: 72 }), requestRender() {}, suspend: async run => run() };
-  const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
+  const theme = currentExtensionTheme();
   const viewer = new PreviewViewer(ui, theme, () => {}, path);
   t.after(async () => {
     viewer.dispose(); releaseTerminal(driver); setMarkdownLook(previous);

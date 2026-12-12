@@ -115,14 +115,13 @@ export default function piView(pi: ExtensionAPI): void {
     if (picked) await showPreview(ctx, picked);
   }
 
-  pi.on("session_start", (_event, ctx) => {
+  function bindSessionUi(ctx: ExtensionContext): void {
     lifetime++;
     cwd = ctx.cwd;
     // A new session must not inherit the previous session's overlays.
     closePreview?.(true);
     closeQuick?.();
     closeMindmap?.();
-    detachShortcut?.();
     if (!ctx.hasUI) return;
     // One global hook covers the editor and overlays. Editor-only shortcut
     // registration is redundant and rejects reserved chords such as Ctrl+P.
@@ -162,6 +161,16 @@ export default function piView(pi: ExtensionAPI): void {
         shouldTriggerFileCompletion: current.shouldTriggerFileCompletion?.bind(current),
       }));
     }
+  }
+
+  pi.on("session_start", (_event, ctx) => {
+    detachShortcut?.();
+    bindSessionUi(ctx);
+  });
+  pi.on("session_switch", (event, ctx) => {
+    // OMP owns outgoing listeners during new/resume so it can restore them on rollback.
+    // Fork keeps the current conversation and its listener.
+    if (event.reason !== "fork") bindSessionUi(ctx);
   });
   pi.on("session_shutdown", () => { lifetime++; detachShortcut?.(); closeQuick?.(); closeMindmap?.(); closePreview?.(true); stopImageWorker(); });
   pi.registerCommand("mindmap", {

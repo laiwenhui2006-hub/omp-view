@@ -4,14 +4,13 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold, italic, underline, strikethrough, inverse } from "@oh-my-pi/pi-tui/theme/theme";
+import { currentExtensionTheme } from "./theme.ts";
 import { stripVTControlCharacters as stripTerminalSequences } from "node:util";
 import { visibleWidth, type UiHost } from "../src/tui.ts";
 import { QuickOpen } from "../src/quick-open.ts";
 import { LineInput } from "../src/line-input.ts";
 
-const theme = Object.assign(currentTheme(), { bold, italic, underline, strikethrough, inverse });
+const theme = currentExtensionTheme();
 
 async function fixture(t: { after(fn: () => void | Promise<void>): void }, count: number | string[] = 0) {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-quick-"));
