@@ -10,7 +10,7 @@ Recorded in OMP 19.3.0: open a folder, filter by name, search a Markdown file, t
 
 ## Install and compatibility
 
-Requires an interactive OMP 19.5.x session (`>=19.5.1 <19.6.0`) and Node.js 22.19 or later. Upstream Pi and older OMP versions are not supported. The inherited release CI pins an older OMP runtime and does not establish 19.5 compatibility across platforms.
+Requires an interactive OMP session (`>=19.5.1 <19.6.0 || 19.8.6`) and Node.js 22.19 or later. Upstream Pi and older OMP versions are not supported. The inherited release CI pins an older OMP runtime and does not establish cross-platform compatibility.
 
 ```bash
 git clone https://github.com/laiwenhui2006-hub/omp-view.git
