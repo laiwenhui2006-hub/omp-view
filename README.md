@@ -137,9 +137,11 @@ Use distinct double-quoted labels and positive numbers with at most two decimal 
 
 Use `/mindmap README.md` directly or press `x` in a rendered or source Markdown preview. The map includes headings, lists, code blocks, tables and images, and supports markmap-style front matter and fold comments. It follows file changes. A supported terminal displays an image; otherwise a box-drawing text view is used.
 
-The default **branch** picture has tapered limbs and keeps the descendants of a main branch the same colour unless `colorFreezeLevel` is set. Press `m` to cycle through **branch → structure tree → fishbone → classic** without losing the selected node or folds. Use the tree for a hierarchy, or the fishbone for cause analysis: the root is the effect, its immediate children are cause categories, and their descendants are causes. Give the document a root heading (or a front-matter `title`) to label the effect.
+The default **balanced** picture puts the root in the centre and spreads the main branches over both sides, right side first. Main branches are solid cards, their descendants keep the branch colour unless `colorFreezeLevel` is set, and a folded node shows how many nodes it hides. Press `m` to cycle through **balanced → branch → structure tree → fishbone → classic** without losing the selected node or folds. **Branch** grows to the right only, and **classic** is the plain markmap look. Use the tree for a hierarchy, or the fishbone for cause analysis: the root is the effect, its immediate children are cause categories, and their descendants are causes. Give the document a root heading (or a front-matter `title`) to label the effect.
 
-To choose a file's opening layout, set `markmap.layout` to `branch`, `tree`, `fishbone`, or `classic` in YAML front matter. The box-drawing fallback always shows the hierarchy as a text tree.
+In the balanced picture `←` / `→` follow the drawing: left of the root, `←` goes to a child and `→` back to the parent, while `↑` / `↓` stay on one side.
+
+To choose a file's opening layout, set `markmap.layout` to `balanced`, `branch`, `tree`, `fishbone`, or `classic` in YAML front matter. Every layout but classic wraps labels at 420 pixels; set `markmap.maxWidth` to change that, or to `0` to turn wrapping off. The box-drawing fallback always shows the hierarchy as a text tree.
 
 | Action | Keys |
 | --- | --- |

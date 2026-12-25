@@ -19,6 +19,9 @@ import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
 import { boundedRead, TEXT_LIMIT } from "../documents.ts";
 import { motionId } from "../tui.ts";
 import { watchPath } from "../watch.ts";
+import { balancedLayout } from "./balanced.ts";
+import { cardColours } from "./cards.ts";
+import type { SvgColours } from "./content.ts";
 import { fishboneLayout } from "./fishbone.ts";
 import { flexLayout, flexOptions, followBox, initialView, type PxView } from "./flex.ts";
 import {
@@ -33,9 +36,9 @@ import {
 } from "./layout.ts";
 import { parseMarkdown } from "./markdown.ts";
 import { LINE_PX } from "./measure.ts";
-import { initialFolded, MAP_STYLES, type MapStyle, type MindNode, nodeColours, type ParsedDoc } from "./model.ts";
+import { CARD_PALETTE, initialFolded, MAP_STYLES, type MapStyle, type MindNode, nodeColours, type ParsedDoc } from "./model.ts";
 import { structureLayout } from "./structure.ts";
-import { markmapColours, mindmapSvg, type SvgColours } from "./svg.ts";
+import { markmapColours, mindmapSvg } from "./svg.ts";
 
 /** Cell size assumed when an image terminal does not report one. */
 const FALLBACK_CELL = { w: 10, h: 20 };
@@ -46,7 +49,7 @@ const ZOOM_MIN = 0.3;
 const ZOOM_MAX = 3;
 const HINTS =
 	"m 布局 · v 图/字 · ↑↓←→/hjkl 移动 · space 折叠 · 1-9 展开层级 · 0 全展开 · +/- 缩放 · / 或 C-s 搜索 · n/N 下/上一个 · r 重载 · q 退出";
-const STYLE_NAMES: Record<MapStyle, string> = { branch: "枝干式", tree: "结构树", fishbone: "鱼骨图", classic: "经典" };
+const STYLE_NAMES: Record<MapStyle, string> = { balanced: "均衡式", branch: "枝干式", tree: "结构树", fishbone: "鱼骨图", classic: "经典" };
 const EMPTY_NOTE = "没有可显示的节点（导图只取标题、列表、代码块、表格和图片）";
 
 type Mode = "image" | "text";
@@ -62,7 +65,8 @@ interface Nav {
 	node: MindNode;
 	parent: Nav | undefined;
 	children: Nav[];
-	/** Vertical centre in the layout's own units. */
+	/** Left edge and vertical centre in the layout's own units. */
+	x: number;
 	mid: number;
 	/** Tree depth (each layout counts from its own root level). */
 	depth: number;
@@ -106,7 +110,7 @@ function paintWith(theme: ExtensionTheme): (text: string, a: CellAttrs | undefin
 	};
 }
 
-function svgColours(theme: ExtensionTheme): SvgColours {
+function svgColours(theme: ExtensionTheme, cards: boolean): SvgColours {
 	const hex = (key: string, fallback: string): string => {
 		try {
 			return theme.has(key) ? theme.hex(key) : fallback;
@@ -116,7 +120,7 @@ function svgColours(theme: ExtensionTheme): SvgColours {
 	};
 	const text = hex("text", theme.dark ? "#eeeeee" : "#333333");
 	return {
-		...markmapColours(text, theme.dark),
+		...(cards ? cardColours : markmapColours)(text, theme.dark),
 		muted: hex("muted", text),
 		accent: hex("accent", "#4ea1ff"),
 		mark: hex("warning", "#f0c040"),
@@ -151,11 +155,11 @@ export async function showMindmap(
 				const doc = signal<ParsedDoc>(first);
 				const tree = computed(() => doc().root);
 				const override = signal<MapStyle | undefined>(undefined);
-				const style = computed(() => override() ?? doc().options.layout ?? "branch");
+				const style = computed(() => override() ?? doc().options.layout ?? "balanced");
 				const colours = computed(() => {
 					const options = doc().options;
-					return nodeColours(tree(), style() !== "classic" && options.colorFreezeLevel === undefined
-						? { ...options, colorFreezeLevel: 2 } : options);
+					if (style() === "classic") return nodeColours(tree(), options);
+					return nodeColours(tree(), { colorFreezeLevel: 2, ...options }, theme.dark ? CARD_PALETTE.dark : CARD_PALETTE.light);
 				});
 				const collapsed = signal<ReadonlySet<string>>(initialFolded(first.root, first.options));
 				let known = allIds(first.root);
@@ -173,8 +177,10 @@ export async function showMindmap(
 
 				const textLayout = computed(() => layoutTree(tree(), collapsed(), colours()));
 				const pxLayout = computed(() => {
-					const base = flexLayout(tree(), collapsed(), colours(), flexOptions(doc().options));
+					const options = flexOptions(doc().options, style());
+					const base = flexLayout(tree(), collapsed(), colours(), options);
 					switch (style()) {
+						case "balanced": return balancedLayout(base, options.levels[1]!.gapY);
 						case "tree": return structureLayout(base);
 						case "fishbone": return fishboneLayout(base);
 						default: return base;
@@ -277,7 +283,7 @@ export async function showMindmap(
 				// Image mode: the viewport as SVG, rasterized off the event loop; the newest request wins
 				// and the previous picture stays up meanwhile. Blobs are released one frame late.
 				const raster = signal<Raster | undefined>(undefined);
-				const palette = svgColours(theme);
+				const palettes = { classic: svgColours(theme, false), cards: svgColours(theme, true) };
 				let generation = 0;
 				let lastSvg = "";
 				const held: string[] = [];
@@ -288,6 +294,7 @@ export async function showMindmap(
 					const view = pxView(columns, mapRows);
 					const w = columns * cell.w;
 					const h = mapRows * cell.h;
+					const palette = style() === "classic" ? palettes.classic : palettes.cards;
 					const svg = mindmapSvg(pxLayout(), view, { w, h }, selectedIn(pxLayout()).node.id, matchSet(), palette, style());
 					if (svg === lastSvg) return;
 					lastSvg = svg;
@@ -356,12 +363,32 @@ export async function showMindmap(
 					if (search().typing) return onSearchKey(key);
 					const l = nav();
 					const cur = selectedIn(l);
+					// The balanced picture grows left of its root as well: vertical moves keep to one
+					// side, and left/right mean towards or away from the root.
+					const balanced = mode() === "image" && style() === "balanced";
+					const onLeft = (b: Nav) => balanced && b.x < l.root.x;
+					const side = balanced ? l.order.filter(b => onLeft(b) === onLeft(cur)) : l.order;
 					// Follow visual order at this depth. Fishbone ribs can have identical y coordinates.
 					const vertical = (dir: 1 | -1) => {
-						for (let i = l.order.indexOf(cur) + dir; i >= 0 && i < l.order.length; i += dir) {
-							const b = l.order[i]!;
+						for (let i = side.indexOf(cur) + dir; i >= 0 && i < side.length; i += dir) {
+							const b = side[i]!;
 							if (b.depth === cur.depth) { selectedId.set(b.node.id); break; }
 						}
+					};
+					const horizontal = (dir: 1 | -1) => {
+						const bothWays = balanced && cur === l.root;
+						if (!bothWays && dir !== (onLeft(cur) ? -1 : 1)) {
+							if (cur.parent) selectedId.set(cur.parent.node.id);
+							return;
+						}
+						if (collapsed().has(cur.node.id)) {
+							toggle(cur.node.id);
+							return;
+						}
+						const ahead = bothWays ? cur.children.filter(b => onLeft(b) === dir < 0) : cur.children;
+						if (!ahead.length) return;
+						const near = ahead.reduce((a, b) => (Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a));
+						selectedId.set(near.node.id);
 					};
 					const pageRows = Math.max(1, ui.size().rows - 4);
 					// A page in the layout's own units: rows in text, layout pixels in the picture.
@@ -376,22 +403,18 @@ export async function showMindmap(
 							vertical(1);
 							return true;
 						case "pageUp":
-							selectedId.set((l.order.findLast(b => b.mid <= cur.mid - page) ?? l.order[0]!).node.id);
+							selectedId.set((side.findLast(b => b.mid <= cur.mid - page) ?? side[0]!).node.id);
 							return true;
 						case "pageDown":
-							selectedId.set((l.order.find(b => b.mid >= cur.mid + page) ?? l.order[l.order.length - 1]!).node.id);
+							selectedId.set((side.find(b => b.mid >= cur.mid + page) ?? side[side.length - 1]!).node.id);
 							return true;
 						case "left":
 						case "h":
-							if (cur.parent) selectedId.set(cur.parent.node.id);
+							horizontal(-1);
 							return true;
 						case "right":
 						case "l":
-							if (collapsed().has(cur.node.id)) toggle(cur.node.id);
-							else if (cur.children.length > 0) {
-								const near = cur.children.reduce((a, b) => (Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a));
-								selectedId.set(near.node.id);
-							}
+							horizontal(1);
 							return true;
 						case "space":
 						case "enter":

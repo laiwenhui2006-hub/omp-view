@@ -97,7 +97,7 @@ test("front matter gives the empty root its title and the markmap options", () =
 
 test("only known picture layouts are selected by markmap front matter", () => {
 	const read = (value: string) => parseMarkdown(`---\nmarkmap:\n  layout: ${value}\n---\n# Root`);
-	for (const layout of ["branch", "tree", "fishbone", "classic"]) assert.equal(read(layout).options.layout, layout);
+	for (const layout of ["balanced", "branch", "tree", "fishbone", "classic"]) assert.equal(read(layout).options.layout, layout);
 	for (const invalid of ["unknown", "null", "[tree]"]) assert.equal(read(invalid).options.layout, undefined);
 });
 
@@ -143,19 +143,21 @@ test("text view: collapsing hides a subtree and reports how many nodes it hides"
 test("picture layout follows markmap: children start spacingHorizontal past the parent rect, siblings never overlap", () => {
 	const root = tree("# 根节点\n## A\n- a1\n- a2 较长的标签\n## B\n- b1");
 	const opts = flexOptions({});
+	const [level] = opts.levels;
+	assert.ok(level);
 	const l = flexLayout(root, new Set(), colours(root), opts);
 	for (const box of l.order) {
-		for (const child of box.children) assert.ok(Math.abs((child.x) - (box.x + box.width + opts.spacingHorizontal)) < 5e-07);
+		for (const child of box.children) assert.ok(Math.abs((child.x) - (box.x + box.width + level.gapX)) < 5e-07);
 		const sibs = box.children;
 		for (let i = 1; i < sibs.length; i++) {
 			const gap = sibs[i]!.y - (sibs[i - 1]!.y + sibs[i - 1]!.height);
-			assert.ok(gap >= opts.spacingVertical + lineWidth(sibs[i - 1]!.depth) - 1e-6);
+			assert.ok(gap >= level.gapY + lineWidth(sibs[i - 1]!.depth) - 1e-6);
 		}
 	}
 	// Text nodes: one 20px line, padded by paddingX on both sides.
 	const a1 = l.byId.get(find(root, "a1").id)!;
 	assert.equal(a1.height, 20);
-	assert.ok(a1.width > 2 * opts.paddingX);
+	assert.ok(a1.width > 2 * level.padX);
 });
 
 test("svg: links in the child's colour, folded circles filled, links underlined", () => {

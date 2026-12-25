@@ -2,14 +2,15 @@
  * Pixel layout of the picture view: markmap-view 0.18's `_relayout` (MIT) on d3-flextree.
  *
  * Units are markmap's CSS pixels (16px font, 20px line); svg.ts scales them to the
- * terminal. Each node gets markmap's rect: `width` = content + 2·paddingX (0 for an empty
- * root, which is drawn as its circle alone), `height` = content height; siblings are
- * `spacingVertical` apart (twice that between cousins) plus the node's line width, and a
- * child starts `spacingHorizontal` past its parent's rect.
+ * terminal. In the "classic" style each node gets markmap's rect: `width` = content +
+ * 2·paddingX (0 for an empty root, which is drawn as its circle alone), `height` = content
+ * height; siblings are `spacingVertical` apart (twice that between cousins) plus the node's
+ * line width, and a child starts `spacingHorizontal` past its parent's rect. The other
+ * styles draw cards, whose text size, padding and spacing shrink with depth ({@link CARDS}).
  */
 import { flextree } from "d3-flextree";
 import { CODE_PAD, LINE_PX, type Line, textPx, wrapRuns } from "./measure.ts";
-import type { MarkmapOptions, MindNode, Run } from "./model.ts";
+import type { MapStyle, MarkmapOptions, MindNode, Run } from "./model.ts";
 
 /** Code blocks and tables longer than this show their first lines and a "+N 行" note. */
 export const MAX_BLOCK_ROWS = 12;
@@ -38,10 +39,13 @@ export interface Box {
 	y: number;
 	width: number;
 	height: number;
-	/** Vertical centre, for keyboard navigation. */
+	/** Vertical centre, for keyboard navigation and card links. */
 	mid: number;
-	/** paddingX on each side of the content (0 for an empty node). */
-	padding: number;
+	/** Padding on each side of the content (0 for an empty node). */
+	padX: number;
+	padY: number;
+	/** Size of the content relative to the 16px label font. */
+	scale: number;
 	content: Content;
 	/** Descendants hidden by folding (0 when expanded or a leaf). */
 	hidden: number;
@@ -58,22 +62,76 @@ export interface FlexLayout {
 	y2: number;
 }
 
-export interface FlexOptions {
-	maxWidth: number;
-	paddingX: number;
-	spacingHorizontal: number;
-	spacingVertical: number;
-	nodeMinHeight: number;
+/** Size and surroundings of the nodes at one depth. */
+export interface Level {
+	scale: number;
+	padX: number;
+	padY: number;
+	/** From the node's rect to its children. */
+	gapX: number;
+	/** Between siblings; doubled between cousins. */
+	gapY: number;
 }
 
-export function flexOptions(options: MarkmapOptions): FlexOptions {
+export interface FlexOptions {
+	maxWidth: number;
+	nodeMinHeight: number;
+	/** Drawn as cards rather than on markmap's underlines. */
+	cards: boolean;
+	/** By depth from the root; the last entry serves all deeper nodes. */
+	levels: readonly Level[];
+}
+
+const CLASSIC: readonly Level[] = [{ scale: 1, padX: 8, padY: 0, gapX: 80, gapY: 5 }];
+const CARDS: readonly Level[] = [
+	{ scale: 1.35, padX: 22, padY: 11, gapX: 84, gapY: 26 },
+	{ scale: 1.1, padX: 14, padY: 6, gapX: 56, gapY: 26 },
+	{ scale: 1, padX: 10, padY: 4, gapX: 44, gapY: 10 },
+	{ scale: 1, padX: 6, padY: 2, gapX: 44, gapY: 6 },
+];
+/** Code and table cards, at any depth. */
+const BLOCK_CARD = { scale: 1, padX: 10, padY: 8 };
+/** Width at which card labels wrap unless the document sets `maxWidth`. */
+const CARD_MAX_WIDTH = 420;
+/** Diameter of the dot standing for an empty root among cards. */
+const ROOT_DOT = 18;
+
+export function flexOptions(options: MarkmapOptions, style: MapStyle = "classic"): FlexOptions {
+	const cards = style !== "classic";
 	return {
-		maxWidth: options.maxWidth ?? 0,
-		paddingX: options.paddingX ?? 8,
-		spacingHorizontal: options.spacingHorizontal ?? 80,
-		spacingVertical: options.spacingVertical ?? 5,
-		nodeMinHeight: options.nodeMinHeight ?? 16,
+		maxWidth: options.maxWidth ?? (cards ? CARD_MAX_WIDTH : 0),
+		nodeMinHeight: options.nodeMinHeight ?? (cards ? LINE_PX : 16),
+		cards,
+		levels: (cards ? CARDS : CLASSIC).map(level => ({
+			...level,
+			padX: options.paddingX ?? level.padX,
+			gapX: options.spacingHorizontal ?? level.gapX,
+			gapY: options.spacingVertical ?? level.gapY,
+		})),
 	};
+}
+
+/** Space between a folded card and the badge counting its hidden nodes. */
+export const BADGE_GAP = 6;
+
+export function badgeWidth(hidden: number): number {
+	return 12 + 7 * String(hidden).length;
+}
+
+/** Extent of the drawn nodes: markmap's lines below them, or the badges beside folded cards. */
+export function bounds(order: readonly Box[], cards = true): Pick<FlexLayout, "x1" | "y1" | "x2" | "y2"> {
+	let x1 = Infinity;
+	let y1 = Infinity;
+	let x2 = -Infinity;
+	let y2 = -Infinity;
+	for (const b of order) {
+		const beside = cards && b.hidden ? BADGE_GAP + badgeWidth(b.hidden) : 0;
+		x1 = Math.min(x1, b.x - beside);
+		y1 = Math.min(y1, b.y);
+		x2 = Math.max(x2, b.x + b.width + beside);
+		y2 = Math.max(y2, b.y + b.height + (cards ? 0 : lineWidth(b.depth)));
+	}
+	return { x1, y1, x2, y2 };
 }
 
 /** markmap's default `lineWidth`: 1 + 3 / 2^depth, root = depth 1. */
@@ -131,7 +189,11 @@ export function measure(node: MindNode, options: FlexOptions): { content: Conten
 interface Item {
 	node: MindNode;
 	content: Content;
+	/** The node's rect, padding included. */
 	size: [number, number];
+	padX: number;
+	padY: number;
+	scale: number;
 	depth: number;
 	hidden: number;
 	children: Item[];
@@ -149,26 +211,37 @@ export function flexLayout(
 	colours: ReadonlyMap<string, string>,
 	options: FlexOptions,
 ): FlexLayout {
+	const { cards, levels } = options;
+	const level = (depth: number): Level => levels[Math.min(depth, levels.length) - 1]!;
+	const card = (node: MindNode, depth: number): Pick<Item, "content" | "size" | "padX" | "padY" | "scale"> => {
+		const block = node.kind === "code" || node.kind === "table";
+		const { scale, padX, padY } = block && cards ? { ...level(depth), ...BLOCK_CARD } : level(depth);
+		// Root and main branches are set in bold; inline code has no bold face to measure.
+		const label = cards && depth <= 2 && !block ? { ...node, runs: node.runs.map(r => (r.code ? r : { ...r, bold: true })) } : node;
+		const { content, size: [w, h] } = measure(label, options);
+		if (w === 0) return { content, size: cards ? [ROOT_DOT, ROOT_DOT] : [0, h], padX: 0, padY: 0, scale };
+		return { content, size: [w * scale + padX * 2, h * scale + padY * 2], padX, padY, scale };
+	};
 	const build = (node: MindNode, depth: number): Item => {
 		const folded = collapsed.has(node.id) && node.children.length > 0;
-		const { content, size } = measure(node, options);
 		return {
 			node,
-			content,
-			size,
+			...card(node, depth),
 			depth,
 			hidden: folded ? countDescendants(node) : 0,
 			children: folded ? [] : node.children.map(c => build(c, depth + 1)),
 		};
 	};
-	const { paddingX, spacingHorizontal, spacingVertical } = options;
 	const layout = flextree<Item>({
 		children: d => (d.children.length ? d.children : null),
 		nodeSize: n => {
 			const [w, h] = n.data.size;
-			return [h, w + (w ? paddingX * 2 : 0) + spacingHorizontal];
+			return [h, w + level(n.data.depth).gapX];
 		},
-		spacing: (a, b) => (a.parent === b.parent ? spacingVertical : spacingVertical * 2) + lineWidth(a.data.depth),
+		spacing: (a, b) => {
+			const { depth } = a.data;
+			return level(depth).gapY * (a.parent === b.parent ? 1 : 2) + (cards ? 0 : lineWidth(depth));
+		},
 	});
 	const top = layout.hierarchy(build(tree, 1));
 	layout(top);
@@ -185,10 +258,12 @@ export function flexLayout(
 			color: colours.get(n.data.node.id) ?? "#888888",
 			x: n.y,
 			y,
-			width: n.ySize - spacingHorizontal,
+			width: n.data.size[0],
 			height,
 			mid: y + height / 2,
-			padding: n.ySize - spacingHorizontal > 0 ? paddingX : 0,
+			padX: n.data.padX,
+			padY: n.data.padY,
+			scale: n.data.scale,
 			content: n.data.content,
 			hidden: n.data.hidden,
 		};
@@ -198,17 +273,7 @@ export function flexLayout(
 	};
 	const root = toBox(top, undefined);
 	const order = [...byId.values()].sort((a, b) => a.mid - b.mid || a.x - b.x);
-	let x1 = Infinity;
-	let y1 = Infinity;
-	let x2 = -Infinity;
-	let y2 = -Infinity;
-	for (const b of order) {
-		x1 = Math.min(x1, b.x);
-		y1 = Math.min(y1, b.y);
-		x2 = Math.max(x2, b.x + b.width);
-		y2 = Math.max(y2, b.y + b.height + lineWidth(b.depth));
-	}
-	return { root, order, byId, x1, y1, x2, y2 };
+	return { root, order, byId, ...bounds(order, cards) };
 }
 
 /** A window onto the layout, in layout pixels. */
@@ -222,7 +287,7 @@ export interface PxView {
 /** Margin kept around the map's bounds and the selected node when scrolling. */
 const MARGIN = 24;
 
-/** Scroll `view` the least amount that brings `box` into sight, never past the map's bounds. */
+/** Scroll `view` the least amount that brings `box` into sight, never past the map's bounds; a map that fits is centred. */
 export function followBox(layout: FlexLayout, view: PxView, box: Box): PxView {
 	const m = Math.min(MARGIN, view.height / 4, view.width / 4);
 	let { left, top } = view;
@@ -232,15 +297,14 @@ export function followBox(layout: FlexLayout, view: PxView, box: Box): PxView {
 	if (bottom + m > top + view.height) top = bottom + m - view.height;
 	if (right + m > left + view.width) left = right + m - view.width;
 	if (box.x - m < left) left = box.x - m;
-	const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+	const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(v, hi)));
 	left = clamp(left, layout.x1 - MARGIN, layout.x2 + MARGIN - view.width);
 	top = clamp(top, layout.y1 - MARGIN, layout.y2 + MARGIN - view.height);
 	return { ...view, left, top };
 }
 
-/** The opening view: the root at the left edge, vertically centred (or the map's top when it fits). */
+/** The opening view: centred on the root as far as the map's bounds allow. */
 export function initialView(layout: FlexLayout, width: number, height: number): PxView {
-	const fits = layout.y2 - layout.y1 + 2 * MARGIN <= height;
-	const top = fits ? (layout.y1 + layout.y2) / 2 - height / 2 : layout.root.mid - height / 2;
-	return followBox(layout, { left: layout.x1 - MARGIN, top, width, height }, layout.root);
+	const { root } = layout;
+	return followBox(layout, { left: root.x + root.width / 2 - width / 2, top: root.mid - height / 2, width, height }, root);
 }

@@ -49,20 +49,20 @@ export interface MindNode {
 }
 
 /** Picture layouts, in the order used by the viewer's layout switch. */
-export const MAP_STYLES = ["branch", "tree", "fishbone", "classic"] as const;
+export const MAP_STYLES = ["balanced", "branch", "tree", "fishbone", "classic"] as const;
 export type MapStyle = (typeof MAP_STYLES)[number];
 
 /** The `markmap:` front-matter options this viewer honours (markmap-view names and meanings). */
 export interface MarkmapOptions {
-	/** Viewer-specific picture layout; omitted or unknown values use branch. */
+	/** Viewer-specific picture layout; omitted or unknown values use balanced. */
 	layout?: MapStyle;
 	/** Levels shown expanded at open; -1 or absent = all. Root is level 1. */
 	initialExpandLevel?: number;
 	/** Nodes deeper than this level take their ancestor's colour. */
 	colorFreezeLevel?: number;
-	/** Wrap labels wider than this many pixels (at markmap's 16px font); 0 or absent = no wrap. */
+	/** Wrap labels wider than this many pixels (at markmap's 16px font); 0 = no wrap, absent = the picture layout's own limit. */
 	maxWidth?: number;
-	/** Colour list replacing the category10 palette (one entry = every node that colour). */
+	/** Colour list replacing the built-in palette (one entry = every node that colour). */
 	color?: string[];
 	spacingHorizontal?: number;
 	spacingVertical?: number;
@@ -96,14 +96,20 @@ export const CATEGORY10 = [
 	"#17becf",
 ] as const;
 
+/** Colours of the card layouts, the root's first: light enough for dark terminals, deep enough for light ones. */
+export const CARD_PALETTE = {
+	dark: ["#5468e8", "#7aa2f7", "#ff9e64", "#9ece6a", "#f7768e", "#bb9af7", "#2ac3de", "#e0af68", "#73daca"],
+	light: ["#2f55d4", "#3461c9", "#b4530a", "#3f7a1f", "#c22f55", "#7a45c9", "#0b7490", "#8a6100", "#0f766e"],
+} as const;
+
 /**
  * markmap-view's colouring: an ordinal scale over each node's path, fed in pre-order over
  * the whole tree (folded parts included), so folding never recolours. With
  * `colorFreezeLevel` n, paths are cut to n levels (root = level 1), so deeper nodes take
  * their level-n ancestor's colour.
  */
-export function nodeColours(root: MindNode, options: MarkmapOptions): Map<string, string> {
-	const palette = options.color?.length ? options.color : CATEGORY10;
+export function nodeColours(root: MindNode, options: MarkmapOptions, builtin: readonly string[] = CATEGORY10): Map<string, string> {
+	const palette = options.color?.length ? options.color : builtin;
 	const freeze = options.colorFreezeLevel && options.colorFreezeLevel > 0 ? options.colorFreezeLevel : Infinity;
 	const scale = new Map<string, number>();
 	const out = new Map<string, string>();

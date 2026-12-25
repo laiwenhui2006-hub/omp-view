@@ -55,12 +55,12 @@ var require_d3_flextree = __commonJS({
         return this.eachAfter(count);
       }
       function node_each(callback) {
-        var node = this, current, next = [node], children, i, n3;
+        var node = this, current, next = [node], children, i, n2;
         do {
           current = next.reverse(), next = [];
           while (node = current.pop()) {
             callback(node), children = node.children;
-            if (children) for (i = 0, n3 = children.length; i < n3; ++i) {
+            if (children) for (i = 0, n2 = children.length; i < n2; ++i) {
               next.push(children[i]);
             }
           }
@@ -78,10 +78,10 @@ var require_d3_flextree = __commonJS({
         return this;
       }
       function node_eachAfter(callback) {
-        var node = this, nodes = [node], next = [], children, i, n3;
+        var node = this, nodes = [node], next = [], children, i, n2;
         while (node = nodes.pop()) {
           next.push(node), children = node.children;
-          if (children) for (i = 0, n3 = children.length; i < n3; ++i) {
+          if (children) for (i = 0, n2 = children.length; i < n2; ++i) {
             nodes.push(children[i]);
           }
         }
@@ -162,13 +162,13 @@ var require_d3_flextree = __commonJS({
         return links;
       }
       function hierarchy(data, children) {
-        var root = new Node(data), valued = +data.value && (root.value = data.value), node, nodes = [root], child, childs, i, n3;
+        var root = new Node(data), valued = +data.value && (root.value = data.value), node, nodes = [root], child, childs, i, n2;
         if (children == null) children = defaultChildren;
         while (node = nodes.pop()) {
           if (valued) node.value = +node.data.value;
-          if ((childs = children(node.data)) && (n3 = childs.length)) {
-            node.children = new Array(n3);
-            for (i = n3 - 1; i >= 0; --i) {
+          if ((childs = children(node.data)) && (n2 = childs.length)) {
+            node.children = new Array(n2);
+            for (i = n2 - 1; i >= 0; --i) {
               nodes.push(child = node.children[i] = new Node(childs[i]));
               child.parent = node;
               child.depth = node.depth + 1;
@@ -663,9 +663,9 @@ var require_d3_flextree = __commonJS({
       };
       var distributeExtra = function distributeExtra2(w, curSubtreeI, leftSibI, dist) {
         var curSubtree = w.children[curSubtreeI];
-        var n3 = curSubtreeI - leftSibI;
-        if (n3 > 1) {
-          var delta = dist / n3;
+        var n2 = curSubtreeI - leftSibI;
+        if (n2 > 1) {
+          var delta = dist / n2;
           w.children[leftSibI + 1].shift += delta;
           curSubtree.shift -= delta;
           curSubtree.change -= dist - delta;
@@ -825,7 +825,7 @@ var require_punycode = __commonJS({
       const output = [];
       const inputLength = input.length;
       let i = 0;
-      let n3 = initialN;
+      let n2 = initialN;
       let bias = initialBias;
       let basic = input.lastIndexOf(delimiter);
       if (basic < 0) {
@@ -863,12 +863,12 @@ var require_punycode = __commonJS({
         }
         const out = output.length + 1;
         bias = adapt(i - oldi, out, oldi == 0);
-        if (floor(i / out) > maxInt - n3) {
+        if (floor(i / out) > maxInt - n2) {
           error("overflow");
         }
-        n3 += floor(i / out);
+        n2 += floor(i / out);
         i %= out;
-        output.splice(i++, 0, n3);
+        output.splice(i++, 0, n2);
       }
       return String.fromCodePoint(...output);
     };
@@ -876,7 +876,7 @@ var require_punycode = __commonJS({
       const output = [];
       input = ucs2decode(input);
       const inputLength = input.length;
-      let n3 = initialN;
+      let n2 = initialN;
       let delta = 0;
       let bias = initialBias;
       for (const currentValue of input) {
@@ -892,21 +892,21 @@ var require_punycode = __commonJS({
       while (handledCPCount < inputLength) {
         let m = maxInt;
         for (const currentValue of input) {
-          if (currentValue >= n3 && currentValue < m) {
+          if (currentValue >= n2 && currentValue < m) {
             m = currentValue;
           }
         }
         const handledCPCountPlusOne = handledCPCount + 1;
-        if (m - n3 > floor((maxInt - delta) / handledCPCountPlusOne)) {
+        if (m - n2 > floor((maxInt - delta) / handledCPCountPlusOne)) {
           error("overflow");
         }
-        delta += (m - n3) * handledCPCountPlusOne;
-        n3 = m;
+        delta += (m - n2) * handledCPCountPlusOne;
+        n2 = m;
         for (const currentValue of input) {
-          if (currentValue < n3 && ++delta > maxInt) {
+          if (currentValue < n2 && ++delta > maxInt) {
             error("overflow");
           }
-          if (currentValue === n3) {
+          if (currentValue === n2) {
             let q2 = delta;
             for (let k2 = base; ; k2 += base) {
               const t = k2 <= bias ? tMin : k2 >= bias + tMax ? tMax : k2 - bias;
@@ -927,7 +927,7 @@ var require_punycode = __commonJS({
           }
         }
         ++delta;
-        ++n3;
+        ++n2;
       }
       return output.join("");
     };
@@ -1872,8 +1872,8 @@ var require_Collection = __commonJS({
         return this.items.every((node) => {
           if (!identity.isPair(node))
             return false;
-          const n3 = node.value;
-          return n3 == null || allowScalar && identity.isScalar(n3) && n3.value == null && !n3.commentBefore && !n3.comment && !n3.tag;
+          const n2 = node.value;
+          return n2 == null || allowScalar && identity.isScalar(n2) && n2.value == null && !n2.commentBefore && !n2.comment && !n2.tag;
         });
       }
       /**
@@ -3316,18 +3316,18 @@ var require_stringifyNumber = __commonJS({
       const num = typeof value === "number" ? value : Number(value);
       if (!isFinite(num))
         return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
-      let n3 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
-      if (!format2 && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n3) && !n3.includes("e")) {
-        let i = n3.indexOf(".");
+      let n2 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
+      if (!format2 && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n2) && !n2.includes("e")) {
+        let i = n2.indexOf(".");
         if (i < 0) {
-          i = n3.length;
-          n3 += ".";
+          i = n2.length;
+          n2 += ".";
         }
-        let d = minFractionDigits - (n3.length - i - 1);
+        let d = minFractionDigits - (n2.length - i - 1);
         while (d-- > 0)
-          n3 += "0";
+          n2 += "0";
       }
-      return n3;
+      return n2;
     }
     exports.stringifyNumber = stringifyNumber;
   }
@@ -3571,9 +3571,9 @@ var require_binary = __commonJS({
         type ?? (type = Scalar.Scalar.BLOCK_LITERAL);
         if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
           const lineWidth2 = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
-          const n3 = Math.ceil(str.length / lineWidth2);
-          const lines = new Array(n3);
-          for (let i = 0, o = 0; i < n3; ++i, o += lineWidth2) {
+          const n2 = Math.ceil(str.length / lineWidth2);
+          const lines = new Array(n2);
+          for (let i = 0, o = 0; i < n2; ++i, o += lineWidth2) {
             lines[i] = str.substr(o, lineWidth2);
           }
           str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
@@ -3845,11 +3845,11 @@ var require_int2 = __commonJS({
             str = `0x${str}`;
             break;
         }
-        const n4 = BigInt(str);
-        return sign === "-" ? BigInt(-1) * n4 : n4;
+        const n3 = BigInt(str);
+        return sign === "-" ? BigInt(-1) * n3 : n3;
       }
-      const n3 = parseInt(str, radix);
-      return sign === "-" ? -1 * n3 : n3;
+      const n2 = parseInt(str, radix);
+      return sign === "-" ? -1 * n2 : n2;
     }
     function intStringify(node, radix, prefix) {
       const { value } = node;
@@ -3998,15 +3998,15 @@ var require_timestamp = __commonJS({
     function parseSexagesimal(str, asBigInt) {
       const sign = str[0];
       const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
-      const num = (n3) => asBigInt ? BigInt(n3) : Number(n3);
+      const num = (n2) => asBigInt ? BigInt(n2) : Number(n2);
       const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num(60) + num(p), num(0));
       return sign === "-" ? num(-1) * res : res;
     }
     function stringifySexagesimal(node) {
       let { value } = node;
-      let num = (n3) => n3;
+      let num = (n2) => n2;
       if (typeof value === "bigint")
-        num = (n3) => BigInt(n3);
+        num = (n2) => BigInt(n2);
       else if (isNaN(value) || !isFinite(value))
         return stringifyNumber.stringifyNumber(node);
       let sign = "";
@@ -4026,7 +4026,7 @@ var require_timestamp = __commonJS({
           parts.unshift(value);
         }
       }
-      return sign + parts.map((n3) => String(n3).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
+      return sign + parts.map((n2) => String(n2).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
     }
     var intTime = {
       identify: (value) => typeof value === "bigint" || Number.isInteger(value),
@@ -5497,9 +5497,9 @@ var require_resolve_block_scalar = __commonJS({
         if (!chomp && (ch === "-" || ch === "+"))
           chomp = ch;
         else {
-          const n3 = Number(ch);
-          if (!indent && n3)
-            indent = n3;
+          const n2 = Number(ch);
+          if (!indent && n2)
+            indent = n2;
           else if (error === -1)
             error = offset + i;
         }
@@ -6720,8 +6720,8 @@ var require_lexer = __commonJS({
           return this.buffer[i + 1] === "\n";
         return false;
       }
-      charAt(n3) {
-        return this.buffer[this.pos + n3];
+      charAt(n2) {
+        return this.buffer[this.pos + n2];
       }
       continueScalar(offset) {
         let ch = this.buffer[offset];
@@ -6755,8 +6755,8 @@ var require_lexer = __commonJS({
           end -= 1;
         return this.buffer.substring(this.pos, end);
       }
-      hasChars(n3) {
-        return this.pos + n3 <= this.buffer.length;
+      hasChars(n2) {
+        return this.pos + n2 <= this.buffer.length;
       }
       setNext(state) {
         this.buffer = this.buffer.substring(this.pos);
@@ -6765,8 +6765,8 @@ var require_lexer = __commonJS({
         this.next = state;
         return null;
       }
-      peek(n3) {
-        return this.buffer.substr(this.pos, n3);
+      peek(n2) {
+        return this.buffer.substr(this.pos, n2);
       }
       *parseNext(next) {
         switch (next) {
@@ -6815,8 +6815,8 @@ var require_lexer = __commonJS({
             else
               break;
           }
-          const n3 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
-          yield* this.pushCount(line.length - n3);
+          const n2 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
+          yield* this.pushCount(line.length - n2);
           this.pushNewline();
           return "stream";
         }
@@ -6854,9 +6854,9 @@ var require_lexer = __commonJS({
         if (!ch1 && !this.atEnd)
           return this.setNext("block-start");
         if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty2(ch1)) {
-          const n3 = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
+          const n2 = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
           this.indentNext = this.indentValue + 1;
-          this.indentValue += n3;
+          this.indentValue += n2;
           return "block-start";
         }
         return "doc";
@@ -6866,10 +6866,10 @@ var require_lexer = __commonJS({
         const line = this.getLine();
         if (line === null)
           return this.setNext("doc");
-        let n3 = yield* this.pushIndicators();
-        switch (line[n3]) {
+        let n2 = yield* this.pushIndicators();
+        switch (line[n2]) {
           case "#":
-            yield* this.pushCount(line.length - n3);
+            yield* this.pushCount(line.length - n2);
           // fallthrough
           case void 0:
             yield* this.pushNewline();
@@ -6892,9 +6892,9 @@ var require_lexer = __commonJS({
             return yield* this.parseQuotedScalar();
           case "|":
           case ">":
-            n3 += yield* this.parseBlockScalarHeader();
-            n3 += yield* this.pushSpaces(true);
-            yield* this.pushCount(line.length - n3);
+            n2 += yield* this.parseBlockScalarHeader();
+            n2 += yield* this.pushSpaces(true);
+            yield* this.pushCount(line.length - n2);
             yield* this.pushNewline();
             return yield* this.parseBlockScalar();
           default:
@@ -6925,18 +6925,18 @@ var require_lexer = __commonJS({
             return yield* this.parseLineStart();
           }
         }
-        let n3 = 0;
-        while (line[n3] === ",") {
-          n3 += yield* this.pushCount(1);
-          n3 += yield* this.pushSpaces(true);
+        let n2 = 0;
+        while (line[n2] === ",") {
+          n2 += yield* this.pushCount(1);
+          n2 += yield* this.pushSpaces(true);
           this.flowKey = false;
         }
-        n3 += yield* this.pushIndicators();
-        switch (line[n3]) {
+        n2 += yield* this.pushIndicators();
+        switch (line[n2]) {
           case void 0:
             return "flow";
           case "#":
-            yield* this.pushCount(line.length - n3);
+            yield* this.pushCount(line.length - n2);
             return "flow";
           case "{":
           case "[":
@@ -6980,10 +6980,10 @@ var require_lexer = __commonJS({
             end = this.buffer.indexOf("'", end + 2);
         } else {
           while (end !== -1) {
-            let n3 = 0;
-            while (this.buffer[end - 1 - n3] === "\\")
-              n3 += 1;
-            if (n3 % 2 === 0)
+            let n2 = 0;
+            while (this.buffer[end - 1 - n2] === "\\")
+              n2 += 1;
+            if (n2 % 2 === 0)
               break;
             end = this.buffer.indexOf('"', end + 1);
           }
@@ -7137,11 +7137,11 @@ var require_lexer = __commonJS({
         yield* this.pushToIndex(end + 1, true);
         return inFlow ? "flow" : "doc";
       }
-      *pushCount(n3) {
-        if (n3 > 0) {
-          yield this.buffer.substr(this.pos, n3);
-          this.pos += n3;
-          return n3;
+      *pushCount(n2) {
+        if (n2 > 0) {
+          yield this.buffer.substr(this.pos, n2);
+          this.pos += n2;
+          return n2;
         }
         return 0;
       }
@@ -7156,16 +7156,16 @@ var require_lexer = __commonJS({
         return 0;
       }
       *pushIndicators() {
-        let n3 = 0;
+        let n2 = 0;
         loop: while (true) {
           switch (this.charAt(0)) {
             case "!":
-              n3 += yield* this.pushTag();
-              n3 += yield* this.pushSpaces(true);
+              n2 += yield* this.pushTag();
+              n2 += yield* this.pushSpaces(true);
               continue loop;
             case "&":
-              n3 += yield* this.pushUntil(isNotAnchorChar);
-              n3 += yield* this.pushSpaces(true);
+              n2 += yield* this.pushUntil(isNotAnchorChar);
+              n2 += yield* this.pushSpaces(true);
               continue loop;
             case "-":
             // this is an error
@@ -7179,15 +7179,15 @@ var require_lexer = __commonJS({
                   this.indentNext = this.indentValue + 1;
                 else if (this.flowKey)
                   this.flowKey = false;
-                n3 += yield* this.pushCount(1);
-                n3 += yield* this.pushSpaces(true);
+                n2 += yield* this.pushCount(1);
+                n2 += yield* this.pushSpaces(true);
                 continue loop;
               }
             }
           }
           break loop;
         }
-        return n3;
+        return n2;
       }
       *pushTag() {
         if (this.charAt(1) === "<") {
@@ -7225,12 +7225,12 @@ var require_lexer = __commonJS({
         do {
           ch = this.buffer[++i];
         } while (ch === " " || allowTabs && ch === "	");
-        const n3 = i - this.pos;
-        if (n3 > 0) {
-          yield this.buffer.substr(this.pos, n3);
+        const n2 = i - this.pos;
+        if (n2 > 0) {
+          yield this.buffer.substr(this.pos, n2);
           this.pos = i;
         }
-        return n3;
+        return n2;
       }
       *pushUntil(test2) {
         let i = this.pos;
@@ -7505,8 +7505,8 @@ var require_parser = __commonJS({
         }
         yield* this.pop();
       }
-      peek(n3) {
-        return this.stack[this.stack.length - n3];
+      peek(n2) {
+        return this.stack[this.stack.length - n2];
       }
       *pop(error) {
         const token = error ?? this.stack.pop();
@@ -8510,16 +8510,16 @@ var A = { exec: () => null };
 function C(l3) {
   let e = [];
   return (t) => {
-    let n3 = Math.max(0, Math.min(3, t - 1)), s = e[n3];
-    return s || (s = l3(n3), e[n3] = s), s;
+    let n2 = Math.max(0, Math.min(3, t - 1)), s = e[n2];
+    return s || (s = l3(n2), e[n2] = s), s;
   };
 }
 function h(l3, e = "") {
-  let t = typeof l3 == "string" ? l3 : l3.source, n3 = { replace: (s, r) => {
+  let t = typeof l3 == "string" ? l3 : l3.source, n2 = { replace: (s, r) => {
     let o = typeof r == "string" ? r : r.source;
-    return o = o.replace(x.caret, "$1"), t = t.replace(s, o), n3;
+    return o = o.replace(x.caret, "$1"), t = t.replace(s, o), n2;
   }, getRegex: () => new RegExp(t, e) };
-  return n3;
+  return n2;
 }
 var _e = ((l3 = "") => {
   try {
@@ -8614,8 +8614,8 @@ function O(l3, e) {
   return l3;
 }
 function Re(l3) {
-  return l3.replace(x.numericCharacterReference, (e, t, n3) => {
-    let s = t === void 0 ? Number.parseInt(n3, 16) : Number.parseInt(t, 10);
+  return l3.replace(x.numericCharacterReference, (e, t, n2) => {
+    let s = t === void 0 ? Number.parseInt(n2, 16) : Number.parseInt(t, 10);
     return s === 0 || s > 1114111 || s >= 55296 && s <= 57343 ? "\uFFFD" : String.fromCodePoint(s);
   });
 }
@@ -8632,23 +8632,23 @@ function se(l3, e) {
     let u = false, a = o;
     for (; --a >= 0 && i[a] === "\\"; ) u = !u;
     return u ? "|" : " |";
-  }), n3 = t.split(x.splitPipe), s = 0;
-  if (n3[0].trim() || n3.shift(), n3.length > 0 && !n3.at(-1)?.trim() && n3.pop(), e) if (n3.length > e) n3.splice(e);
-  else for (; n3.length < e; ) n3.push("");
-  for (; s < n3.length; s++) n3[s] = n3[s].trim().replace(x.slashPipe, "|");
-  return n3;
+  }), n2 = t.split(x.splitPipe), s = 0;
+  if (n2[0].trim() || n2.shift(), n2.length > 0 && !n2.at(-1)?.trim() && n2.pop(), e) if (n2.length > e) n2.splice(e);
+  else for (; n2.length < e; ) n2.push("");
+  for (; s < n2.length; s++) n2[s] = n2[s].trim().replace(x.slashPipe, "|");
+  return n2;
 }
 function L(l3, e, t) {
-  let n3 = l3.length;
-  if (n3 === 0) return "";
+  let n2 = l3.length;
+  if (n2 === 0) return "";
   let s = 0;
-  for (; s < n3; ) {
-    let r = l3.charAt(n3 - s - 1);
+  for (; s < n2; ) {
+    let r = l3.charAt(n2 - s - 1);
     if (r === e && !t) s++;
     else if (r !== e && t) s++;
     else break;
   }
-  return l3.slice(0, n3 - s);
+  return l3.slice(0, n2 - s);
 }
 function ie(l3) {
   let e = l3.split(`
@@ -8663,38 +8663,38 @@ function q(l3) {
 function Te(l3, e) {
   if (l3.indexOf(e[1]) === -1) return -1;
   let t = 0;
-  for (let n3 = 0; n3 < l3.length; n3++) if (l3[n3] === "\\") n3++;
-  else if (l3[n3] === e[0]) t++;
-  else if (l3[n3] === e[1] && (t--, t < 0)) return n3;
+  for (let n2 = 0; n2 < l3.length; n2++) if (l3[n2] === "\\") n2++;
+  else if (l3[n2] === e[0]) t++;
+  else if (l3[n2] === e[1] && (t--, t < 0)) return n2;
   return t > 0 ? -2 : -1;
 }
 function oe(l3, e = 0) {
-  let t = e, n3 = "";
+  let t = e, n2 = "";
   for (let s of l3) if (s === "	") {
     let r = 4 - t % 4;
-    n3 += " ".repeat(r), t += r;
-  } else n3 += s, t++;
-  return n3;
+    n2 += " ".repeat(r), t += r;
+  } else n2 += s, t++;
+  return n2;
 }
-function Oe(l3, e, t, n3, s) {
+function Oe(l3, e, t, n2, s) {
   let r = e.href, o = e.title || null, i = l3[1].replace(s.other.outputLinkReplace, "$1"), u = l3[0].charAt(0) === "!";
-  n3.state.inLink = true;
-  let a = n3.state.linkEmitted, p = n3.state.inRawBlock;
-  n3.state.linkEmitted = false;
-  let c = n3.inlineTokens(i), d = n3.state.linkEmitted;
-  if (n3.state.linkEmitted = a, n3.state.inLink = false, !u) {
+  n2.state.inLink = true;
+  let a = n2.state.linkEmitted, p = n2.state.inRawBlock;
+  n2.state.linkEmitted = false;
+  let c = n2.inlineTokens(i), d = n2.state.linkEmitted;
+  if (n2.state.linkEmitted = a, n2.state.inLink = false, !u) {
     if (d) {
-      n3.state.inRawBlock = p;
+      n2.state.inRawBlock = p;
       return;
     }
-    n3.state.linkEmitted = true;
+    n2.state.linkEmitted = true;
   }
   return { type: u ? "image" : "link", raw: t, href: r, title: o, text: i, tokens: c };
 }
 function yt(l3, e, t) {
-  let n3 = l3.match(t.other.indentCodeCompensation);
-  if (n3 === null) return e;
-  let s = n3[1];
+  let n2 = l3.match(t.other.indentCodeCompensation);
+  if (n2 === null) return e;
+  let s = n2[1];
   return e.split(`
 `).map((r) => {
     let o = r.match(t.other.beginningSpace);
@@ -8704,7 +8704,7 @@ function yt(l3, e, t) {
   }).join(`
 `);
 }
-function we(l3, e, t, n3) {
+function we(l3, e, t, n2) {
   if (!e.includes("<")) return false;
   for (let s = 0; s < e.length; s++) {
     if (e[s] === "\\") {
@@ -8712,14 +8712,14 @@ function we(l3, e, t, n3) {
       continue;
     }
     if (e[s] === "`") {
-      let i = n3.inline.code.exec(e.slice(s));
+      let i = n2.inline.code.exec(e.slice(s));
       if (i) {
         s += i[0].length - 1;
         continue;
       }
     }
     if (e[s] !== "<") continue;
-    let r = l3.slice(t + s), o = n3.inline.tag.exec(r) || n3.inline.autolink.exec(r);
+    let r = l3.slice(t + s), o = n2.inline.tag.exec(r) || n2.inline.autolink.exec(r);
     if (o) {
       if (o[0].length > e.length - s) return true;
       s += o[0].length - 1;
@@ -8741,27 +8741,27 @@ var P = class {
   code(e) {
     let t = this.rules.block.code.exec(e);
     if (t) {
-      let n3 = this.options.pedantic ? t[0] : ie(t[0]), s = n3.replace(this.rules.other.codeRemoveIndent, "");
-      return { type: "code", raw: n3, codeBlockStyle: "indented", text: s };
+      let n2 = this.options.pedantic ? t[0] : ie(t[0]), s = n2.replace(this.rules.other.codeRemoveIndent, "");
+      return { type: "code", raw: n2, codeBlockStyle: "indented", text: s };
     }
   }
   fences(e) {
     let t = this.rules.block.fences.exec(e);
     if (t) {
-      let n3 = t[0], s = yt(n3, t[3] || "", this.rules);
-      return { type: "code", raw: n3, lang: t[2] ? t[2].trim().replace(this.rules.inline.anyPunctuation, "$1") : t[2], text: s };
+      let n2 = t[0], s = yt(n2, t[3] || "", this.rules);
+      return { type: "code", raw: n2, lang: t[2] ? t[2].trim().replace(this.rules.inline.anyPunctuation, "$1") : t[2], text: s };
     }
   }
   heading(e) {
     let t = this.rules.block.heading.exec(e);
     if (t) {
-      let n3 = t[2].trim();
-      if (this.rules.other.endingHash.test(n3)) {
-        let s = L(n3, "#");
-        (this.options.pedantic || !s || this.rules.other.endingSpaceTabChar.test(s)) && (n3 = s.trim());
+      let n2 = t[2].trim();
+      if (this.rules.other.endingHash.test(n2)) {
+        let s = L(n2, "#");
+        (this.options.pedantic || !s || this.rules.other.endingSpaceTabChar.test(s)) && (n2 = s.trim());
       }
       return { type: "heading", raw: L(t[0], `
-`), depth: t[1].length, text: n3, tokens: this.lexer.inline(n3) };
+`), depth: t[1].length, text: n2, tokens: this.lexer.inline(n2) };
     }
   }
   hr(e) {
@@ -8772,15 +8772,15 @@ var P = class {
   blockquote(e) {
     let t = this.rules.block.blockquote.exec(e);
     if (t) {
-      let n3 = L(t[0], `
+      let n2 = L(t[0], `
 `).split(`
 `), s = "", r = "", o = [];
-      for (; n3.length > 0; ) {
+      for (; n2.length > 0; ) {
         let i = false, u = [], a;
-        for (a = 0; a < n3.length; a++) if (this.rules.other.blockquoteStart.test(n3[a])) u.push(n3[a]), i = true;
-        else if (!i) u.push(n3[a]);
+        for (a = 0; a < n2.length; a++) if (this.rules.other.blockquoteStart.test(n2[a])) u.push(n2[a]), i = true;
+        else if (!i) u.push(n2[a]);
         else break;
-        n3 = n3.slice(a);
+        n2 = n2.slice(a);
         let p = u.join(`
 `), c = p.replace(this.rules.other.blockquoteSetextReplace, `
     $1`).replace(this.rules.other.blockquoteSetextReplace2, "");
@@ -8788,25 +8788,25 @@ var P = class {
 ${p}` : p, r = r ? `${r}
 ${c}` : c;
         let d = this.lexer.state.top;
-        if (this.lexer.state.top = true, this.lexer.blockTokens(c, o, true), this.lexer.state.top = d, n3.length === 0) break;
+        if (this.lexer.state.top = true, this.lexer.blockTokens(c, o, true), this.lexer.state.top = d, n2.length === 0) break;
         let m = o.at(-1);
         if (m?.type === "code") break;
         if (m?.type === "blockquote") {
-          let b = m, g = n3.join(`
+          let b = m, g = n2.join(`
 `), w = b.raw + `
 ` + g.replace(this.rules.other.blockquoteSetextReplace2, ""), f = this.blockquote(w);
           o[o.length - 1] = f;
           let M = w.substring(f.raw.length).replace(/^\n/, ""), v = M ? M.split(`
-`).length : 0, Z = v ? n3.slice(0, -v) : n3;
+`).length : 0, Z = v ? n2.slice(0, -v) : n2;
           Z.length > 0 && (s = `${s}
 ${Z.join(`
 `)}`), r = r.substring(0, r.length - b.text.length) + f.text;
           break;
         } else if (m?.type === "list") {
           let b = m, g = b.raw + `
-` + n3.join(`
+` + n2.join(`
 `), w = this.list(g);
-          o[o.length - 1] = w, s = s.substring(0, s.length - m.raw.length) + w.raw, r = r.substring(0, r.length - b.raw.length) + w.raw, n3 = g.substring(o.at(-1).raw.length).split(`
+          o[o.length - 1] = w, s = s.substring(0, s.length - m.raw.length) + w.raw, r = r.substring(0, r.length - b.raw.length) + w.raw, n2 = g.substring(o.at(-1).raw.length).split(`
 `);
           continue;
         }
@@ -8817,9 +8817,9 @@ ${Z.join(`
   list(e) {
     let t = this.rules.block.list.exec(e);
     if (t) {
-      let n3 = t[1].trim(), s = n3.length > 1, r = { type: "list", raw: "", ordered: s, start: s ? +n3.slice(0, -1) : "", loose: false, items: [] };
-      n3 = s ? `\\d{1,9}\\${n3.slice(-1)}` : `\\${n3}`, this.options.pedantic && (n3 = s ? n3 : "[*+-]");
-      let o = this.rules.other.listItemRegex(n3), i = false;
+      let n2 = t[1].trim(), s = n2.length > 1, r = { type: "list", raw: "", ordered: s, start: s ? +n2.slice(0, -1) : "", loose: false, items: [] };
+      n2 = s ? `\\d{1,9}\\${n2.slice(-1)}` : `\\${n2}`, this.options.pedantic && (n2 = s ? n2 : "[*+-]");
+      let o = this.rules.other.listItemRegex(n2), i = false;
       for (; e; ) {
         let a = false, p = "", c = "";
         if (!(t = o.exec(e)) || this.rules.block.hr.test(e)) break;
@@ -8880,27 +8880,27 @@ ${Z.join(`
   html(e) {
     let t = this.rules.block.html.exec(e);
     if (t) {
-      let n3 = ie(t[0]);
-      return { type: "html", block: true, raw: n3, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: n3 };
+      let n2 = ie(t[0]);
+      return { type: "html", block: true, raw: n2, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: n2 };
     }
   }
   def(e) {
     let t = this.rules.block.def.exec(e);
     if (t) {
-      let n3 = q(t[1]).replace(this.rules.other.multipleSpaceGlobal, " "), s = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", r = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
-      return { type: "def", tag: n3, raw: L(t[0], `
+      let n2 = q(t[1]).replace(this.rules.other.multipleSpaceGlobal, " "), s = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", r = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
+      return { type: "def", tag: n2, raw: L(t[0], `
 `), href: s, title: r };
     }
   }
   table(e) {
     let t = this.rules.block.table.exec(e);
     if (!t || !this.rules.other.tableDelimiter.test(t[2])) return;
-    let n3 = se(t[1]), s = t[2].replace(this.rules.other.tableAlignChars, "").split("|"), r = t[3]?.trim() ? t[3].replace(this.rules.other.tableRowBlankLine, "").split(`
+    let n2 = se(t[1]), s = t[2].replace(this.rules.other.tableAlignChars, "").split("|"), r = t[3]?.trim() ? t[3].replace(this.rules.other.tableRowBlankLine, "").split(`
 `) : [], o = { type: "table", raw: L(t[0], `
 `), header: [], align: [], rows: [] };
-    if (n3.length === s.length) {
+    if (n2.length === s.length) {
       for (let i of s) this.rules.other.tableAlignRight.test(i) ? o.align.push("right") : this.rules.other.tableAlignCenter.test(i) ? o.align.push("center") : this.rules.other.tableAlignLeft.test(i) ? o.align.push("left") : o.align.push(null);
-      for (let i = 0; i < n3.length; i++) o.header.push({ text: n3[i], tokens: this.lexer.inline(n3[i]), header: true, align: o.align[i] });
+      for (let i = 0; i < n2.length; i++) o.header.push({ text: n2[i], tokens: this.lexer.inline(n2[i]), header: true, align: o.align[i] });
       for (let i of r) o.rows.push(se(i, o.header.length).map((u, a) => ({ text: u, tokens: this.lexer.inline(u), header: false, align: o.align[a] })));
       return o;
     }
@@ -8908,17 +8908,17 @@ ${Z.join(`
   lheading(e) {
     let t = this.rules.block.lheading.exec(e);
     if (t) {
-      let n3 = t[1].trim();
+      let n2 = t[1].trim();
       return { type: "heading", raw: L(t[0], `
-`), depth: t[2].charAt(0) === "=" ? 1 : 2, text: n3, tokens: this.lexer.inline(n3) };
+`), depth: t[2].charAt(0) === "=" ? 1 : 2, text: n2, tokens: this.lexer.inline(n2) };
     }
   }
   paragraph(e) {
     let t = this.rules.block.paragraph.exec(e);
     if (t) {
-      let n3 = t[1].charAt(t[1].length - 1) === `
+      let n2 = t[1].charAt(t[1].length - 1) === `
 ` ? t[1].slice(0, -1) : t[1];
-      return { type: "paragraph", raw: t[0], text: n3, tokens: this.lexer.inline(n3) };
+      return { type: "paragraph", raw: t[0], text: n2, tokens: this.lexer.inline(n2) };
     }
   }
   text(e) {
@@ -8936,8 +8936,8 @@ ${Z.join(`
   link(e) {
     let t = this.rules.inline.link.exec(e);
     if (t) {
-      let n3 = t[0].charAt(0) === "!" ? 2 : 1;
-      if (!this.options.pedantic && we(e, t[1], n3, this.rules)) return;
+      let n2 = t[0].charAt(0) === "!" ? 2 : 1;
+      if (!this.options.pedantic && we(e, t[1], n2, this.rules)) return;
       let s = t[2].trim();
       if (!this.options.pedantic && this.rules.other.startAngleBracket.test(s)) {
         if (!this.rules.other.endAngleBracket.test(s)) return;
@@ -8960,23 +8960,23 @@ ${Z.join(`
     }
   }
   reflink(e, t) {
-    let n3;
-    if ((n3 = this.rules.inline.reflink.exec(e)) || (n3 = this.rules.inline.nolink.exec(e))) {
-      let s = n3[0].charAt(0) === "!" ? 2 : 1;
-      if (!this.options.pedantic && we(e, n3[1], s, this.rules)) return;
-      let r = (n3[2] || n3[1]).replace(this.rules.other.multipleSpaceGlobal, " "), o = t[q(r)];
+    let n2;
+    if ((n2 = this.rules.inline.reflink.exec(e)) || (n2 = this.rules.inline.nolink.exec(e))) {
+      let s = n2[0].charAt(0) === "!" ? 2 : 1;
+      if (!this.options.pedantic && we(e, n2[1], s, this.rules)) return;
+      let r = (n2[2] || n2[1]).replace(this.rules.other.multipleSpaceGlobal, " "), o = t[q(r)];
       if (!o) {
-        let i = n3[0].charAt(0);
+        let i = n2[0].charAt(0);
         return { type: "text", raw: i, text: i };
       }
-      return Oe(n3, o, n3[0], this.lexer, this.rules);
+      return Oe(n2, o, n2[0], this.lexer, this.rules);
     }
   }
-  emStrong(e, t, n3 = "") {
+  emStrong(e, t, n2 = "") {
     let s = this.rules.inline.emStrongLDelim.exec(e);
-    if (!s || !s[1] && !s[2] && !s[3] && !s[4] || s[4] && n3.match(this.rules.other.unicodeAlphaNumeric)) return;
-    if (!(s[1] || s[3] || "") || !n3 || this.rules.inline.punctuation.exec(n3)) {
-      let o = [...s[0]].length - 1, i, u, a = o, p = 0, c = s[0][0], d = n3 === c, m = c === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
+    if (!s || !s[1] && !s[2] && !s[3] && !s[4] || s[4] && n2.match(this.rules.other.unicodeAlphaNumeric)) return;
+    if (!(s[1] || s[3] || "") || !n2 || this.rules.inline.punctuation.exec(n2)) {
+      let o = [...s[0]].length - 1, i, u, a = o, p = 0, c = s[0][0], d = n2 === c, m = c === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
       for (m.lastIndex = 0, t = t.slice(-1 * e.length + o); (s = m.exec(t)) !== null; ) {
         if (i = s[1] || s[2] || s[3] || s[4] || s[5] || s[6], !i) continue;
         if (u = [...i].length, s[3] || s[4]) {
@@ -9004,18 +9004,18 @@ ${Z.join(`
   codespan(e) {
     let t = this.rules.inline.code.exec(e);
     if (t) {
-      let n3 = t[2].replace(this.rules.other.newLineCharGlobal, " "), s = this.rules.other.nonSpaceChar.test(n3), r = this.rules.other.startingSpaceChar.test(n3) && this.rules.other.endingSpaceChar.test(n3);
-      return s && r && (n3 = n3.substring(1, n3.length - 1)), { type: "codespan", raw: t[0], text: n3 };
+      let n2 = t[2].replace(this.rules.other.newLineCharGlobal, " "), s = this.rules.other.nonSpaceChar.test(n2), r = this.rules.other.startingSpaceChar.test(n2) && this.rules.other.endingSpaceChar.test(n2);
+      return s && r && (n2 = n2.substring(1, n2.length - 1)), { type: "codespan", raw: t[0], text: n2 };
     }
   }
   br(e) {
     let t = this.rules.inline.br.exec(e);
     if (t) return { type: "br", raw: t[0] };
   }
-  del(e, t, n3 = "") {
+  del(e, t, n2 = "") {
     let s = this.rules.inline.delLDelim.exec(e);
     if (!s) return;
-    if (!(s[1] || "") || !n3 || this.rules.inline.punctuation.exec(n3)) {
+    if (!(s[1] || "") || !n2 || this.rules.inline.punctuation.exec(n2)) {
       let o = [...s[0]].length - 1, i, u, a = o, p = this.rules.inline.delRDelim;
       for (p.lastIndex = 0, t = t.slice(-1 * e.length + o); (s = p.exec(t)) !== null; ) {
         if (i = s[1] || s[2] || s[3] || s[4] || s[5] || s[6], !i || (u = [...i].length, u !== o)) continue;
@@ -9033,30 +9033,30 @@ ${Z.join(`
   autolink(e) {
     let t = this.rules.inline.autolink.exec(e);
     if (t) {
-      let n3, s;
-      return t[2] === "@" ? (n3 = t[1], s = "mailto:" + n3) : (n3 = t[1], s = n3), { type: "link", raw: t[0], text: n3, href: s, autolink: true, tokens: [{ type: "text", raw: n3, text: n3 }] };
+      let n2, s;
+      return t[2] === "@" ? (n2 = t[1], s = "mailto:" + n2) : (n2 = t[1], s = n2), { type: "link", raw: t[0], text: n2, href: s, autolink: true, tokens: [{ type: "text", raw: n2, text: n2 }] };
     }
   }
   url(e) {
     let t;
     if (t = this.rules.inline.url.exec(e)) {
-      let n3, s;
-      if (t[2] === "@") n3 = t[0], s = "mailto:" + n3;
+      let n2, s;
+      if (t[2] === "@") n2 = t[0], s = "mailto:" + n2;
       else {
         let r;
         do
           r = t[0], t[0] = this.rules.inline._backpedal.exec(t[0])?.[0] ?? "";
         while (r !== t[0]);
-        n3 = t[0], t[1] === "www." ? s = "http://" + t[0] : s = t[0];
+        n2 = t[0], t[1] === "www." ? s = "http://" + t[0] : s = t[0];
       }
-      return { type: "link", raw: t[0], text: n3, href: s, autolink: true, tokens: [{ type: "text", raw: n3, text: n3 }] };
+      return { type: "link", raw: t[0], text: n2, href: s, autolink: true, tokens: [{ type: "text", raw: n2, text: n2 }] };
     }
   }
   inlineText(e) {
     let t = this.rules.inline.text.exec(e);
     if (t) {
-      let n3 = this.lexer.state.inRawBlock;
-      return { type: "text", raw: t[0], text: n3 ? t[0] : Re(t[0]), escaped: n3 };
+      let n2 = this.lexer.state.inRawBlock;
+      return { type: "text", raw: t[0], text: n2 ? t[0] : Re(t[0]), escaped: n2 };
     }
   }
 };
@@ -9084,12 +9084,12 @@ var R = class l {
     e = e.replace(x.carriageReturn, `
 `), this.blockTokens(e, this.tokens);
     for (let t = 0; t < this.inlineQueue.length; t++) {
-      let n3 = this.inlineQueue[t];
-      this.inlineTokens(n3.src, n3.tokens);
+      let n2 = this.inlineQueue[t];
+      this.inlineTokens(n2.src, n2.tokens);
     }
     return this.inlineQueue = [], this.tokens;
   }
-  blockTokens(e, t = [], n3 = false) {
+  blockTokens(e, t = [], n2 = false) {
     this.tokenizer.lexer = this, this.options.pedantic && (e = e.replace(x.tabCharGlobal, "    ").replace(x.spaceLine, ""));
     let s = 1 / 0;
     for (; e; ) {
@@ -9166,10 +9166,10 @@ var R = class l {
       }
       if (this.state.top && (r = this.tokenizer.paragraph(o))) {
         let i = t.at(-1);
-        n3 && i?.type === "paragraph" ? (i.raw += (i.raw.endsWith(`
+        n2 && i?.type === "paragraph" ? (i.raw += (i.raw.endsWith(`
 `) ? "" : `
 `) + r.raw, i.text += `
-` + r.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = i.text) : t.push(r), n3 = o.length !== e.length, e = e.substring(r.raw.length);
+` + r.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = i.text) : t.push(r), n2 = o.length !== e.length, e = e.substring(r.raw.length);
         continue;
       }
       if (r = this.tokenizer.text(e)) {
@@ -9194,16 +9194,16 @@ var R = class l {
   linkInText(e) {
     if (!e.includes("[")) return false;
     let t = this.tokenizer.rules.inline.link;
-    for (let n3 of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n3[0]) && e.charAt(n3.index - 1) !== "!") return true;
-    for (let n3 of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
-      let s = n3[0], r = s.lastIndexOf("[");
+    for (let n2 of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n2[0]) && e.charAt(n2.index - 1) !== "!") return true;
+    for (let n2 of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
+      let s = n2[0], r = s.lastIndexOf("[");
       if (!(s.charAt(0) === "!" || !Object.hasOwn(this.tokens.links, q(s.slice(r + 1, -1)))) && !(r > 1 && this.linkInText(s.slice(1, r - 1)))) return true;
     }
     return false;
   }
   inlineTokens(e, t = []) {
     this.tokenizer.lexer = this;
-    let n3 = e;
+    let n2 = e;
     if (this.tokens.links && e.includes("[")) {
       let i = this.tokenizer.rules.inline.reflinkSearch, u = (a) => {
         let p = a.lastIndexOf("[");
@@ -9214,12 +9214,12 @@ var R = class l {
         }
         return "[" + "a".repeat(a.length - 2) + "]";
       };
-      n3 = n3.replace(i, u);
+      n2 = n2.replace(i, u);
     }
-    n3 = n3.replace(this.tokenizer.rules.inline.anyPunctuation, (i) => "+".repeat(i.length)), n3 = n3.replace(this.tokenizer.rules.inline.blockSkip, (i, u, a) => {
+    n2 = n2.replace(this.tokenizer.rules.inline.anyPunctuation, (i) => "+".repeat(i.length)), n2 = n2.replace(this.tokenizer.rules.inline.blockSkip, (i, u, a) => {
       let p = a ? a.length : 0;
       return i.slice(0, p) + "[" + "a".repeat(i.length - p - 2) + "]";
-    }), n3 = this.options.hooks?.emStrongMask?.call({ lexer: this }, n3) ?? n3;
+    }), n2 = this.options.hooks?.emStrongMask?.call({ lexer: this }, n2) ?? n2;
     let s = false, r = "", o = 1 / 0;
     for (; e; ) {
       if (e.length < o) o = e.length;
@@ -9248,7 +9248,7 @@ var R = class l {
         i.type === "text" && a?.type === "text" ? (a.raw += i.raw, a.text += i.text) : t.push(i);
         continue;
       }
-      if (i = this.tokenizer.emStrong(e, n3, r)) {
+      if (i = this.tokenizer.emStrong(e, n2, r)) {
         e = e.substring(i.raw.length), t.push(i);
         continue;
       }
@@ -9260,7 +9260,7 @@ var R = class l {
         e = e.substring(i.raw.length), t.push(i);
         continue;
       }
-      if (i = this.tokenizer.del(e, n3, r)) {
+      if (i = this.tokenizer.del(e, n2, r)) {
         e = e.substring(i.raw.length), t.push(i);
         continue;
       }
@@ -9307,11 +9307,11 @@ var S = class {
   space(e) {
     return "";
   }
-  code({ text: e, lang: t, escaped: n3 }) {
+  code({ text: e, lang: t, escaped: n2 }) {
     let s = (t || "").match(x.notSpaceStart)?.[0], r = e ? e.replace(x.endingNewline, "") + `
 ` : "";
-    return s ? '<pre><code class="language-' + O(s) + '">' + (n3 ? r : O(r, true)) + `</code></pre>
-` : "<pre><code>" + (n3 ? r : O(r, true)) + `</code></pre>
+    return s ? '<pre><code class="language-' + O(s) + '">' + (n2 ? r : O(r, true)) + `</code></pre>
+` : "<pre><code>" + (n2 ? r : O(r, true)) + `</code></pre>
 `;
   }
   blockquote({ tokens: e }) {
@@ -9334,12 +9334,12 @@ ${this.parser.parse(e)}</blockquote>
 `;
   }
   list(e) {
-    let t = e.ordered, n3 = e.start, s = "";
+    let t = e.ordered, n2 = e.start, s = "";
     for (let i = 0; i < e.items.length; i++) {
       let u = e.items[i];
       s += this.listitem(u);
     }
-    let r = t ? "ol" : "ul", o = t && n3 !== 1 ? ' start="' + n3 + '"' : "";
+    let r = t ? "ol" : "ul", o = t && n2 !== 1 ? ' start="' + n2 + '"' : "";
     return "<" + r + o + `>
 ` + s + "</" + r + `>
 `;
@@ -9356,15 +9356,15 @@ ${this.parser.parse(e)}</blockquote>
 `;
   }
   table(e) {
-    let t = "", n3 = "";
-    for (let r = 0; r < e.header.length; r++) n3 += this.tablecell(e.header[r]);
-    t += this.tablerow({ text: n3 });
+    let t = "", n2 = "";
+    for (let r = 0; r < e.header.length; r++) n2 += this.tablecell(e.header[r]);
+    t += this.tablerow({ text: n2 });
     let s = "";
     for (let r = 0; r < e.rows.length; r++) {
       let o = e.rows[r];
-      n3 = "";
-      for (let i = 0; i < o.length; i++) n3 += this.tablecell(o[i]);
-      s += this.tablerow({ text: n3 });
+      n2 = "";
+      for (let i = 0; i < o.length; i++) n2 += this.tablecell(o[i]);
+      s += this.tablerow({ text: n2 });
     }
     return s && (s = `<tbody>${s}</tbody>`), `<table>
 <thead>
@@ -9378,8 +9378,8 @@ ${e}</tr>
 `;
   }
   tablecell(e) {
-    let t = this.parser.parseInline(e.tokens), n3 = e.header ? "th" : "td";
-    return (e.align ? `<${n3} align="${e.align}">` : `<${n3}>`) + t + `</${n3}>
+    let t = this.parser.parseInline(e.tokens), n2 = e.header ? "th" : "td";
+    return (e.align ? `<${n2} align="${e.align}">` : `<${n2}>`) + t + `</${n2}>
 `;
   }
   strong({ tokens: e }) {
@@ -9397,19 +9397,19 @@ ${e}</tr>
   del({ tokens: e }) {
     return `<del>${this.parser.parseInline(e)}</del>`;
   }
-  link({ href: e, title: t, text: n3, tokens: s, autolink: r }) {
-    let o = r ? O(n3, true) : this.parser.parseInline(s), i = re(e);
+  link({ href: e, title: t, text: n2, tokens: s, autolink: r }) {
+    let o = r ? O(n2, true) : this.parser.parseInline(s), i = re(e);
     if (i === null) return o;
     e = O(i, r);
     let u = '<a href="' + e + '"';
     return t && (u += ' title="' + O(t) + '"'), u += ">" + o + "</a>", u;
   }
-  image({ href: e, title: t, text: n3, tokens: s }) {
-    s && (n3 = this.parser.parseInline(s, this.parser.textRenderer));
+  image({ href: e, title: t, text: n2, tokens: s }) {
+    s && (n2 = this.parser.parseInline(s, this.parser.textRenderer));
     let r = re(e);
-    if (r === null) return O(n3);
+    if (r === null) return O(n2);
     e = r;
-    let o = `<img src="${O(e)}" alt="${O(n3)}"`;
+    let o = `<img src="${O(e)}" alt="${O(n2)}"`;
     return t && (o += ` title="${O(t)}"`), o += ">", o;
   }
   text(e) {
@@ -9464,8 +9464,8 @@ var T = class l2 {
   parse(e) {
     this.renderer.parser = this;
     let t = "";
-    for (let n3 = 0; n3 < e.length; n3++) {
-      let s = e[n3];
+    for (let n2 = 0; n2 < e.length; n2++) {
+      let s = e[n2];
       if (this.options.extensions?.renderers?.[s.type]) {
         let o = s, i = this.options.extensions.renderers[o.type].call({ parser: this }, o);
         if (i !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "checkbox", "html", "def", "paragraph", "text"].includes(o.type)) {
@@ -9534,60 +9534,60 @@ var T = class l2 {
   }
   parseInline(e, t = this.renderer) {
     this.renderer.parser = this;
-    let n3 = "";
+    let n2 = "";
     for (let s = 0; s < e.length; s++) {
       let r = e[s];
       if (this.options.extensions?.renderers?.[r.type]) {
         let i = this.options.extensions.renderers[r.type].call({ parser: this }, r);
         if (i !== false || !["escape", "html", "link", "image", "checkbox", "strong", "em", "codespan", "br", "del", "text"].includes(r.type)) {
-          n3 += i || "";
+          n2 += i || "";
           continue;
         }
       }
       let o = r;
       switch (o.type) {
         case "escape": {
-          n3 += t.text(o);
+          n2 += t.text(o);
           break;
         }
         case "html": {
-          n3 += t.html(o);
+          n2 += t.html(o);
           break;
         }
         case "link": {
-          n3 += t.link(o);
+          n2 += t.link(o);
           break;
         }
         case "image": {
-          n3 += t.image(o);
+          n2 += t.image(o);
           break;
         }
         case "checkbox": {
-          n3 += t.checkbox(o);
+          n2 += t.checkbox(o);
           break;
         }
         case "strong": {
-          n3 += t.strong(o);
+          n2 += t.strong(o);
           break;
         }
         case "em": {
-          n3 += t.em(o);
+          n2 += t.em(o);
           break;
         }
         case "codespan": {
-          n3 += t.codespan(o);
+          n2 += t.codespan(o);
           break;
         }
         case "br": {
-          n3 += t.br(o);
+          n2 += t.br(o);
           break;
         }
         case "del": {
-          n3 += t.del(o);
+          n2 += t.del(o);
           break;
         }
         case "text": {
-          n3 += t.text(o);
+          n2 += t.text(o);
           break;
         }
         default: {
@@ -9597,7 +9597,7 @@ var T = class l2 {
         }
       }
     }
-    return n3;
+    return n2;
   }
 };
 var _ = class {
@@ -9642,34 +9642,34 @@ var F = class {
     this.use(...e);
   }
   walkTokens(e, t) {
-    let n3 = [];
-    for (let s of e) switch (n3 = n3.concat(t.call(this, s)), s.type) {
+    let n2 = [];
+    for (let s of e) switch (n2 = n2.concat(t.call(this, s)), s.type) {
       case "table": {
         let r = s;
-        for (let o of r.header) n3 = n3.concat(this.walkTokens(o.tokens, t));
-        for (let o of r.rows) for (let i of o) n3 = n3.concat(this.walkTokens(i.tokens, t));
+        for (let o of r.header) n2 = n2.concat(this.walkTokens(o.tokens, t));
+        for (let o of r.rows) for (let i of o) n2 = n2.concat(this.walkTokens(i.tokens, t));
         break;
       }
       case "list": {
         let r = s;
-        n3 = n3.concat(this.walkTokens(r.items, t));
+        n2 = n2.concat(this.walkTokens(r.items, t));
         break;
       }
       default: {
         let r = s;
         this.defaults.extensions?.childTokens?.[r.type] ? this.defaults.extensions.childTokens[r.type].forEach((o) => {
           let i = r[o].flat(1 / 0);
-          n3 = n3.concat(this.walkTokens(i, t));
-        }) : r.tokens && (n3 = n3.concat(this.walkTokens(r.tokens, t)));
+          n2 = n2.concat(this.walkTokens(i, t));
+        }) : r.tokens && (n2 = n2.concat(this.walkTokens(r.tokens, t)));
       }
     }
-    return n3;
+    return n2;
   }
   use(...e) {
     let t = this.defaults.extensions || { renderers: {}, childTokens: {} };
-    return e.forEach((n3) => {
-      let s = { ...n3 };
-      if (s.async = this.defaults.async || s.async || false, n3.extensions && (n3.extensions.forEach((r) => {
+    return e.forEach((n2) => {
+      let s = { ...n2 };
+      if (s.async = this.defaults.async || s.async || false, n2.extensions && (n2.extensions.forEach((r) => {
         if (!r.name) throw new Error("extension name required");
         if ("renderer" in r) {
           let o = t.renderers[r.name];
@@ -9684,12 +9684,12 @@ var F = class {
           o ? o.unshift(r.tokenizer) : t[r.level] = [r.tokenizer], r.start && (r.level === "block" ? t.startBlock ? t.startBlock.push(r.start) : t.startBlock = [r.start] : r.level === "inline" && (t.startInline ? t.startInline.push(r.start) : t.startInline = [r.start]));
         }
         "childTokens" in r && r.childTokens && (t.childTokens[r.name] = r.childTokens);
-      }), s.extensions = t), n3.renderer) {
+      }), s.extensions = t), n2.renderer) {
         let r = this.defaults.renderer || new S(this.defaults);
-        for (let o in n3.renderer) {
+        for (let o in n2.renderer) {
           if (!(o in r)) throw new Error(`renderer '${o}' does not exist`);
           if (["options", "parser"].includes(o)) continue;
-          let i = o, u = n3.renderer[i], a = r[i];
+          let i = o, u = n2.renderer[i], a = r[i];
           r[i] = (...p) => {
             let c = u.apply(r, p);
             return c === false && (c = a.apply(r, p)), c || "";
@@ -9697,12 +9697,12 @@ var F = class {
         }
         s.renderer = r;
       }
-      if (n3.tokenizer) {
+      if (n2.tokenizer) {
         let r = this.defaults.tokenizer || new P(this.defaults);
-        for (let o in n3.tokenizer) {
+        for (let o in n2.tokenizer) {
           if (!(o in r)) throw new Error(`tokenizer '${o}' does not exist`);
           if (["options", "rules", "lexer"].includes(o)) continue;
-          let i = o, u = n3.tokenizer[i], a = r[i];
+          let i = o, u = n2.tokenizer[i], a = r[i];
           r[i] = (...p) => {
             let c = u.apply(r, p);
             return c === false && (c = a.apply(r, p)), c;
@@ -9710,12 +9710,12 @@ var F = class {
         }
         s.tokenizer = r;
       }
-      if (n3.hooks) {
+      if (n2.hooks) {
         let r = this.defaults.hooks || new _();
-        for (let o in n3.hooks) {
+        for (let o in n2.hooks) {
           if (!(o in r)) throw new Error(`hook '${o}' does not exist`);
           if (["options", "block"].includes(o)) continue;
-          let i = o, u = n3.hooks[i], a = r[i];
+          let i = o, u = n2.hooks[i], a = r[i];
           _.passThroughHooks.has(o) ? r[i] = (p) => {
             if (this.defaults.async && _.passThroughHooksRespectAsync.has(o)) return (async () => {
               let d = await u.call(r, p);
@@ -9734,8 +9734,8 @@ var F = class {
         }
         s.hooks = r;
       }
-      if (n3.walkTokens) {
-        let r = this.defaults.walkTokens, o = n3.walkTokens;
+      if (n2.walkTokens) {
+        let r = this.defaults.walkTokens, o = n2.walkTokens;
         s.walkTokens = function(i) {
           let u = [];
           return u.push(o.call(this, i)), r && (u = u.concat(r.call(this, i))), u;
@@ -9754,20 +9754,20 @@ var F = class {
     return T.parse(e, t ?? this.defaults);
   }
   parseMarkdown(e) {
-    return (n3, s) => {
+    return (n2, s) => {
       let r = { ...s }, o = { ...this.defaults, ...r }, i = this.onError(!!o.silent, !!o.async);
       if (this.defaults.async === true && r.async === false) return i(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
-      if (typeof n3 > "u" || n3 === null) return i(new Error("marked(): input parameter is undefined or null"));
-      if (typeof n3 != "string") return i(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n3) + ", string expected"));
+      if (typeof n2 > "u" || n2 === null) return i(new Error("marked(): input parameter is undefined or null"));
+      if (typeof n2 != "string") return i(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n2) + ", string expected"));
       if (o.hooks && (o.hooks.options = o, o.hooks.block = e), o.async) return (async () => {
-        let u = o.hooks ? await o.hooks.preprocess(n3) : n3, p = await (o.hooks ? await o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(u, o), c = o.hooks ? await o.hooks.processAllTokens(p) : p;
+        let u = o.hooks ? await o.hooks.preprocess(n2) : n2, p = await (o.hooks ? await o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(u, o), c = o.hooks ? await o.hooks.processAllTokens(p) : p;
         o.walkTokens && await Promise.all(this.walkTokens(c, o.walkTokens));
         let m = await (o.hooks ? await o.hooks.provideParser(e) : e ? T.parse : T.parseInline)(c, o);
         return o.hooks ? await o.hooks.postprocess(m) : m;
       })().catch(i);
       try {
-        o.hooks && (n3 = o.hooks.preprocess(n3));
-        let a = (o.hooks ? o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(n3, o);
+        o.hooks && (n2 = o.hooks.preprocess(n2));
+        let a = (o.hooks ? o.hooks.provideLexer(e) : e ? R.lex : R.lexInline)(n2, o);
         o.hooks && (a = o.hooks.processAllTokens(a)), o.walkTokens && this.walkTokens(a, o.walkTokens);
         let c = (o.hooks ? o.hooks.provideParser(e) : e ? T.parse : T.parseInline)(a, o);
         return o.hooks && (c = o.hooks.postprocess(c)), c;
@@ -9777,14 +9777,14 @@ var F = class {
     };
   }
   onError(e, t) {
-    return (n3) => {
-      if (n3.message += `
+    return (n2) => {
+      if (n2.message += `
 Please report this to https://github.com/markedjs/marked.`, e) {
-        let s = "<p>An error occurred:</p><pre>" + O(n3.message + "", true) + "</pre>";
+        let s = "<p>An error occurred:</p><pre>" + O(n2.message + "", true) + "</pre>";
         return t ? Promise.resolve(s) : s;
       }
-      if (t) return Promise.reject(n3);
-      throw n3;
+      if (t) return Promise.reject(n2);
+      throw n2;
     };
   }
 };
@@ -13775,19 +13775,19 @@ var PreviewViewer = class {
     const digits = String(lines.length).length;
     const numbered = this.numbersEligible && this.numbers;
     const indent = numbered ? digits + 3 : 0;
-    const contentWidth2 = Math.max(1, width - indent);
+    const contentWidth = Math.max(1, width - indent);
     const rows = [];
     const units = [];
     for (const [index, source] of lines.entries()) {
       const line = highlighting?.run.line(index) ?? source;
       const prefix = numbered ? this.lineNumber(index, digits) : "";
-      if (source.length <= contentWidth2 && /^[ -~]*$/.test(source)) {
+      if (source.length <= contentWidth && /^[ -~]*$/.test(source)) {
         units.push({ content: source, spans: [{ row: rows.length, start: 0, end: source.length, offset: indent }] });
         rows.push(prefix + line);
         continue;
       }
       const plain = stripVTControlCharacters2(line.replace(/\t/g, "    "));
-      const wrapped = this.wrapLine(line, contentWidth2);
+      const wrapped = this.wrapLine(line, contentWidth);
       const unit = { content: plain, spans: [] };
       let position = 0;
       for (const [partIndex, part] of wrapped.entries()) {
@@ -14880,14 +14880,47 @@ var MAX_CODE_COLS = 72;
 var CHECKBOX_PX = 20;
 var CELL_PAD = 6;
 var ROW_PX = LINE_PX + 2;
-function flexOptions(options) {
+var CLASSIC = [{ scale: 1, padX: 8, padY: 0, gapX: 80, gapY: 5 }];
+var CARDS = [
+  { scale: 1.35, padX: 22, padY: 11, gapX: 84, gapY: 26 },
+  { scale: 1.1, padX: 14, padY: 6, gapX: 56, gapY: 26 },
+  { scale: 1, padX: 10, padY: 4, gapX: 44, gapY: 10 },
+  { scale: 1, padX: 6, padY: 2, gapX: 44, gapY: 6 }
+];
+var BLOCK_CARD = { scale: 1, padX: 10, padY: 8 };
+var CARD_MAX_WIDTH = 420;
+var ROOT_DOT = 18;
+function flexOptions(options, style = "classic") {
+  const cards = style !== "classic";
   return {
-    maxWidth: options.maxWidth ?? 0,
-    paddingX: options.paddingX ?? 8,
-    spacingHorizontal: options.spacingHorizontal ?? 80,
-    spacingVertical: options.spacingVertical ?? 5,
-    nodeMinHeight: options.nodeMinHeight ?? 16
+    maxWidth: options.maxWidth ?? (cards ? CARD_MAX_WIDTH : 0),
+    nodeMinHeight: options.nodeMinHeight ?? (cards ? LINE_PX : 16),
+    cards,
+    levels: (cards ? CARDS : CLASSIC).map((level) => ({
+      ...level,
+      padX: options.paddingX ?? level.padX,
+      gapX: options.spacingHorizontal ?? level.gapX,
+      gapY: options.spacingVertical ?? level.gapY
+    }))
   };
+}
+var BADGE_GAP = 6;
+function badgeWidth(hidden) {
+  return 12 + 7 * String(hidden).length;
+}
+function bounds(order, cards = true) {
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const b of order) {
+    const beside = cards && b.hidden ? BADGE_GAP + badgeWidth(b.hidden) : 0;
+    x1 = Math.min(x1, b.x - beside);
+    y1 = Math.min(y1, b.y);
+    x2 = Math.max(x2, b.x + b.width + beside);
+    y2 = Math.max(y2, b.y + b.height + (cards ? 0 : lineWidth(b.depth)));
+  }
+  return { x1, y1, x2, y2 };
 }
 function lineWidth(depth) {
   return 1 + 3 / 2 ** depth;
@@ -14936,70 +14969,72 @@ function measure(node, options) {
   };
 }
 function countDescendants(node) {
-  let n3 = 0;
-  for (const child of node.children) n3 += 1 + countDescendants(child);
-  return n3;
+  let n2 = 0;
+  for (const child of node.children) n2 += 1 + countDescendants(child);
+  return n2;
 }
 function flexLayout(tree, collapsed, colours, options) {
+  const { cards, levels } = options;
+  const level = (depth) => levels[Math.min(depth, levels.length) - 1];
+  const card = (node, depth) => {
+    const block2 = node.kind === "code" || node.kind === "table";
+    const { scale, padX, padY } = block2 && cards ? { ...level(depth), ...BLOCK_CARD } : level(depth);
+    const label = cards && depth <= 2 && !block2 ? { ...node, runs: node.runs.map((r) => r.code ? r : { ...r, bold: true }) } : node;
+    const { content, size: [w, h2] } = measure(label, options);
+    if (w === 0) return { content, size: cards ? [ROOT_DOT, ROOT_DOT] : [0, h2], padX: 0, padY: 0, scale };
+    return { content, size: [w * scale + padX * 2, h2 * scale + padY * 2], padX, padY, scale };
+  };
   const build = (node, depth) => {
     const folded = collapsed.has(node.id) && node.children.length > 0;
-    const { content, size } = measure(node, options);
     return {
       node,
-      content,
-      size,
+      ...card(node, depth),
       depth,
       hidden: folded ? countDescendants(node) : 0,
       children: folded ? [] : node.children.map((c) => build(c, depth + 1))
     };
   };
-  const { paddingX, spacingHorizontal, spacingVertical } = options;
   const layout = (0, import_d3_flextree.flextree)({
     children: (d) => d.children.length ? d.children : null,
-    nodeSize: (n3) => {
-      const [w, h2] = n3.data.size;
-      return [h2, w + (w ? paddingX * 2 : 0) + spacingHorizontal];
+    nodeSize: (n2) => {
+      const [w, h2] = n2.data.size;
+      return [h2, w + level(n2.data.depth).gapX];
     },
-    spacing: (a, b) => (a.parent === b.parent ? spacingVertical : spacingVertical * 2) + lineWidth(a.data.depth)
+    spacing: (a, b) => {
+      const { depth } = a.data;
+      return level(depth).gapY * (a.parent === b.parent ? 1 : 2) + (cards ? 0 : lineWidth(depth));
+    }
   });
   const top = layout.hierarchy(build(tree, 1));
   layout(top);
   const byId = /* @__PURE__ */ new Map();
-  const toBox = (n3, parent) => {
-    const height = n3.xSize;
-    const y3 = n3.x - height / 2;
+  const toBox = (n2, parent) => {
+    const height = n2.xSize;
+    const y2 = n2.x - height / 2;
     const box = {
-      node: n3.data.node,
+      node: n2.data.node,
       parent,
       children: [],
-      depth: n3.data.depth,
-      color: colours.get(n3.data.node.id) ?? "#888888",
-      x: n3.y,
-      y: y3,
-      width: n3.ySize - spacingHorizontal,
+      depth: n2.data.depth,
+      color: colours.get(n2.data.node.id) ?? "#888888",
+      x: n2.y,
+      y: y2,
+      width: n2.data.size[0],
       height,
-      mid: y3 + height / 2,
-      padding: n3.ySize - spacingHorizontal > 0 ? paddingX : 0,
-      content: n3.data.content,
-      hidden: n3.data.hidden
+      mid: y2 + height / 2,
+      padX: n2.data.padX,
+      padY: n2.data.padY,
+      scale: n2.data.scale,
+      content: n2.data.content,
+      hidden: n2.data.hidden
     };
     byId.set(box.node.id, box);
-    box.children = (n3.children ?? []).map((c) => toBox(c, box));
+    box.children = (n2.children ?? []).map((c) => toBox(c, box));
     return box;
   };
   const root = toBox(top, void 0);
   const order = [...byId.values()].sort((a, b) => a.mid - b.mid || a.x - b.x);
-  let x1 = Infinity;
-  let y1 = Infinity;
-  let x2 = -Infinity;
-  let y2 = -Infinity;
-  for (const b of order) {
-    x1 = Math.min(x1, b.x);
-    y1 = Math.min(y1, b.y);
-    x2 = Math.max(x2, b.x + b.width);
-    y2 = Math.max(y2, b.y + b.height + lineWidth(b.depth));
-  }
-  return { root, order, byId, x1, y1, x2, y2 };
+  return { root, order, byId, ...bounds(order, cards) };
 }
 var MARGIN = 24;
 function followBox(layout, view, box) {
@@ -15011,23 +15046,156 @@ function followBox(layout, view, box) {
   if (bottom + m > top + view.height) top = bottom + m - view.height;
   if (right + m > left + view.width) left = right + m - view.width;
   if (box.x - m < left) left = box.x - m;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+  const clamp = (v, lo, hi) => hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(v, hi));
   left = clamp(left, layout.x1 - MARGIN, layout.x2 + MARGIN - view.width);
   top = clamp(top, layout.y1 - MARGIN, layout.y2 + MARGIN - view.height);
   return { ...view, left, top };
 }
 function initialView(layout, width, height) {
-  const fits = layout.y2 - layout.y1 + 2 * MARGIN <= height;
-  const top = fits ? (layout.y1 + layout.y2) / 2 - height / 2 : layout.root.mid - height / 2;
-  return followBox(layout, { left: layout.x1 - MARGIN, top, width, height }, layout.root);
+  const { root } = layout;
+  return followBox(layout, { left: root.x + root.width / 2 - width / 2, top: root.mid - height / 2, width, height }, root);
+}
+
+// src/mindmap/balanced.ts
+function limb(branch) {
+  const boxes = [];
+  let top = Infinity;
+  let bottom = -Infinity;
+  const visit = (box) => {
+    boxes.push(box);
+    top = Math.min(top, box.y);
+    bottom = Math.max(bottom, box.y + box.height);
+    box.children.forEach(visit);
+  };
+  visit(branch);
+  return { boxes, top, bottom };
+}
+var stackHeight = (limbs, gap) => limbs.reduce((sum, l3) => sum + l3.bottom - l3.top + gap, -gap);
+function stack(limbs, mid, gap) {
+  let y2 = mid - stackHeight(limbs, gap) / 2;
+  for (const { boxes, top, bottom } of limbs) {
+    for (const box of boxes) {
+      box.y += y2 - top;
+      box.mid += y2 - top;
+    }
+    y2 += bottom - top + gap;
+  }
+}
+function balancedLayout(layout, gap) {
+  const { root, order, byId } = layout;
+  const limbs = root.children.map(limb);
+  if (limbs.length < 2) return layout;
+  let split = 1;
+  let best = Infinity;
+  for (let i = 1; i < limbs.length; i++) {
+    const uneven = Math.abs(stackHeight(limbs.slice(0, i), gap) - stackHeight(limbs.slice(i), gap));
+    if (uneven < best) {
+      best = uneven;
+      split = i;
+    }
+  }
+  const left = limbs.slice(split);
+  stack(limbs.slice(0, split), root.mid, gap);
+  stack(left, root.mid, gap);
+  for (const { boxes } of left) for (const box of boxes) box.x = 2 * root.x + root.width - box.x - box.width;
+  order.sort((a, b) => a.mid - b.mid || a.x - b.x);
+  return { root, order, byId, ...bounds(order) };
+}
+
+// src/mindmap/content.ts
+function escapeXml(text2) {
+  return text2.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[&<>"]/g, (ch) => ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;");
+}
+var n = (v) => Math.round(v * 10) / 10;
+var BASELINE = 15;
+function drawLine(line, x2, baseline, c, out) {
+  let at2 = x2;
+  for (const run2 of line.runs) {
+    const w = runPx(run2);
+    if (run2.code) out.push(`<rect x="${n(at2)}" y="${n(baseline - 13)}" width="${n(w)}" height="17" rx="2" fill="${c.codeBg}"/>`);
+    if (run2.mark) out.push(`<rect x="${n(at2)}" y="${n(baseline - 14)}" width="${n(w)}" height="19" fill="${c.highlightBg}"/>`);
+    out.push(runText(run2, run2.code ? at2 + CODE_PAD : at2, baseline, c));
+    if (run2.strike) {
+      const colour = run2.code ? c.codeText : run2.mark ? c.highlightText : run2.link ? c.link : c.text;
+      out.push(`<line x1="${n(at2)}" y1="${n(baseline - 5)}" x2="${n(at2 + w)}" y2="${n(baseline - 5)}" stroke="${colour}" stroke-width="1.2"/>`);
+    }
+    at2 += w;
+  }
+}
+function runText(run2, x2, y2, c) {
+  const attrs = [];
+  if (run2.code) attrs.push(`font-family="${MONO}" font-size="${CODE_FONT_PX}" fill="${c.codeText}"`);
+  else if (run2.mark) attrs.push(`fill="${c.highlightText}"`);
+  else if (run2.link) attrs.push(`fill="${c.link}"`);
+  if (run2.math) attrs.push(`font-family="'Times New Roman', serif" font-style="italic"`);
+  if (run2.bold) attrs.push(`font-weight="700"`);
+  if (run2.italic) attrs.push(`font-style="italic"`);
+  if (run2.link) attrs.push(`text-decoration="underline"`);
+  return `<text x="${n(x2)}" y="${n(y2)}"${attrs.length ? ` ${attrs.join(" ")}` : ""}>${escapeXml(run2.text)}</text>`;
+}
+function drawContent(content, x2, y2, size, c, out, card) {
+  if (content.type === "text") {
+    if (content.checked !== void 0) {
+      const fill = content.checked ? c.link : "none";
+      const stroke = content.checked ? c.link : c.muted;
+      out.push(`<rect x="${n(x2 + 1)}" y="${n(y2 + 3.5)}" width="13" height="13" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`);
+      if (content.checked)
+        out.push(`<path d="M${n(x2 + 4)},${n(y2 + 10)}l3,3l5,-6" fill="none" stroke="${c.tick}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+    } else if (content.image) {
+      out.push(
+        `<g fill="none" stroke="${c.muted}" stroke-width="1.3"><rect x="${n(x2 + 1)}" y="${n(y2 + 3.5)}" width="14" height="12" rx="2"/><path d="M${n(x2 + 3)},${n(y2 + 13.5)}l3.5,-4l2.5,2.5l2,-2l2,3.5"/></g>`
+      );
+    }
+    const lead = content.checked !== void 0 || content.image ? CHECKBOX_PX : 0;
+    content.lines.forEach((line, i) => drawLine(line, x2 + lead, y2 + BASELINE + i * LINE_PX, c, out));
+    return;
+  }
+  if (content.type === "code") {
+    if (!card) out.push(`<rect x="${n(x2)}" y="${n(y2)}" width="${n(size.width)}" height="${n(size.height)}" rx="3" fill="${c.codeBg}"/>`);
+    const lines = content.lines.map(
+      (l3, i) => `<text x="${n(x2 + CODE_PAD)}" y="${n(y2 + CODE_PAD + BASELINE - 1 + i * LINE_PX)}">${escapeXml(l3)}</text>`
+    );
+    if (content.more)
+      lines.push(
+        `<text x="${n(x2 + CODE_PAD)}" y="${n(y2 + CODE_PAD + BASELINE - 1 + content.lines.length * LINE_PX)}" fill="${c.muted}">\u2026 +${content.more} \u884C</text>`
+      );
+    out.push(`<g font-family="${MONO}" font-size="${CODE_FONT_PX}" fill="${c.codeText}" xml:space="preserve">${lines.join("")}</g>`);
+    return;
+  }
+  const { columns, header, rows, more } = content;
+  const width = columns.reduce((a, b) => a + b, 0);
+  const height = (1 + rows.length) * ROW_PX;
+  if (card) {
+    for (let r = 1; r <= rows.length; r++)
+      out.push(`<path d="M${n(x2)},${n(y2 + r * ROW_PX)}H${n(x2 + width)}" fill="none" stroke="${card}" stroke-opacity="${r === 1 ? 0.7 : 0.2}" stroke-width="${r === 1 ? 1.4 : 1}"/>`);
+  } else {
+    const grid = [`<rect x="${n(x2)}" y="${n(y2)}" width="${n(width)}" height="${n(height)}"/>`];
+    let cx = x2;
+    for (const w of columns.slice(0, -1)) {
+      cx += w;
+      grid.push(`<line x1="${n(cx)}" y1="${n(y2)}" x2="${n(cx)}" y2="${n(y2 + height)}"/>`);
+    }
+    for (let r = 1; r <= rows.length; r++) grid.push(`<line x1="${n(x2)}" y1="${n(y2 + r * ROW_PX)}" x2="${n(x2 + width)}" y2="${n(y2 + r * ROW_PX)}"/>`);
+    out.push(`<g fill="none" stroke="${c.text}" stroke-opacity="0.45" stroke-width="1">${grid.join("")}</g>`);
+  }
+  [header, ...rows].forEach((row, r) => {
+    let at2 = x2;
+    row.forEach((cell, i) => {
+      const line = r === 0 ? { ...cell, runs: cell.runs.map((run2) => ({ ...run2, bold: true })) } : cell;
+      drawLine(line, at2 + CELL_PAD, y2 + r * ROW_PX + 1 + BASELINE, c, out);
+      at2 += columns[i] ?? 0;
+    });
+  });
+  if (more) out.push(`<text x="${n(x2 + CELL_PAD)}" y="${n(y2 + height + BASELINE)}" fill="${c.muted}">\u2026 +${more} \u884C</text>`);
 }
 
 // src/mindmap/fishbone.ts
 var RIB = 52;
-var GAP2 = 28;
+var GAP2 = 16;
 var GUTTER_STEP = 12;
-var MARGIN2 = 8;
-var lineY = (box) => box.y + box.height + lineWidth(box.depth) / 2;
+var SPINE_PX = 5;
+var RIB_PX = 3;
+var TWIG_PX = 2;
 function lane(box) {
   const boxes = [];
   let width = 0;
@@ -15043,8 +15211,8 @@ function lane(box) {
 }
 function fishboneLayout(layout) {
   const root = layout.root;
-  root.y = -root.height - lineWidth(root.depth) / 2;
-  root.mid = root.y + root.height / 2;
+  root.y = -root.height / 2;
+  root.mid = 0;
   let x2 = 0;
   for (const [index, child] of root.children.entries()) {
     const { boxes, width, gutter } = lane(child);
@@ -15053,11 +15221,11 @@ function fishboneLayout(layout) {
     for (const box of boxes) {
       box.x = x2 + gutter + RIB;
       if (above) {
-        box.y = cursor - box.height - lineWidth(box.depth) / 2;
+        box.y = cursor - box.height;
         cursor = box.y - GAP2;
       } else {
         box.y = cursor;
-        cursor = box.y + box.height + lineWidth(box.depth) + GAP2;
+        cursor = box.y + box.height + GAP2;
       }
       box.mid = box.y + box.height / 2;
     }
@@ -15065,69 +15233,51 @@ function fishboneLayout(layout) {
   }
   root.x = x2;
   layout.order.sort((a, b) => a.mid - b.mid || a.x - b.x);
-  layout.x1 = -MARGIN2;
-  layout.y1 = Infinity;
-  layout.x2 = -Infinity;
-  layout.y2 = -Infinity;
-  for (const box of layout.order) {
-    layout.y1 = Math.min(layout.y1, box.y - MARGIN2);
-    layout.x2 = Math.max(layout.x2, box.x + box.width + MARGIN2);
-    layout.y2 = Math.max(layout.y2, box.y + box.height + lineWidth(box.depth) + MARGIN2);
-  }
+  Object.assign(layout, bounds(layout.order));
+  layout.x1 = Math.min(layout.x1, 0);
   return layout;
 }
-var n = (value) => Math.round(value * 10) / 10;
-var escapeXml = (text2) => text2.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-function fishboneLinks(layout, view) {
+function fishboneLinks(layout, visible) {
   const root = layout.root;
   if (!root.children.length) return "";
   const paths = [];
-  const spineY = lineY(root);
-  const slack = 40;
-  const x1 = view.left - slack;
-  const y1 = view.top - slack;
-  const x2 = view.left + view.width + slack;
-  const y2 = view.top + view.height + slack;
   const path4 = (points, color, width) => {
     const xs = points.map((p) => p[0]);
     const ys = points.map((p) => p[1]);
-    if (Math.max(...xs) < x1 || Math.min(...xs) > x2 || Math.max(...ys) < y1 || Math.min(...ys) > y2) return;
-    const d = points.map(([x3, y3], i) => `${i ? "L" : "M"}${n(x3)},${n(y3)}`).join("");
-    paths.push(`<path d="${d}" stroke="${escapeXml(color)}" stroke-width="${n(width)}"/>`);
+    if (!visible(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))) return;
+    const d = points.map(([x2, y2], i) => `${i ? "L" : "M"}${n(x2)},${n(y2)}`).join("");
+    paths.push(`<path d="${d}" stroke="${escapeXml(color)}" stroke-width="${width}"/>`);
   };
   let spineStart = root.x;
   for (const child of root.children) {
     const endX = child.x + child.width;
     const ribX = endX + RIB;
     spineStart = Math.min(spineStart, ribX);
-    path4([[ribX, spineY], [endX, lineY(child)]], child.color, lineWidth(child.depth));
+    path4([[ribX, root.mid], [endX, child.mid]], child.color, RIB_PX);
     const descend = (parent) => {
       if (parent.children.length === 0) return;
       const gutterX = parent.x - (parent.depth - child.depth + 2) * GUTTER_STEP;
       if (parent.children.length === 1) {
         const item = parent.children[0];
-        path4([[parent.x, lineY(parent)], [gutterX, lineY(parent)], [gutterX, lineY(item)], [item.x, lineY(item)]], item.color, lineWidth(item.depth));
+        path4([[parent.x, parent.mid], [gutterX, parent.mid], [gutterX, item.mid], [item.x, item.mid]], item.color, TWIG_PX);
       } else {
         const last = parent.children[parent.children.length - 1];
-        path4([[parent.x, lineY(parent)], [gutterX, lineY(parent)], [gutterX, lineY(last)]], parent.color, lineWidth(parent.depth + 1));
+        path4([[parent.x, parent.mid], [gutterX, parent.mid], [gutterX, last.mid]], parent.color, TWIG_PX);
         for (const item of parent.children) {
-          path4([[gutterX, lineY(item)], [item.x, lineY(item)]], item.color, lineWidth(item.depth));
+          path4([[gutterX, item.mid], [item.x, item.mid]], item.color, TWIG_PX);
         }
       }
       for (const item of parent.children) descend(item);
     };
     descend(child);
   }
-  path4([[spineStart, spineY], [root.x, spineY]], root.color, lineWidth(root.depth));
-  return paths.join("");
+  const ribs = paths.splice(0);
+  path4([[spineStart, root.mid], [root.x, root.mid]], root.color, SPINE_PX);
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.join("")}${ribs.join("")}</g>`;
 }
 
-// src/mindmap/layout.ts
-import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import { pieces as pieces2 } from "@oh-my-pi/pi-tui/text/width";
-
 // src/mindmap/model.ts
-var MAP_STYLES = ["branch", "tree", "fishbone", "classic"];
+var MAP_STYLES = ["balanced", "branch", "tree", "fishbone", "classic"];
 function plainText(runs) {
   return runs.map((r) => r.text).join("");
 }
@@ -15143,8 +15293,12 @@ var CATEGORY10 = [
   "#bcbd22",
   "#17becf"
 ];
-function nodeColours(root, options) {
-  const palette = options.color?.length ? options.color : CATEGORY10;
+var CARD_PALETTE = {
+  dark: ["#5468e8", "#7aa2f7", "#ff9e64", "#9ece6a", "#f7768e", "#bb9af7", "#2ac3de", "#e0af68", "#73daca"],
+  light: ["#2f55d4", "#3461c9", "#b4530a", "#3f7a1f", "#c22f55", "#7a45c9", "#0b7490", "#8a6100", "#0f766e"]
+};
+function nodeColours(root, options, builtin = CATEGORY10) {
+  const palette = options.color?.length ? options.color : builtin;
   const freeze = options.colorFreezeLevel && options.colorFreezeLevel > 0 ? options.colorFreezeLevel : Infinity;
   const scale = /* @__PURE__ */ new Map();
   const out = /* @__PURE__ */ new Map();
@@ -15169,7 +15323,152 @@ function initialFolded(root, options) {
   return out;
 }
 
+// src/mindmap/cards.ts
+var ROOT_END = /* @__PURE__ */ new Map([
+  [CARD_PALETTE.dark[0], "#8250ea"],
+  [CARD_PALETTE.light[0], "#6d3fd1"]
+]);
+function cardColours(text2, dark) {
+  const highlight = { highlightBg: "#ffeaa7", highlightText: "#333333" };
+  return dark ? { text: text2, open: "none", link: "#7dcfff", codeBg: "#ffffff1f", codeText: "#c0caf5", tick: "#16161e", ...highlight } : { text: text2, open: "none", link: "#0b6bcb", codeBg: "#0000000f", codeText: "#444b6a", tick: "#ffffff", ...highlight };
+}
+var DARK_TEXT = "#16161e";
+function textOn(fill) {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(fill)?.[1];
+  if (!hex) return "#ffffff";
+  const step = hex.length / 3;
+  const [r, g, b] = [0, 1, 2].map((i) => {
+    const part = hex.slice(i * step, (i + 1) * step);
+    const v = Number.parseInt(step === 1 ? part + part : part, 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.197 ? DARK_TEXT : "#ffffff";
+}
+function onSolid(c, fill) {
+  const text2 = textOn(fill);
+  return { ...c, text: text2, muted: text2, link: text2, codeText: text2, codeBg: text2 === DARK_TEXT ? "#0000001f" : "#ffffff2e", tick: escapeXml(fill) };
+}
+var RIBBON_STEPS = 32;
+function ribbon(x0, y0, x1, y1, from, to) {
+  const mx = (x0 + x1) / 2;
+  const near = [];
+  const far = [];
+  for (let i = 0; i <= RIBBON_STEPS; i++) {
+    const t = i / RIBBON_STEPS;
+    const u = 1 - t;
+    const x2 = u ** 3 * x0 + 3 * u * t * mx + t ** 3 * x1;
+    const y2 = u * u * (u + 3 * t) * y0 + t * t * (t + 3 * u) * y1;
+    const dx = u * u * (mx - x0) + t * t * (x1 - mx);
+    const dy = 2 * u * t * (y1 - y0);
+    const half = (from + (to - from) * t) / 2 / (Math.hypot(dx, dy) || 1);
+    near.push(`${n(x2 - dy * half)},${n(y2 + dx * half)}`);
+    far.push(`${n(x2 + dy * half)},${n(y2 - dx * half)}`);
+  }
+  return `M${near.join("L")}L${far.reverse().join("L")}Z`;
+}
+var leftward = (b) => b.parent !== void 0 && b.x < b.parent.x;
+function curvedLinks(layout, visible, limbs, twigs) {
+  for (const b of layout.order) {
+    for (const child of b.children) {
+      const left = leftward(child);
+      const sx = left ? b.x : b.x + b.width;
+      const tx = left ? child.x + child.width : child.x;
+      if (!visible(sx, b.mid, tx, child.mid)) continue;
+      const color = escapeXml(child.color);
+      if (b === layout.root) limbs.push(`<path d="${ribbon(sx, b.mid, tx, child.mid, 6, 2.6)}" fill="${color}"/>`);
+      else {
+        const mx = n((sx + tx) / 2);
+        twigs.push(`<path d="M${n(sx)},${n(b.mid)}C${mx},${n(b.mid)} ${mx},${n(child.mid)} ${n(tx)},${n(child.mid)}" fill="none" stroke="${color}" stroke-width="2"/>`);
+      }
+    }
+  }
+}
+function trunkLinks(layout, visible, limbs, twigs) {
+  for (const b of layout.order) {
+    if (!b.children.length) continue;
+    const out = b === layout.root ? limbs : twigs;
+    const width = b === layout.root ? 3 : 2;
+    const sx = b.x + b.width;
+    const sy = b.mid;
+    const tx = b.children[0].x;
+    const trunkX = (sx + tx) / 2;
+    const elbow = Math.min(10, (tx - trunkX) / 2);
+    const elbowStart = (ty) => ty - Math.sign(ty - sy) * Math.min(elbow, Math.abs(ty - sy));
+    let top = sy;
+    let bottom = sy;
+    for (const child of b.children) {
+      const start = elbowStart(child.mid);
+      top = Math.min(top, start);
+      bottom = Math.max(bottom, start);
+    }
+    const color = escapeXml(b.color);
+    if (visible(sx, sy, trunkX, sy)) out.push(`<path d="M${n(sx)},${n(sy)}H${n(trunkX)}" fill="none" stroke="${color}" stroke-width="${width}"/>`);
+    if (top !== bottom && visible(trunkX, top, trunkX, bottom))
+      out.push(`<path d="M${n(trunkX)},${n(top)}V${n(bottom)}" fill="none" stroke="${color}" stroke-width="${width}"/>`);
+    for (const child of b.children) {
+      const ty = child.mid;
+      const start = elbowStart(ty);
+      if (!visible(trunkX, start, tx, ty)) continue;
+      const bend = start === ty ? "" : `Q${n(trunkX)},${n(ty)} ${n(trunkX + Math.abs(ty - start))},${n(ty)}`;
+      out.push(`<path d="M${n(trunkX)},${n(start)}${bend}H${n(tx)}" fill="none" stroke="${escapeXml(child.color)}" stroke-width="${width}"/>`);
+    }
+  }
+}
+function drawCards(layout, visible, { selectedId, matches }, c, style) {
+  const limbs = [];
+  const twigs = [];
+  const cards = [];
+  const labels = [];
+  if (style === "fishbone") limbs.push(fishboneLinks(layout, visible));
+  else if (style === "tree") trunkLinks(layout, visible, limbs, twigs);
+  else curvedLinks(layout, visible, limbs, twigs);
+  const rootEnd = ROOT_END.get(layout.root.color);
+  for (const b of layout.order) {
+    const badge = b.hidden ? badgeWidth(b.hidden) : 0;
+    if (!visible(b.x - BADGE_GAP - badge, b.y - 8, b.x + b.width + BADGE_GAP + badge, b.y + b.height + 8)) continue;
+    const color = escapeXml(b.color);
+    const block2 = b.content.type !== "text";
+    const radius = block2 ? 8 : Math.min(b.height / 2, b.depth === 1 ? 14 : 10);
+    const rect = (grow, paint) => cards.push(`<rect x="${n(b.x - grow)}" y="${n(b.y - grow)}" width="${n(b.width + 2 * grow)}" height="${n(b.height + 2 * grow)}" rx="${n(radius + grow)}" ${paint}/>`);
+    const selected = b.node.id === selectedId;
+    if (selected || matches.has(b.node.id)) {
+      const paint = selected ? c.accent : c.mark;
+      rect(3.5, `fill="${paint}" fill-opacity="0.2" stroke="${paint}" stroke-width="${selected ? 2 : 1.2}"`);
+    }
+    let inner = c;
+    if (block2) rect(0, `fill="${color}" fill-opacity="0.07" stroke="${color}" stroke-opacity="0.4" stroke-width="1"`);
+    else if (b.depth <= 2) {
+      rect(0, `fill="${b === layout.root && rootEnd ? "url(#root)" : color}"`);
+      inner = onSolid(c, b.color);
+    } else if (b.depth === 3) rect(0, `fill="${color}" fill-opacity="0.15"`);
+    if (badge) {
+      const left = style === "fishbone" ? b.depth === 2 : leftward(b);
+      const x2 = left ? b.x - BADGE_GAP - badge : b.x + b.width + BADGE_GAP;
+      cards.push(
+        `<rect x="${n(x2)}" y="${n(b.mid - 9)}" width="${badge}" height="18" rx="9" fill="${color}" fill-opacity="0.2" stroke="${color}"/>`,
+        `<text x="${n(x2 + badge / 2)}" y="${n(b.mid + 4.2)}" text-anchor="middle" font-family="${SANS}" font-size="12" font-weight="700" fill="${color}">${b.hidden}</text>`
+      );
+    }
+    const label = [];
+    const size = { width: (b.width - 2 * b.padX) / b.scale, height: (b.height - 2 * b.padY) / b.scale };
+    drawContent(b.content, 0, 0, size, inner, label, color);
+    const zoom = b.scale === 1 ? "" : ` scale(${b.scale})`;
+    labels.push(`<g transform="translate(${n(b.x + b.padX)},${n(b.y + b.padY)})${zoom}" fill="${inner.text}">${label.join("")}</g>`);
+  }
+  const gradient = rootEnd ? `<defs><linearGradient id="root" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${escapeXml(layout.root.color)}"/><stop offset="1" stop-color="${rootEnd}"/></linearGradient></defs>` : "";
+  return [
+    gradient,
+    // Group opacity: links leaving one card overlap, and must not add up.
+    twigs.length ? `<g opacity="0.8">${twigs.join("")}</g>` : "",
+    limbs.join(""),
+    cards.join(""),
+    `<g font-family="${SANS}" font-size="16" xml:space="preserve">${labels.join("")}</g>`
+  ].join("");
+}
+
 // src/mindmap/layout.ts
+import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
+import { pieces as pieces2 } from "@oh-my-pi/pi-tui/text/width";
 var MAX_LABEL_CELLS = 36;
 var TEXT_GUTTER = 4;
 var clean = (text2) => singleLine(stripControl(text2));
@@ -15227,9 +15526,9 @@ function truncateRuns(runs, max) {
   return out;
 }
 function countDescendants2(node) {
-  let n3 = 0;
-  for (const child of node.children) n3 += 1 + countDescendants2(child);
-  return n3;
+  let n2 = 0;
+  for (const child of node.children) n2 += 1 + countDescendants2(child);
+  return n2;
 }
 function labelOf(node, collapsed) {
   const label = truncateRuns(labelRuns(node), MAX_LABEL_CELLS);
@@ -17297,9 +17596,9 @@ var QUOTE_TEST_RE = /['"]/;
 var QUOTE_RE = /['"]/g;
 var APOSTROPHE = "\u2019";
 var MAX_OPENERS = 1e3;
-function truncateStack(stack, heads, length) {
-  while (stack.length > length) {
-    const item = stack.pop();
+function truncateStack(stack2, heads, length) {
+  while (stack2.length > length) {
+    const item = stack2.pop();
     if (item.isSingleQuote) {
       heads.single = item.prevSameQuoteIdx;
     } else {
@@ -17326,18 +17625,18 @@ function applyReplacements(str, replacements) {
 }
 function process_inlines(tokens, state) {
   let j2;
-  const stack = [];
+  const stack2 = [];
   const heads = { single: -1, double: -1 };
   const replacements = {};
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     const thisLevel = tokens[i].level;
-    for (j2 = stack.length - 1; j2 >= 0; j2--) {
-      if (stack[j2].level <= thisLevel) {
+    for (j2 = stack2.length - 1; j2 >= 0; j2--) {
+      if (stack2[j2].level <= thisLevel) {
         break;
       }
     }
-    truncateStack(stack, heads, j2 + 1);
+    truncateStack(stack2, heads, j2 + 1);
     if (token.type !== "text") {
       continue;
     }
@@ -17412,8 +17711,8 @@ function process_inlines(tokens, state) {
         }
         if (canClose) {
           j2 = isSingle ? heads.single : heads.double;
-          if (j2 >= 0 && stack[j2].level === thisLevel) {
-            const item = stack[j2];
+          if (j2 >= 0 && stack2[j2].level === thisLevel) {
+            const item = stack2[j2];
             let openQuote;
             let closeQuote;
             if (isSingle) {
@@ -17425,15 +17724,15 @@ function process_inlines(tokens, state) {
             }
             addReplacement(replacements, i, t.index, closeQuote);
             addReplacement(replacements, item.tokenIdx, item.contentPos, openQuote);
-            truncateStack(stack, heads, j2);
+            truncateStack(stack2, heads, j2);
             continue OUTER;
           }
         }
         if (canOpen) {
-          if (stack.length >= MAX_OPENERS) {
+          if (stack2.length >= MAX_OPENERS) {
             return;
           }
-          stack.push({
+          stack2.push({
             tokenIdx: i,
             contentPos: t.index,
             isSingleQuote: isSingle,
@@ -17442,9 +17741,9 @@ function process_inlines(tokens, state) {
             prevSameQuoteIdx: isSingle ? heads.single : heads.double
           });
           if (isSingle) {
-            heads.single = stack.length - 1;
+            heads.single = stack2.length - 1;
           } else {
-            heads.double = stack.length - 1;
+            heads.double = stack2.length - 1;
           }
         } else if (canClose && isSingle) {
           addReplacement(replacements, i, t.index, APOSTROPHE);
@@ -21151,9 +21450,9 @@ function assignIds(node, id) {
   for (const child of node.children) {
     const text2 = child.kind === "code" ? child.code?.lines.join("\n") ?? "" : child.kind === "table" ? JSON.stringify(child.table?.header) : plainText(child.runs);
     const key = `${child.kind}:${createHash2("sha1").update(text2).digest("base64url").slice(0, 11)}`;
-    const n3 = seen.get(key) ?? 0;
-    seen.set(key, n3 + 1);
-    assignIds(child, `${id}/${key}${n3 ? `~${n3}` : ""}`);
+    const n2 = seen.get(key) ?? 0;
+    seen.set(key, n2 + 1);
+    assignIds(child, `${id}/${key}${n2 ? `~${n2}` : ""}`);
   }
 }
 function parseMarkdown(source) {
@@ -21190,190 +21489,36 @@ function structureLayout(layout) {
   };
   const root = copy(layout.root, void 0);
   const order = layout.order.map((box) => byId.get(box.node.id));
-  let x1 = Infinity;
-  let y1 = Infinity;
-  let x2 = -Infinity;
-  let y2 = -Infinity;
-  for (const box of order) {
-    x1 = Math.min(x1, box.x);
-    y1 = Math.min(y1, box.y);
-    x2 = Math.max(x2, box.x + box.width);
-    y2 = Math.max(y2, box.y + box.height + lineWidth(box.depth));
-  }
-  return { root, order, byId, x1, y1, x2, y2 };
+  return { root, order, byId, ...bounds(order) };
 }
 
 // src/mindmap/svg.ts
 function markmapColours(text2, dark) {
-  return dark ? { text: text2, open: "#444444", link: "#0097e6", codeBg: "#1a1b26", codeText: "#dddddd", highlightBg: "#ffeaa7", highlightText: "#333333" } : { text: text2, open: "#ffffff", link: "#0097e6", codeBg: "#f0f0f0", codeText: "#555555", highlightBg: "#ffeaa7", highlightText: "#333333" };
+  return dark ? { text: text2, open: "#444444", link: "#0097e6", codeBg: "#1a1b26", codeText: "#dddddd", highlightBg: "#ffeaa7", highlightText: "#333333", tick: "#ffffff" } : { text: text2, open: "#ffffff", link: "#0097e6", codeBg: "#f0f0f0", codeText: "#555555", highlightBg: "#ffeaa7", highlightText: "#333333", tick: "#ffffff" };
 }
-function escapeXml2(text2) {
-  return text2.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[&<>"]/g, (ch) => ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;");
-}
-var n2 = (v) => Math.round(v * 10) / 10;
-var BASELINE = 15;
-function drawLine(line, x2, baseline, c, out) {
-  let at2 = x2;
-  for (const run2 of line.runs) {
-    const w = runPx(run2);
-    if (run2.code) out.push(`<rect x="${n2(at2)}" y="${n2(baseline - 13)}" width="${n2(w)}" height="17" rx="2" fill="${c.codeBg}"/>`);
-    if (run2.mark) out.push(`<rect x="${n2(at2)}" y="${n2(baseline - 14)}" width="${n2(w)}" height="19" fill="${c.highlightBg}"/>`);
-    out.push(runText(run2, run2.code ? at2 + CODE_PAD : at2, baseline, c));
-    if (run2.strike) {
-      const colour = run2.code ? c.codeText : run2.mark ? c.highlightText : run2.link ? c.link : c.text;
-      out.push(`<line x1="${n2(at2)}" y1="${n2(baseline - 5)}" x2="${n2(at2 + w)}" y2="${n2(baseline - 5)}" stroke="${colour}" stroke-width="1.2"/>`);
-    }
-    at2 += w;
-  }
-}
-function runText(run2, x2, y2, c) {
-  const attrs = [];
-  if (run2.code) attrs.push(`font-family="${MONO}" font-size="${CODE_FONT_PX}" fill="${c.codeText}"`);
-  else if (run2.mark) attrs.push(`fill="${c.highlightText}"`);
-  else if (run2.link) attrs.push(`fill="${c.link}"`);
-  if (run2.math) attrs.push(`font-family="'Times New Roman', serif" font-style="italic"`);
-  if (run2.bold) attrs.push(`font-weight="700"`);
-  if (run2.italic) attrs.push(`font-style="italic"`);
-  if (run2.link) attrs.push(`text-decoration="underline"`);
-  return `<text x="${n2(x2)}" y="${n2(y2)}"${attrs.length ? ` ${attrs.join(" ")}` : ""}>${escapeXml2(run2.text)}</text>`;
-}
-function drawContent(box, x2, c, out) {
-  const content = box.content;
-  const y2 = box.y;
-  if (content.type === "text") {
-    if (content.checked !== void 0) {
-      const fill = content.checked ? c.link : "none";
-      const stroke = content.checked ? c.link : c.muted;
-      out.push(`<rect x="${n2(x2 + 1)}" y="${n2(y2 + 3.5)}" width="13" height="13" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`);
-      if (content.checked)
-        out.push(`<path d="M${n2(x2 + 4)},${n2(y2 + 10)}l3,3l5,-6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`);
-    } else if (content.image) {
-      out.push(
-        `<g fill="none" stroke="${c.muted}" stroke-width="1.3"><rect x="${n2(x2 + 1)}" y="${n2(y2 + 3.5)}" width="14" height="12" rx="2"/><path d="M${n2(x2 + 3)},${n2(y2 + 13.5)}l3.5,-4l2.5,2.5l2,-2l2,3.5"/></g>`
-      );
-    }
-    const lead = content.checked !== void 0 || content.image ? CHECKBOX_PX : 0;
-    content.lines.forEach((line, i) => drawLine(line, x2 + lead, y2 + BASELINE + i * LINE_PX, c, out));
-    return;
-  }
-  if (content.type === "code") {
-    const width2 = contentWidth(box);
-    out.push(`<rect x="${n2(x2)}" y="${n2(y2)}" width="${n2(width2)}" height="${n2(box.height)}" rx="3" fill="${c.codeBg}"/>`);
-    const lines = content.lines.map(
-      (l3, i) => `<text x="${n2(x2 + CODE_PAD)}" y="${n2(y2 + CODE_PAD + BASELINE - 1 + i * LINE_PX)}">${escapeXml2(l3)}</text>`
-    );
-    if (content.more)
-      lines.push(
-        `<text x="${n2(x2 + CODE_PAD)}" y="${n2(y2 + CODE_PAD + BASELINE - 1 + content.lines.length * LINE_PX)}" fill="${c.muted}">\u2026 +${content.more} \u884C</text>`
-      );
-    out.push(`<g font-family="${MONO}" font-size="${CODE_FONT_PX}" fill="${c.codeText}" xml:space="preserve">${lines.join("")}</g>`);
-    return;
-  }
-  const { columns, header, rows, more } = content;
-  const width = columns.reduce((a, b) => a + b, 0);
-  const height = (1 + rows.length) * ROW_PX;
-  const grid = [`<rect x="${n2(x2)}" y="${n2(y2)}" width="${n2(width)}" height="${n2(height)}"/>`];
-  let cx = x2;
-  for (const w of columns.slice(0, -1)) {
-    cx += w;
-    grid.push(`<line x1="${n2(cx)}" y1="${n2(y2)}" x2="${n2(cx)}" y2="${n2(y2 + height)}"/>`);
-  }
-  for (let r = 1; r <= rows.length; r++) grid.push(`<line x1="${n2(x2)}" y1="${n2(y2 + r * ROW_PX)}" x2="${n2(x2 + width)}" y2="${n2(y2 + r * ROW_PX)}"/>`);
-  out.push(`<g fill="none" stroke="${c.text}" stroke-opacity="0.45" stroke-width="1">${grid.join("")}</g>`);
-  [header, ...rows].forEach((row, r) => {
-    let at2 = x2;
-    row.forEach((cell, i) => {
-      const line = r === 0 ? { ...cell, runs: cell.runs.map((run2) => ({ ...run2, bold: true })) } : cell;
-      drawLine(line, at2 + CELL_PAD, y2 + r * ROW_PX + 1 + BASELINE, c, out);
-      at2 += columns[i] ?? 0;
-    });
-  });
-  if (more) out.push(`<text x="${n2(x2 + CELL_PAD)}" y="${n2(y2 + height + BASELINE)}" fill="${c.muted}">\u2026 +${more} \u884C</text>`);
-}
-function contentWidth(box) {
-  return box.width - 2 * box.padding;
-}
-function mindmapSvg(layout, view, pixels, selectedId, matches, c, style = "classic") {
-  c = {
-    text: escapeXml2(c.text),
-    muted: escapeXml2(c.muted),
-    accent: escapeXml2(c.accent),
-    mark: escapeXml2(c.mark),
-    open: escapeXml2(c.open),
-    link: escapeXml2(c.link),
-    codeBg: escapeXml2(c.codeBg),
-    codeText: escapeXml2(c.codeText),
-    highlightBg: escapeXml2(c.highlightBg),
-    highlightText: escapeXml2(c.highlightText)
-  };
-  const slack = 40;
-  const vx1 = view.left - slack;
-  const vy1 = view.top - slack;
-  const vx2 = view.left + view.width + slack;
-  const vy2 = view.top + view.height + slack;
-  const visible = (x1, y1, x2, y2) => Math.max(x1, x2) >= vx1 && Math.min(x1, x2) <= vx2 && Math.max(y1, y2) >= vy1 && Math.min(y1, y2) <= vy2;
-  const lineY2 = (b) => b.y + b.height + lineWidth(b.depth) / 2;
+function drawMarkmap(layout, visible, { selectedId, matches }, c) {
   const links = [];
   const lines = [];
   const circles = [];
   const marks = [];
   const labels = [];
-  const backgrounds = [];
-  if (style === "fishbone") links.push(fishboneLinks(layout, view));
   for (const b of layout.order) {
+    const lw = lineWidth(b.depth);
     const sx = b.x + b.width;
-    const sy = lineY2(b);
-    if (style === "tree" && b.children.length) {
-      const tx = b.children[0].x;
-      const trunkX = (sx + tx) / 2;
-      const elbow = Math.min(8, Math.abs(tx - trunkX) / 2);
-      const elbowStart = (ty) => ty - Math.sign(ty - sy) * Math.min(elbow, Math.abs(ty - sy));
-      let top = sy, bottom = sy;
-      for (const child of b.children) {
-        const start = elbowStart(lineY2(child));
-        top = Math.min(top, start);
-        bottom = Math.max(bottom, start);
-      }
-      if (visible(sx, sy, trunkX, sy))
-        links.push(`<path d="M${n2(sx)},${n2(sy)}H${n2(trunkX)}" stroke="${escapeXml2(b.color)}" stroke-width="${n2(lineWidth(b.depth))}"/>`);
-      if (top !== bottom && visible(trunkX, top, trunkX, bottom))
-        links.push(`<path d="M${n2(trunkX)},${n2(top)}V${n2(bottom)}" stroke="${escapeXml2(b.color)}" stroke-width="${n2(lineWidth(b.depth))}"/>`);
-      for (const child of b.children) {
-        const ty = lineY2(child);
-        const start = elbowStart(ty);
-        if (!visible(trunkX, start, child.x, ty)) continue;
-        const d = start === ty ? `M${n2(trunkX)},${n2(ty)}H${n2(child.x)}` : `M${n2(trunkX)},${n2(start)}Q${n2(trunkX)},${n2(ty)} ${n2(trunkX + Math.abs(ty - start))},${n2(ty)}H${n2(child.x)}`;
-        links.push(`<path d="${d}" stroke="${escapeXml2(child.color)}" stroke-width="${n2(lineWidth(child.depth))}"/>`);
-      }
-    } else if (style !== "fishbone") {
-      for (const child of b.children) {
-        const tx = child.x;
-        const ty = lineY2(child);
-        if (!visible(sx, sy, tx, ty)) continue;
-        const mx = (sx + tx) / 2;
-        const color2 = escapeXml2(child.color);
-        if (style === "branch") {
-          const sourceWidth = lineWidth(b.depth) * 2;
-          const targetWidth = lineWidth(child.depth);
-          links.push(`<path d="M${n2(sx)},${n2(sy - sourceWidth / 2)}C${n2(mx)},${n2(sy - sourceWidth / 2)} ${n2(mx)},${n2(ty - targetWidth / 2)} ${n2(tx)},${n2(ty - targetWidth / 2)}L${n2(tx)},${n2(ty + targetWidth / 2)}C${n2(mx)},${n2(ty + targetWidth / 2)} ${n2(mx)},${n2(sy + sourceWidth / 2)} ${n2(sx)},${n2(sy + sourceWidth / 2)}Z" fill="${color2}" stroke="none"/>`);
-        } else {
-          links.push(`<path d="M${n2(sx)},${n2(sy)}C${n2(mx)},${n2(sy)} ${n2(mx)},${n2(ty)} ${n2(tx)},${n2(ty)}" stroke="${color2}" stroke-width="${n2(lineWidth(child.depth))}"/>`);
-        }
-      }
+    const sy = b.y + b.height + lw / 2;
+    for (const child of b.children) {
+      const tx = child.x;
+      const ty = child.y + child.height + lineWidth(child.depth) / 2;
+      if (!visible(sx, sy, tx, ty)) continue;
+      const mx = (sx + tx) / 2;
+      links.push(`<path d="M${n(sx)},${n(sy)}C${n(mx)},${n(sy)} ${n(mx)},${n(ty)} ${n(tx)},${n(ty)}" stroke="${escapeXml(child.color)}" stroke-width="${n(lineWidth(child.depth))}"/>`);
     }
     if (!visible(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8)) continue;
-    const lw = lineWidth(b.depth);
-    const color = escapeXml2(b.color);
-    if (style === "branch" && b === layout.root && b.width > 0)
-      backgrounds.push(`<rect x="${n2(b.x - 4)}" y="${n2(b.y - 3)}" width="${n2(b.width + 8)}" height="${n2(b.height + 6)}" rx="6" fill="${color}" fill-opacity="0.12"/>`);
-    if (b.width > 0) {
-      const x1 = style === "fishbone" ? b.x : b.x - 1;
-      const x2 = style === "fishbone" ? sx : sx + 2;
-      lines.push(`<line x1="${n2(x1)}" y1="${n2(sy)}" x2="${n2(x2)}" y2="${n2(sy)}" stroke="${color}" stroke-width="${n2(lw)}"/>`);
-    }
+    const color = escapeXml(b.color);
+    if (b.width > 0) lines.push(`<line x1="${n(b.x - 1)}" y1="${n(sy)}" x2="${n(sx + 2)}" y2="${n(sy)}" stroke="${color}" stroke-width="${n(lw)}"/>`);
     if (b.node.children.length > 0) {
       const fill = b.hidden > 0 ? color : c.open;
-      circles.push(`<circle cx="${n2(sx)}" cy="${n2(sy)}" r="6" fill="${fill}" stroke="${color}" stroke-width="1.5"/>`);
+      circles.push(`<circle cx="${n(sx)}" cy="${n(sy)}" r="6" fill="${fill}" stroke="${color}" stroke-width="1.5"/>`);
     }
     const selected = b.node.id === selectedId;
     if (selected || matches.has(b.node.id)) {
@@ -21382,18 +21527,30 @@ function mindmapSvg(layout, view, pixels, selectedId, matches, c, style = "class
       const w = Math.max(b.width, 12);
       const outline = selected ? ` stroke="${fill}" stroke-width="1.5"` : "";
       marks.push(
-        `<rect x="${n2(b.x - pad)}" y="${n2(b.y - pad)}" width="${n2(w + 2 * pad)}" height="${n2(b.height + lw + 2 * pad)}" rx="4" fill="${fill}" fill-opacity="${selected ? 0.22 : 0.3}"${outline}/>`
+        `<rect x="${n(b.x - pad)}" y="${n(b.y - pad)}" width="${n(w + 2 * pad)}" height="${n(b.height + lw + 2 * pad)}" rx="4" fill="${fill}" fill-opacity="${selected ? 0.22 : 0.3}"${outline}/>`
       );
     }
-    drawContent(b, b.x + b.padding, c, labels);
+    drawContent(b.content, b.x + b.padX, b.y, { width: b.width - 2 * b.padX, height: b.height }, c, labels);
   }
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n2(view.left)} ${n2(view.top)} ${n2(view.width)} ${n2(view.height)}">`,
-    backgrounds.join(""),
     marks.join(""),
     `<g fill="none">${links.join("")}${lines.join("")}</g>`,
     circles.join(""),
-    `<g font-family="${SANS}" font-size="16" fill="${c.text}" xml:space="preserve">${labels.join("")}</g>`,
+    `<g font-family="${SANS}" font-size="16" fill="${c.text}" xml:space="preserve">${labels.join("")}</g>`
+  ].join("");
+}
+var SLACK = 40;
+function mindmapSvg(layout, view, pixels, selectedId, matches, colours, style = "classic") {
+  const c = Object.fromEntries(Object.entries(colours).map(([key, value]) => [key, escapeXml(value)]));
+  const left = view.left - SLACK;
+  const top = view.top - SLACK;
+  const right = view.left + view.width + SLACK;
+  const bottom = view.top + view.height + SLACK;
+  const visible = (x1, y1, x2, y2) => Math.max(x1, x2) >= left && Math.min(x1, x2) <= right && Math.max(y1, y2) >= top && Math.min(y1, y2) <= bottom;
+  const emphasis = { selectedId, matches };
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n(view.left)} ${n(view.top)} ${n(view.width)} ${n(view.height)}">`,
+    style === "classic" ? drawMarkmap(layout, visible, emphasis, c) : drawCards(layout, visible, emphasis, c, style),
     "</svg>"
   ].join("");
 }
@@ -21405,7 +21562,7 @@ var ZOOM_STEP = 1.25;
 var ZOOM_MIN = 0.3;
 var ZOOM_MAX = 3;
 var HINTS = "m \u5E03\u5C40 \xB7 v \u56FE/\u5B57 \xB7 \u2191\u2193\u2190\u2192/hjkl \u79FB\u52A8 \xB7 space \u6298\u53E0 \xB7 1-9 \u5C55\u5F00\u5C42\u7EA7 \xB7 0 \u5168\u5C55\u5F00 \xB7 +/- \u7F29\u653E \xB7 / \u6216 C-s \u641C\u7D22 \xB7 n/N \u4E0B/\u4E0A\u4E00\u4E2A \xB7 r \u91CD\u8F7D \xB7 q \u9000\u51FA";
-var STYLE_NAMES = { branch: "\u679D\u5E72\u5F0F", tree: "\u7ED3\u6784\u6811", fishbone: "\u9C7C\u9AA8\u56FE", classic: "\u7ECF\u5178" };
+var STYLE_NAMES = { balanced: "\u5747\u8861\u5F0F", branch: "\u679D\u5E72\u5F0F", tree: "\u7ED3\u6784\u6811", fishbone: "\u9C7C\u9AA8\u56FE", classic: "\u7ECF\u5178" };
 var EMPTY_NOTE = "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u8282\u70B9\uFF08\u5BFC\u56FE\u53EA\u53D6\u6807\u9898\u3001\u5217\u8868\u3001\u4EE3\u7801\u5757\u3001\u8868\u683C\u548C\u56FE\u7247\uFF09";
 function allIds(root, out = /* @__PURE__ */ new Set()) {
   out.add(root.id);
@@ -21413,8 +21570,8 @@ function allIds(root, out = /* @__PURE__ */ new Set()) {
   return out;
 }
 function truecolor(hex, text2) {
-  const n3 = Number.parseInt(hex.slice(1), 16);
-  return `\x1B[38;2;${n3 >> 16 & 255};${n3 >> 8 & 255};${n3 & 255}m${text2}\x1B[39m`;
+  const n2 = Number.parseInt(hex.slice(1), 16);
+  return `\x1B[38;2;${n2 >> 16 & 255};${n2 >> 8 & 255};${n2 & 255}m${text2}\x1B[39m`;
 }
 function paintWith(theme) {
   return (text2, a) => {
@@ -21433,7 +21590,7 @@ function paintWith(theme) {
     return tokens ? theme.style(tokens, text2) : text2;
   };
 }
-function svgColours(theme) {
+function svgColours(theme, cards) {
   const hex = (key, fallback) => {
     try {
       return theme.has(key) ? theme.hex(key) : fallback;
@@ -21443,7 +21600,7 @@ function svgColours(theme) {
   };
   const text2 = hex("text", theme.dark ? "#eeeeee" : "#333333");
   return {
-    ...markmapColours(text2, theme.dark),
+    ...(cards ? cardColours : markmapColours)(text2, theme.dark),
     muted: hex("muted", text2),
     accent: hex("accent", "#4ea1ff"),
     mark: hex("warning", "#f0c040")
@@ -21467,10 +21624,11 @@ async function showMindmap(ctx, file, register) {
         const doc = signal(first);
         const tree = computed(() => doc().root);
         const override = signal(void 0);
-        const style = computed(() => override() ?? doc().options.layout ?? "branch");
+        const style = computed(() => override() ?? doc().options.layout ?? "balanced");
         const colours = computed(() => {
           const options = doc().options;
-          return nodeColours(tree(), style() !== "classic" && options.colorFreezeLevel === void 0 ? { ...options, colorFreezeLevel: 2 } : options);
+          if (style() === "classic") return nodeColours(tree(), options);
+          return nodeColours(tree(), { colorFreezeLevel: 2, ...options }, theme.dark ? CARD_PALETTE.dark : CARD_PALETTE.light);
         });
         const collapsed = signal(initialFolded(first.root, first.options));
         let known = allIds(first.root);
@@ -21486,8 +21644,11 @@ async function showMindmap(ctx, file, register) {
         const scale = () => zoom() * cell.h / LINE_PX;
         const textLayout = computed(() => layoutTree(tree(), collapsed(), colours()));
         const pxLayout = computed(() => {
-          const base = flexLayout(tree(), collapsed(), colours(), flexOptions(doc().options));
+          const options = flexOptions(doc().options, style());
+          const base = flexLayout(tree(), collapsed(), colours(), options);
           switch (style()) {
+            case "balanced":
+              return balancedLayout(base, options.levels[1].gapY);
             case "tree":
               return structureLayout(base);
             case "fishbone":
@@ -21502,9 +21663,9 @@ async function showMindmap(ctx, file, register) {
           const q2 = search().query.toLowerCase();
           const ids = [];
           if (!q2) return ids;
-          const visit = (n3) => {
-            if (displayText(n3).toLowerCase().includes(q2)) ids.push(n3.id);
-            n3.children.forEach(visit);
+          const visit = (n2) => {
+            if (displayText(n2).toLowerCase().includes(q2)) ids.push(n2.id);
+            n2.children.forEach(visit);
           };
           visit(tree());
           return ids;
@@ -21582,7 +21743,7 @@ async function showMindmap(ctx, file, register) {
         };
         stopWatching = watchPath(file, reload);
         const raster = signal(void 0);
-        const palette = svgColours(theme);
+        const palettes = { classic: svgColours(theme, false), cards: svgColours(theme, true) };
         let generation = 0;
         let lastSvg = "";
         const held = [];
@@ -21593,6 +21754,7 @@ async function showMindmap(ctx, file, register) {
           const view = pxView(columns, mapRows);
           const w = columns * cell.w;
           const h2 = mapRows * cell.h;
+          const palette = style() === "classic" ? palettes.classic : palettes.cards;
           const svg = mindmapSvg(pxLayout(), view, { w, h: h2 }, selectedIn(pxLayout()).node.id, matchSet(), palette, style());
           if (svg === lastSvg) return;
           lastSvg = svg;
@@ -21653,14 +21815,32 @@ async function showMindmap(ctx, file, register) {
           if (search().typing) return onSearchKey(key);
           const l3 = nav();
           const cur = selectedIn(l3);
+          const balanced = mode() === "image" && style() === "balanced";
+          const onLeft = (b) => balanced && b.x < l3.root.x;
+          const side = balanced ? l3.order.filter((b) => onLeft(b) === onLeft(cur)) : l3.order;
           const vertical = (dir) => {
-            for (let i = l3.order.indexOf(cur) + dir; i >= 0 && i < l3.order.length; i += dir) {
-              const b = l3.order[i];
+            for (let i = side.indexOf(cur) + dir; i >= 0 && i < side.length; i += dir) {
+              const b = side[i];
               if (b.depth === cur.depth) {
                 selectedId.set(b.node.id);
                 break;
               }
             }
+          };
+          const horizontal = (dir) => {
+            const bothWays = balanced && cur === l3.root;
+            if (!bothWays && dir !== (onLeft(cur) ? -1 : 1)) {
+              if (cur.parent) selectedId.set(cur.parent.node.id);
+              return;
+            }
+            if (collapsed().has(cur.node.id)) {
+              toggle(cur.node.id);
+              return;
+            }
+            const ahead = bothWays ? cur.children.filter((b) => onLeft(b) === dir < 0) : cur.children;
+            if (!ahead.length) return;
+            const near = ahead.reduce((a, b) => Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a);
+            selectedId.set(near.node.id);
           };
           const pageRows = Math.max(1, ui.size().rows - 4);
           const page = mode() === "image" ? pageRows * cell.h / scale() : pageRows;
@@ -21674,22 +21854,18 @@ async function showMindmap(ctx, file, register) {
               vertical(1);
               return true;
             case "pageUp":
-              selectedId.set((l3.order.findLast((b) => b.mid <= cur.mid - page) ?? l3.order[0]).node.id);
+              selectedId.set((side.findLast((b) => b.mid <= cur.mid - page) ?? side[0]).node.id);
               return true;
             case "pageDown":
-              selectedId.set((l3.order.find((b) => b.mid >= cur.mid + page) ?? l3.order[l3.order.length - 1]).node.id);
+              selectedId.set((side.find((b) => b.mid >= cur.mid + page) ?? side[side.length - 1]).node.id);
               return true;
             case "left":
             case "h":
-              if (cur.parent) selectedId.set(cur.parent.node.id);
+              horizontal(-1);
               return true;
             case "right":
             case "l":
-              if (collapsed().has(cur.node.id)) toggle(cur.node.id);
-              else if (cur.children.length > 0) {
-                const near = cur.children.reduce((a, b) => Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a);
-                selectedId.set(near.node.id);
-              }
+              horizontal(1);
               return true;
             case "space":
             case "enter":
