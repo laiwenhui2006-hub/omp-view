@@ -10,7 +10,7 @@ Recorded in OMP 19.3.0: open a folder, filter by name, search a Markdown file, t
 
 ## Install and compatibility
 
-Requires an interactive OMP session (`>=19.5.1 <19.6.0 || 19.8.6`) and Node.js 22.19 or later. Upstream Pi and older OMP versions are not supported. The inherited release CI pins an older OMP runtime and does not establish cross-platform compatibility.
+Requires an interactive OMP session (`>=19.8.0 <19.9.0`) and Node.js 22.19 or later. Upstream Pi and older OMP versions are not supported.
 
 ```bash
 git clone https://github.com/laiwenhui2006-hub/omp-view.git
@@ -31,21 +31,24 @@ Keep the linked checkout and restart OMP. Try `/view README.md`. To update, pull
 | Run a command beside the viewer | Press `!` in a directory or file preview to open the [right-hand shell](#right-hand-shell) |
 | Open a file | `/v src/index.ts` |
 | Open a path with spaces | `/view "design files/mockup.png"` |
+| Open at a line, or a PDF page | `/view src/index.ts:42`, `/view "my notes.md":12-20`, `/view paper.pdf:3` |
+| See uncommitted changes | `c` in a directory or file preview |
+| Point the agent at some lines | `v`, extend with the arrows, `y` puts `path:12-20` in the input box |
 | Open a Markdown mind map | `/mindmap README.md` or `x` in its preview |
 | Inspect capabilities | `/view --diagnostics` or `d` in the viewer |
 | Show help | `/view --help` or `?` in the viewer |
 
-Quick Open shows up to 20 existing files mentioned or opened in the current session branch. Type a path to complete it; filename prefixes match case-insensitively. Use `↑` / `↓` or `C-p` / `C-n` to select, `Tab` to complete, and `Enter` to open. `Esc` clears input before closing. Command path completion also uses `Tab`; hidden names require a `.` prefix. The default shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` elsewhere. A shortcut that is also a motion chord moves inside the viewer instead.
+Quick Open shows up to 20 existing files mentioned or opened in the current session branch. Type a path to complete it, or part of a file name to find it anywhere below the current directory (fuzzy, ignoring Git-ignored files); a trailing `:42` opens at that line. Filename prefixes match case-insensitively. Use `↑` / `↓` or `C-p` / `C-n` to select, `Tab` to complete, and `Enter` to open. `Esc` clears input before closing. Command path completion also uses `Tab`; hidden names require a `.` prefix. The default shortcut is `Cmd+P` on macOS, `Ctrl+P` on Windows, and `Super+P` elsewhere. A shortcut that is also a motion chord moves inside the viewer instead.
 
 ## Formats and limits
 
 | Format | Behavior | Limits or requirements |
 | --- | --- | --- |
 | Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`) | Rendered text, local and embedded images, source and mind map | 2 MiB text; images require terminal graphics |
-| UTF-8 text and code | Search, wrapping and source line numbers; supported languages are highlighted up to 100,000 characters | 2 MiB |
-| Binary or non-UTF-8 data | Read-only byte offsets, hex bytes and matching printable ASCII (`.` for other bytes); rows adapt to terminal width | 2 MiB |
+| UTF-8 text and code | Search, wrapping, source line numbers and syntax highlighting | First 2 MiB; the title says how much is shown |
+| Binary or non-UTF-8 data | Read-only byte offsets, hex bytes and matching printable ASCII (`.` for other bytes); rows adapt to terminal width | First 2 MiB |
 | PNG, JPEG, GIF, WebP, SVG | Zoom and pan; GIF displays its first frame | 32 MiB input, 40 megapixels, raster downsampled to 4096 pixels per side; SVG external resources rejected |
-| PDF | Page images and extracted, searchable text | 128 MiB file; pages rendered at up to 2400 pixels on the longest side; extracted text up to 2 MiB; Poppler required |
+| PDF | Page images and extracted, searchable text | 128 MiB file; pages rendered at up to 2400 pixels on the longest side; extracted text up to 2 MiB and needs Poppler; encrypted files are not supported |
 
 Without terminal graphics, images use labels and PDF uses extracted text. PDF extraction is not OCR. HTML opens as source, not as a webpage; scripts do not run. Animated images show only their first frame. Image actual-size zoom refers to the rendered raster, not necessarily the original. Directory listings are capped at 10,000 entries and completion at 500 matches.
 
@@ -68,6 +71,8 @@ Open an image from the directory to browse the images in the current filtered li
 | Rename selected entry | `R`, name, `Enter` |
 | Delete selected entry | `D` or `Delete`, then `y` |
 | Reload listing | `g` or `r` |
+| Only changed files / everything | `c` |
+| Put the selected path in the input box | `y` |
 | Open an interactive shell | `!` |
 
 Names must be single path components; creating or renaming rejects existing names. **Deletion is permanent, not Trash:** deleting a directory recursively deletes its contents; deleting a symbolic link removes the link, not its target. `Esc` or `C-g` cancels a prompt or confirmation.
@@ -85,16 +90,23 @@ With the shell focused, `Ctrl+C` interrupts its foreground command, not the view
 
 The shell starts in the browsed directory or the previewed file's parent. `VIEW_PATH` holds the absolute path of the entry selected at launch (unset for an empty selection). Later navigation changes neither the shell's directory nor `VIEW_PATH`. Commands run with your permissions; nothing runs automatically on the selection, and shell output is not sent to the model.
 
+### Uncommitted changes
+
+Press `c` in a directory to list only the files below it that differ from the last commit, staged or not: `M` modified, `A` added, `D` deleted, `R` renamed, `U` conflicted, `?` untracked. Opening one shows its patch; `c` switches between the patch and the file, and `q` returns to the list. Deleted files show only their patch. In a file preview, `c` shows that file's changes directly. This view does not modify the repository, except that in a Jujutsu workspace it records a working-copy snapshot, as `jj status` does. Files cannot be created, renamed or deleted from the change list.
+
 ## File preview and search
 
-Previews reload when the source changes; `r` reloads manually. `o` browses the file's directory. Search is case-insensitive and highlights matches, including across wrapped lines. Submit an empty search to clear highlights.
+Previews reload when the source changes, keeping the position and the current match; `r` reloads manually. `o` browses the file's directory. Search is case-insensitive and highlights matches, including across wrapped lines. `Tab` moves to the next occurrence, even on the same line, and wraps from the last to the first. It works both while editing the query and after `Enter`. The active match is bold and underlined on bright cyan; other matches have a yellow background. The title shows `[current/total]`. Submit an empty search to clear highlights.
 
 | Action | Keys |
 | --- | --- |
 | Scroll text; start / end | `↑` / `↓`, `j` / `k`, `PgUp` / `PgDn`, `Space`; `Home` / `End` |
 | Scroll sideways with wrapping off | `←` / `→`, `h` / `l` |
-| Search; next / previous while typing | `/` or `C-s`; `C-s` / `C-r` |
-| Keep position; next / previous afterwards | `Enter`; `n` / `N` |
+| Search; next / previous while typing | `/` or `C-s`; `Tab` or `C-s` / `C-r` |
+| Keep position; next / previous afterwards | `Enter`; `Tab` or `n` / `p` |
+| Select source lines; insert the reference; cancel | `v`, then `↑` / `↓` / `PgUp` / `PgDn` / `Home` / `End`; `y`; `v` or `Esc` |
+| Put the file path in the input box | `y` |
+| Show changes / return to the file | `c` |
 | Toggle wrapping / source line numbers | `w` / `#` |
 | Toggle Markdown source / PDF text | `s` |
 | Focus first visible Markdown image / return | `Enter` or `i` / `b` or `q` |
@@ -106,7 +118,7 @@ Previews reload when the source changes; `r` reloads manually. `o` browses the f
 | Open an interactive shell | `!` |
 | Help / diagnostics; return | `?` / `d`; `q` or `b` |
 
-In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or PDF text. In a name or search prompt, `C-a` / `C-e` move to start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, and `C-k` / `C-u` delete to end / start.
+References are only inserted into the input box, never sent. Paths inside the working directory are relative. In PDF text view, `PgUp` / `PgDn` scroll text. Line numbers apply to text/code and Markdown source, not rendered Markdown or PDF text. In a name or search prompt, `C-a` / `C-e` move to start / end, `C-b` / `C-f` and `M-b` / `M-f` move by character / word, `C-d` / `M-d` delete forward, `M-DEL` / `C-w` delete the previous word, and `C-k` / `C-u` delete to end / start.
 
 ### Pie charts in Markdown
 
@@ -146,7 +158,7 @@ Emacs motion chords work across viewer screens: `C-p` / `C-n` are `↑` / `↓`,
 
 | Feature | Requirement or setting |
 | --- | --- |
-| PDF | Poppler tools `pdfinfo`, `pdftoppm`, and `pdftotext` on `PATH` |
+| PDF text and search | Poppler's `pdftotext` on `PATH`; page images need no extra tool |
 | Edit | Terminal `emacs` on `PATH`; `e` edits the real file, `C-x C-s` saves, `C-x C-c` returns |
 | Graphics | A terminal image protocol; `PI_VIEW_IMAGES=off` forces text/label fallbacks |
 | Image worker | Node.js 22.19+ on `PATH`, or executable path in `PI_VIEW_NODE` |
@@ -184,7 +196,7 @@ Successful file opens append a `pi-view-open` session entry containing the path,
 | `/view` unavailable | Restart OMP and check the plugin is enabled. |
 | Images show labels | Run `/view --diagnostics`, check terminal protocol and `PI_VIEW_IMAGES=off`. |
 | Remote image blocked | Press `f`, then `y` only if trusted. |
-| PDF unavailable or has no searchable text | Check all three Poppler tools on `PATH`; scanned pages need OCR, which is not included. |
+| PDF unavailable or has no searchable text | Page images need terminal graphics; text needs `pdftotext` on `PATH`. Encrypted files cannot be opened, and scanned pages need OCR, which is not included. |
 | Editor fails | Check `emacs --version` and `PATH`. |
 | Shortcut intercepted | Use `/view`, configure `PI_VIEW_SHORTCUT`, or forward the key in the terminal. |
 

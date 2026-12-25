@@ -8,6 +8,7 @@ import { currentExtensionTheme } from "./theme.ts";
 import { stripVTControlCharacters as stripTerminalSequences } from "node:util";
 import { visibleWidth, type UiHost } from "../src/tui.ts";
 import { QuickOpen } from "../src/quick-open.ts";
+import type { PathTarget } from "../src/paths.ts";
 import { LineInput } from "../src/line-input.ts";
 
 const theme = currentExtensionTheme();
@@ -20,7 +21,7 @@ async function fixture(t: { after(fn: () => void | Promise<void>): void }, count
     const path = join(dir, name);
     await writeFile(path, "content"); recent.unshift(path);
   }
-  const result: (string | undefined)[] = [];
+  const result: (PathTarget | undefined)[] = [];
   const tui: UiHost = { size: () => ({ rows: 24, columns: 80 }), requestRender() {}, suspend: async run => run() };
   const quick = new QuickOpen(tui, theme, dir, Promise.resolve(recent), path => result.push(path));
   quick.focused = true;
@@ -37,7 +38,7 @@ function screen(quick: QuickOpen): string {
   return stripTerminalSequences(quick.render(80).join("\n"));
 }
 
-async function selected(result: (string | undefined)[]): Promise<void> {
+async function selected(result: (PathTarget | undefined)[]): Promise<void> {
   for (let i = 0; i < 100 && !result.length; i++) await delay(10);
   assert.equal(result.length, 1);
 }
@@ -52,7 +53,7 @@ test("Empty Quick Open shows newest twenty with a five-row scrolling viewport", 
   assert.match(screen(quick), /recent-14/);
   assert.doesNotMatch(screen(quick), /recent-19/);
   quick.handleInput("\r"); await selected(result);
-  assert.equal(result[0], join(dir, "recent-14.txt"));
+  assert.deepEqual(result[0], { path: join(dir, "recent-14.txt") });
 });
 
 test("Typing produces matching paths; Tab descends directories and arrows choose files", async t => {
@@ -66,7 +67,7 @@ test("Typing produces matching paths; Tab descends directories and arrows choose
   assert.match(screen(quick), /file-1.png/); assert.match(screen(quick), /file-2.md/);
   quick.handleInput("\x1b[B"); quick.handleInput("\x1b[B"); quick.handleInput("\r");
   await selected(result);
-  assert.equal(result[0], join(dir, "sub/file-2.md"));
+  assert.deepEqual(result[0], { path: join(dir, "sub/file-2.md") });
 });
 
 test("Quick Open matches mixed-case paths and opens the original spelling", async t => {
@@ -85,7 +86,7 @@ test("Quick Open matches mixed-case paths and opens the original spelling", asyn
   quick.handleInput("\x1b[B");
   quick.handleInput("\r");
   await selected(result);
-  assert.deepEqual(result, [path]);
+  assert.deepEqual(result, [{ path }]);
 });
 
 test("Enter opens typed relative and absolute paths, including spaces", async t => {
@@ -95,8 +96,47 @@ test("Enter opens typed relative and absolute paths, including spaces", async t 
     await writeFile(path, "fixture");
     type(quick, absolute ? path : "file with spaces.txt");
     quick.handleInput("\r"); await selected(result);
-    assert.equal(result[0], path);
+    assert.deepEqual(result[0], { path });
   }
+});
+
+test("Quick Open keeps old rows while searching and applies only the latest fuzzy query with its line", async t => {
+  const { dir, quick, result } = await fixture(t, ["recent.txt"]);
+  await mkdir(join(dir, "deep folder"));
+  const path = join(dir, "deep folder", "viewer file.ts");
+  await writeFile(path, "");
+  await writeFile(join(dir, "deep folder", "stale.ts"), "");
+  quick.handleInput("\x1b[200~deepstale\x1b[201~");
+  assert.match(screen(quick), /recent\.txt/);
+  quick.handleInput("\x15");
+  type(quick, "deepview:12");
+  for (let i = 0; i < 100 && !screen(quick).includes("viewer file.ts"); i++) await delay(10);
+  assert.match(screen(quick), /viewer file\.ts/);
+  assert.doesNotMatch(screen(quick), /stale\.ts|recent\.txt/);
+  quick.handleInput("\x1b[B"); quick.handleInput("\r");
+  await selected(result);
+  assert.deepEqual(result, [{ path, line: 12 }]);
+});
+
+test("Quick Open deduplicates prefix hits and excludes ignored, hidden and control paths outside Git", async t => {
+  const { dir, quick } = await fixture(t);
+  await mkdir(join(dir, "nested"));
+  await writeFile(join(dir, ".gitignore"), "ignored*\n");
+  await writeFile(join(dir, "needle.txt"), "");
+  for (const name of ["needle.md", "ignored-needle.md", ".needle.md"]) await writeFile(join(dir, "nested", name), "");
+  if (process.platform !== "win32") await writeFile(join(dir, "nested", "bad\nneedle.md"), "");
+  type(quick, "needle");
+  for (let i = 0; i < 100 && !screen(quick).includes("needle.md"); i++) await delay(10);
+  const text = screen(quick);
+  assert.match(text, /needle\.txt[\s\S]*nested[\\/]needle\.md/);
+  assert.match(text, /–\/2\b/);
+  assert.doesNotMatch(text, /ignored|\.needle|bad/);
+});
+
+test("Quick Open typed location preserves literal filenames before parsing line numbers", async t => {
+  const { dir, quick, result } = await fixture(t, ["a b.ts", "a b.ts#L5"]);
+  type(quick, '"a b.ts"#L5'); quick.handleInput("\r"); await selected(result);
+  assert.deepEqual(result, [{ path: join(dir, "a b.ts#L5") }]);
 });
 
 test("Home-relative input resolves through the same path completer", async t => {
@@ -107,7 +147,7 @@ test("Home-relative input resolves through the same path completer", async t => 
   await writeFile(path, "fixture");
   type(quick, `~/${basename(home)}/ho`); quick.handleInput("\t");
   quick.handleInput("\r"); await selected(result);
-  assert.equal(result[0], path);
+  assert.deepEqual(result[0], { path });
 });
 
 test("Escape clears typed input first and closes only when empty", async t => {
@@ -129,7 +169,7 @@ test("Tab on a recent flag-like or literal-tilde name preserves the selected fil
     quick.handleInput("\t");
     quick.handleInput("\r");
     await selected(result);
-    assert.deepEqual(result, [join(dir, name)]);
+    assert.deepEqual(result, [{ path: join(dir, name) }]);
   }
 });
 
@@ -143,7 +183,7 @@ test("Entering a quoted flag-like directory keeps subsequent completion inside i
   assert.match(screen(quick), /child\.txt/);
   quick.handleInput("\t"); quick.handleInput("\r");
   await selected(result);
-  assert.deepEqual(result, [join(dir, "-folder", "child.txt")]);
+  assert.deepEqual(result, [{ path: join(dir, "-folder", "child.txt") }]);
 });
 
 test("Line input edits graphemes, paste and shell-style cursor commands", () => {
@@ -173,7 +213,7 @@ test("Quick Open and line input take Emacs keys", async t => {
   const { dir, quick, result } = await fixture(t, 3);
   quick.handleInput("\x0e"); quick.handleInput("\x0e"); quick.handleInput("\x10"); // C-n C-n C-p
   quick.handleInput("\r"); await selected(result);
-  assert.equal(result[0], join(dir, "recent-01.txt"));
+  assert.deepEqual(result[0], { path: join(dir, "recent-01.txt") });
 
   const input = new LineInput();
   input.setValue("foo-bar baz");

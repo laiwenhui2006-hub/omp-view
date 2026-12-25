@@ -4931,10 +4931,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep3, value } = collItem;
+        const { start, key, sep: sep5, value } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep3?.[0],
+          next: key ?? sep5?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -4948,7 +4948,7 @@ var require_resolve_block_map = __commonJS({
             else if ("indent" in key && key.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
-          if (!keyProps.anchor && !keyProps.tag && !sep3) {
+          if (!keyProps.anchor && !keyProps.tag && !sep5) {
             commentEnd = keyProps.end;
             if (keyProps.comment) {
               if (map.comment)
@@ -4972,7 +4972,7 @@ var require_resolve_block_map = __commonJS({
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-        const valueProps = resolveProps.resolveProps(sep3 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep5 ?? [], {
           indicator: "map-value-ind",
           next: value,
           offset: keyNode.range[2],
@@ -4988,7 +4988,7 @@ var require_resolve_block_map = __commonJS({
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep3, null, valueProps, onError);
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep5, null, valueProps, onError);
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
@@ -5079,7 +5079,7 @@ var require_resolve_end = __commonJS({
       let comment2 = "";
       if (end) {
         let hasSpace = false;
-        let sep3 = "";
+        let sep5 = "";
         for (const token of end) {
           const { source, type } = token;
           switch (type) {
@@ -5093,13 +5093,13 @@ var require_resolve_end = __commonJS({
               if (!comment2)
                 comment2 = cb;
               else
-                comment2 += sep3 + cb;
-              sep3 = "";
+                comment2 += sep5 + cb;
+              sep5 = "";
               break;
             }
             case "newline":
               if (comment2)
-                sep3 += source;
+                sep5 += source;
               hasSpace = true;
               break;
             default:
@@ -5142,18 +5142,18 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep3, value } = collItem;
+        const { start, key, sep: sep5, value } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep3?.[0],
+          next: key ?? sep5?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep3 && !value) {
+          if (!props.anchor && !props.tag && !sep5 && !value) {
             if (i === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i < fc.items.length - 1)
@@ -5207,8 +5207,8 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap && !sep3 && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep3, null, props, onError);
+        if (!isMap && !sep5 && !props.found) {
+          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep5, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
           if (isBlock(value))
@@ -5220,7 +5220,7 @@ var require_resolve_flow_collection = __commonJS({
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
-          const valueProps = resolveProps.resolveProps(sep3 ?? [], {
+          const valueProps = resolveProps.resolveProps(sep5 ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
             next: value,
@@ -5231,8 +5231,8 @@ var require_resolve_flow_collection = __commonJS({
           });
           if (valueProps.found) {
             if (!isMap && !props.found && ctx.options.strict) {
-              if (sep3)
-                for (const st2 of sep3) {
+              if (sep5)
+                for (const st2 of sep5) {
                   if (st2 === valueProps.found)
                     break;
                   if (st2.type === "newline") {
@@ -5249,7 +5249,7 @@ var require_resolve_flow_collection = __commonJS({
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep3, null, valueProps, onError) : null;
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep5, null, valueProps, onError) : null;
           if (valueNode) {
             if (isBlock(value))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -5429,7 +5429,7 @@ var require_resolve_block_scalar = __commonJS({
           chompStart = i + 1;
       }
       let value = "";
-      let sep3 = "";
+      let sep5 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
         value += lines[i][0].slice(trimIndent) + "\n";
@@ -5446,24 +5446,24 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep3 + indent.slice(trimIndent) + content;
-          sep3 = "\n";
+          value += sep5 + indent.slice(trimIndent) + content;
+          sep5 = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
-          if (sep3 === " ")
-            sep3 = "\n";
-          else if (!prevMoreIndented && sep3 === "\n")
-            sep3 = "\n\n";
-          value += sep3 + indent.slice(trimIndent) + content;
-          sep3 = "\n";
+          if (sep5 === " ")
+            sep5 = "\n";
+          else if (!prevMoreIndented && sep5 === "\n")
+            sep5 = "\n\n";
+          value += sep5 + indent.slice(trimIndent) + content;
+          sep5 = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
-          if (sep3 === "\n")
+          if (sep5 === "\n")
             value += "\n";
           else
-            sep3 = "\n";
+            sep5 = "\n";
         } else {
-          value += sep3 + content;
-          sep3 = " ";
+          value += sep5 + content;
+          sep5 = " ";
           prevMoreIndented = false;
         }
       }
@@ -5646,25 +5646,25 @@ var require_resolve_flow_scalar = __commonJS({
         trimBoth = /^[ \t]+|[ \t]+$/g;
       }
       let res = match2[1].replace(trimEnd, "");
-      let sep3 = " ";
+      let sep5 = " ";
       let pos = line.lastIndex;
       while (match2 = line.exec(source)) {
         const lm = match2[1].replace(trimBoth, "");
         if (lm === "") {
-          if (sep3 === "\n")
-            res += sep3;
+          if (sep5 === "\n")
+            res += sep5;
           else
-            sep3 = "\n";
+            sep5 = "\n";
         } else {
-          res += sep3 + lm;
-          sep3 = " ";
+          res += sep5 + lm;
+          sep5 = " ";
         }
         pos = line.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
       match2 = last.exec(source);
-      return res + sep3 + (match2?.[1] ?? "");
+      return res + sep5 + (match2?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
       let res = "";
@@ -6474,14 +6474,14 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep3, value }) {
+    function stringifyItem({ start, key, sep: sep5, value }) {
       let res = "";
       for (const st2 of start)
         res += st2.source;
       if (key)
         res += stringifyToken(key);
-      if (sep3)
-        for (const st2 of sep3)
+      if (sep5)
+        for (const st2 of sep5)
           res += st2.source;
       if (value)
         res += stringifyToken(value);
@@ -7648,18 +7648,18 @@ var require_parser = __commonJS({
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
           const start = getFirstKeyStartProps(prev);
-          let sep3;
+          let sep5;
           if (scalar.end) {
-            sep3 = scalar.end;
-            sep3.push(this.sourceToken);
+            sep5 = scalar.end;
+            sep5.push(this.sourceToken);
             delete scalar.end;
           } else
-            sep3 = [this.sourceToken];
+            sep5 = [this.sourceToken];
           const map = {
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep3 }]
+            items: [{ start, key: scalar, sep: sep5 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -7812,15 +7812,15 @@ var require_parser = __commonJS({
                 } else if (isFlowToken(it2.key) && !includesToken(it2.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it2.start);
                   const key = it2.key;
-                  const sep3 = it2.sep;
-                  sep3.push(this.sourceToken);
+                  const sep5 = it2.sep;
+                  sep5.push(this.sourceToken);
                   delete it2.key;
                   delete it2.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep3 }]
+                    items: [{ start: start2, key, sep: sep5 }]
                   });
                 } else if (start.length > 0) {
                   it2.sep = it2.sep.concat(start, this.sourceToken);
@@ -7849,14 +7849,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs2 = this.flowScalar(this.type);
+              const fs = this.flowScalar(this.type);
               if (atNextItem || it2.value) {
-                map.items.push({ start, key: fs2, sep: [] });
+                map.items.push({ start, key: fs, sep: [] });
                 this.onKeyLine = true;
               } else if (it2.sep) {
-                this.stack.push(fs2);
+                this.stack.push(fs);
               } else {
-                Object.assign(it2, { key: fs2, sep: [] });
+                Object.assign(it2, { key: fs, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7984,13 +7984,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs2 = this.flowScalar(this.type);
+              const fs = this.flowScalar(this.type);
               if (!it2 || it2.value)
-                fc.items.push({ start: [], key: fs2, sep: [] });
+                fc.items.push({ start: [], key: fs, sep: [] });
               else if (it2.sep)
-                this.stack.push(fs2);
+                this.stack.push(fs);
               else
-                Object.assign(it2, { key: fs2, sep: [] });
+                Object.assign(it2, { key: fs, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -8014,13 +8014,13 @@ var require_parser = __commonJS({
             const prev = getPrevProps(parent);
             const start = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
-            const sep3 = fc.end.splice(1, fc.end.length);
-            sep3.push(this.sourceToken);
+            const sep5 = fc.end.splice(1, fc.end.length);
+            sep5.push(this.sourceToken);
             const map = {
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep3 }]
+              items: [{ start, key: fc, sep: sep5 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -8304,6 +8304,7 @@ import { terminalCapabilities, writeTerminalSequence } from "@oh-my-pi/pi-tui/dr
 import { highlightCode as hostHighlightCode } from "@oh-my-pi/pi-tui/text/highlight";
 import { renderMarkdown } from "@oh-my-pi/pi-tui/text/markdown/render";
 import { sliceColumns, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { Highlighter, renderSpans } from "@oh-my-pi/pi-tui/text/highlight";
 function keyOf(data) {
   return decodeKey(data, { kitty: terminalCapabilities().kittyKeyboard, backspaceIsCtrl: false });
 }
@@ -8331,7 +8332,7 @@ function motionId(id) {
   return Object.hasOwn(EMACS_MOTION, id) ? EMACS_MOTION[id] : id;
 }
 function isViewChord(id) {
-  return Object.hasOwn(EMACS_MOTION, id) || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
+  return Object.hasOwn(EMACS_MOTION, id) || id === "tab" || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
 }
 function truncateToWidth(text2, width, ellipsis = "\u2026", pad = false) {
   return truncate(text2, width, ellipsis, pad);
@@ -8350,7 +8351,7 @@ function highlightCode(code2, language, theme) {
 }
 
 // src/paths.ts
-import { opendirSync, statSync } from "node:fs";
+import { existsSync, opendirSync, statSync } from "node:fs";
 import { opendir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import * as path from "node:path";
@@ -8381,12 +8382,33 @@ function expandHome(value) {
   if (value === "~") return homedir();
   return value.startsWith("~/") || path.sep === "\\" && value.startsWith("~\\") ? path.join(homedir(), value.slice(2)) : value;
 }
-function resolvePath(args, cwd) {
+function pathArgument(args) {
   const { logical, flag, url } = parseArg(args);
   if (logical === "") throw new Error("no path given");
   if (flag) throw new Error(`flags are not supported: ${args.trim()}`);
   if (url) throw new Error(`URLs are not supported: ${args.trim()}`);
-  return path.resolve(cwd, expandHome(logical));
+  return logical;
+}
+function resolvePath(args, cwd) {
+  return path.resolve(cwd, expandHome(pathArgument(args)));
+}
+function splitLocation(value) {
+  const suffix = /(?::(\d+)(?:[:-]\d+)?|#L(\d+)(?:-L\d+)?)$/.exec(value);
+  if (!suffix?.index) return { path: value };
+  const line = Number(suffix[1] ?? suffix[2]);
+  return Number.isSafeInteger(line) && line > 0 ? { path: value.slice(0, suffix.index), line } : { path: value };
+}
+function serializeLocation(file, from, to = from) {
+  const range = splitLocation(file).line === void 0 ? `:${from}${to > from ? `-${to}` : ""}` : `#L${from}${to > from ? `-L${to}` : ""}`;
+  return serializeValue(file) + range;
+}
+function resolveTarget(args, cwd) {
+  const logical = pathArgument(args);
+  const literal = path.resolve(cwd, expandHome(logical));
+  const { path: base, line } = splitLocation(logical);
+  if (line === void 0 || existsSync(literal)) return { path: literal };
+  const target = path.resolve(cwd, expandHome(base));
+  return existsSync(target) ? { path: target, line } : { path: literal };
 }
 function byDirThenName(a, b) {
   if (a.directory !== b.directory) return a.directory ? -1 : 1;
@@ -8396,18 +8418,18 @@ function completePath(args, cwd) {
   const { logical, flag, url } = parseArg(args);
   if (flag || url) return null;
   const tilde = logical === "~" || logical.startsWith("~/") || path.sep === "\\" && logical.startsWith("~\\");
-  const sep3 = Math.max(logical.lastIndexOf("/"), path.sep === "\\" ? logical.lastIndexOf("\\") : -1);
+  const sep5 = Math.max(logical.lastIndexOf("/"), path.sep === "\\" ? logical.lastIndexOf("\\") : -1);
   let dirLogical;
   let base;
-  if (tilde && sep3 <= 1) {
+  if (tilde && sep5 <= 1) {
     dirLogical = "~";
-    base = sep3 === -1 ? "" : logical.slice(2);
-  } else if (sep3 === -1) {
+    base = sep5 === -1 ? "" : logical.slice(2);
+  } else if (sep5 === -1) {
     dirLogical = path.sep === "\\" && /^[A-Za-z]:/.test(logical) ? logical.slice(0, 2) : "";
     base = logical.slice(dirLogical.length);
   } else {
-    dirLogical = logical.slice(0, sep3 + 1);
-    base = logical.slice(sep3 + 1);
+    dirLogical = logical.slice(0, sep5 + 1);
+    base = logical.slice(sep5 + 1);
   }
   const dirAbs = path.resolve(cwd, expandHome(dirLogical));
   let dirents = [];
@@ -8427,7 +8449,7 @@ function completePath(args, cwd) {
   }
   const showHidden = base.startsWith(".");
   const foldedBase = base.toLowerCase();
-  const head = sep3 === -1 ? tilde ? "~/" : dirLogical : logical.slice(0, sep3 + 1);
+  const head = sep5 === -1 ? tilde ? "~/" : dirLogical : logical.slice(0, sep5 + 1);
   const rows = [];
   for (const d of dirents) {
     if (/[\x00-\x1f\x7f-\x9f]/.test(d.name)) continue;
@@ -8440,17 +8462,15 @@ function completePath(args, cwd) {
       } catch {
       }
     }
-    rows.push({
-      name: d.name,
-      directory,
-      value: serializeValue(!head && !tilde && d.name === "~" ? "./~" : head + d.name, directory),
-      label: d.name + (directory ? "/" : "")
-    });
-    if (rows.length >= MAX_COMPLETIONS) break;
+    rows.push({ name: d.name, directory });
   }
   if (rows.length === 0) return null;
   rows.sort(byDirThenName);
-  return rows.map(({ value, label }) => ({ value, label }));
+  if (rows.length > MAX_COMPLETIONS) rows.length = MAX_COMPLETIONS;
+  return rows.map(({ name, directory }) => ({
+    value: serializeValue(!head && !tilde && name === "~" ? "./~" : head + name, directory),
+    label: name + (directory ? "/" : "")
+  }));
 }
 function serializeValue(full, directory = false) {
   const withSep = directory && !full.endsWith("/") && !(path.sep === "\\" && full.endsWith("\\")) ? `${full}/` : full;
@@ -8471,12 +8491,12 @@ async function listDirectory(dirPath) {
 
 // src/documents.ts
 import { constants } from "node:fs";
-import { mkdtemp, open, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, extname, join as join2, resolve as resolve2 } from "node:path";
+import { open } from "node:fs/promises";
+import { dirname, extname, resolve as resolve2 } from "node:path";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
+import { renderPdfPage } from "@oh-my-pi/pi-natives";
 
 // node_modules/marked/lib/marked.esm.js
 function I() {
@@ -9813,11 +9833,11 @@ var nextId = 0;
 var idle;
 var queue = [];
 var recent = /* @__PURE__ */ new Map();
-var REPLY_BUDGET = 24 * 1024 * 1024;
+var REPLY_BUDGET = 48 * 1024 * 1024;
 var recentSize = 0;
-function remember(key, reply) {
+function remember(key, reply, retain) {
   if (reply.data.length > REPLY_BUDGET || recent.get(key)) return;
-  const repeated = recent.delete(key);
+  const repeated = recent.delete(key) || retain;
   const added = repeated ? reply.data.length : 0;
   while (recent.size >= 16 || recentSize + added > REPLY_BUDGET) {
     const oldest = recent.keys().next().value;
@@ -9836,6 +9856,10 @@ function settle(error, value) {
   if (job) {
     clearTimeout(job.timer);
     job.signal?.removeEventListener("abort", job.cancel);
+    if (job.grace) {
+      clearTimeout(job.grace);
+      return;
+    }
     if (error) job.reject(error);
     else job.resolve(value);
   }
@@ -9868,6 +9892,12 @@ function pump() {
     return;
   }
   active = queue.shift();
+  const ready = worker && recent.get(active.key);
+  if (ready) {
+    settle(void 0, unpack(ready));
+    pump();
+    return;
+  }
   if (!worker) {
     const node = process.env.PI_VIEW_NODE || (process.versions.bun ? "node" : process.execPath);
     const current = worker = spawn(node, [fileURLToPath(new URL("./image-worker.mjs", import.meta.url))], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
@@ -9886,8 +9916,8 @@ function pump() {
         if (!active || result.id !== active.id) return;
         if (result.error) settle(new Error(result.error));
         else {
-          const value = unpack(result);
-          remember(active.key, result);
+          const value = active.grace ? void 0 : unpack(result);
+          remember(active.key, result, active.retain);
           settle(void 0, value);
         }
         pump();
@@ -9919,7 +9949,7 @@ function pump() {
   job.timer = setTimeout(() => stop(new Error("Image rendering exceeded the 20 second limit")), 2e4);
   worker.stdin.write(job.payload + "\n");
 }
-function request(operation, data, metadata, signal2) {
+function request(operation, data, metadata, signal2, retain) {
   signal2?.throwIfAborted();
   if (data.length > 32 * 1024 * 1024) throw new Error("Image exceeds the 32 MiB worker limit");
   if (queue.length >= 16) throw new Error("Too many pending image previews");
@@ -9941,19 +9971,20 @@ function request(operation, data, metadata, signal2) {
   const job = {
     id,
     key,
+    retain,
     payload: JSON.stringify({ id, operation, data: data.toString("base64"), ...metadata }),
     resolve: deferred.resolve,
     reject: deferred.reject,
     signal: signal2,
     cancel: () => {
       const error = new Error("Image preview aborted");
-      if (active === job) stop(error);
-      else {
+      if (active === job) {
+        job.grace = setTimeout(() => stop(error), 1e3);
+      } else {
         const index = queue.indexOf(job);
         if (index >= 0) queue.splice(index, 1);
-        signal2?.removeEventListener("abort", job.cancel);
-        deferred.reject(error);
       }
+      deferred.reject(error);
     }
   };
   signal2?.addEventListener("abort", job.cancel, { once: true });
@@ -9961,12 +9992,12 @@ function request(operation, data, metadata, signal2) {
   pump();
   return deferred.promise;
 }
-async function decodeImage(data, label, signal2) {
-  const result = await request("decode", data, { label }, signal2);
+async function decodeImage(data, label, signal2, retain = false) {
+  const result = await request("decode", data, { label }, signal2, retain);
   return { data: result.data, width: result.width, height: result.height, label: result.label };
 }
-async function renderRaster(image2, options, signal2) {
-  return (await request("render", image2.data, { image: { width: image2.width, height: image2.height, label: image2.label }, options }, signal2)).data;
+async function renderRaster(image2, options, signal2, retain = false) {
+  return (await request("render", image2.data, { image: { width: image2.width, height: image2.height, label: image2.label }, options }, signal2, retain)).data;
 }
 function stopImageWorker() {
   clearTimeout(idle);
@@ -10081,13 +10112,17 @@ function safeText(text2) {
   return stripTerminalEscapes(text2).replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
 }
 async function boundedRead(path4, limit, signal2) {
+  return (await readWindow(path4, limit, false, signal2)).bytes;
+}
+async function readWindow(path4, limit, partial, signal2) {
   signal2?.throwIfAborted();
   const file = await open(path4, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat5 = await file.stat();
     if (!stat5.isFile()) throw new Error("Only regular files can be previewed");
-    if (stat5.size > limit) throw new Error(`File exceeds the ${Math.round(limit / 1024 / 1024)} MiB preview limit`);
-    const buffer = Buffer.alloc(Math.min(stat5.size + 1, limit + 1));
+    if (!partial && stat5.size > limit) throw new Error(`File exceeds the ${Math.round(limit / 1024 / 1024)} MiB preview limit`);
+    const truncated = stat5.size > limit ? { bytesRead: limit, totalBytes: stat5.size } : void 0;
+    const buffer = Buffer.alloc(truncated ? limit : stat5.size + 1);
     let length = 0;
     while (length < buffer.length) {
       signal2?.throwIfAborted();
@@ -10095,14 +10130,35 @@ async function boundedRead(path4, limit, signal2) {
       if (!bytesRead) break;
       length += bytesRead;
     }
-    if (length > stat5.size || length > limit) throw new Error("File changed while reading; reload the preview");
-    return buffer.subarray(0, length);
+    if (length !== Math.min(stat5.size, limit)) throw new Error("File changed while reading; reload the preview");
+    return { bytes: buffer.subarray(0, length), truncated };
   } finally {
     await file.close();
   }
 }
 function markdownBlocks(source) {
-  const spans = [];
+  const blocks = [];
+  const fragments = [];
+  const pending = [];
+  let from = 0, copied = 0, text2 = "";
+  let widened;
+  function flush(to) {
+    text2 += source.slice(copied, to);
+    if (widened) {
+      const { by, lines } = widened;
+      text2 = text2.split("\n").map((line, index) => index && index < lines && line.trim() ? " ".repeat(by) + line : line).join("\n");
+      widened = void 0;
+    }
+    if (text2.trim()) {
+      const block2 = { kind: "text", text: text2 };
+      blocks.push(block2);
+      fragments.push({ block: block2, from, to });
+    }
+    for (const image2 of pending) blocks.push(image2);
+    pending.length = 0;
+    from = copied = to;
+    text2 = "";
+  }
   const usages = [];
   const prefix = /^[ \t]*(?:(?:>[ \t]?|(?:[-+*]|\d+[.)])[ \t]+)[ \t]*)*/gm;
   const positions = [];
@@ -10114,33 +10170,66 @@ function markdownBlocks(source) {
     normalized += stripped;
     for (let i = removed; i < line.length; i++) positions.push(match2.index + i);
   }
-  function recordImage(at2, stop2, target, alt) {
-    spans.push({ kind: "image", start: positions[at2], end: positions[stop2 - 1] + 1, target, alt });
+  function recordImage(at2, stop2, target, alt, standalone = false) {
+    text2 += source.slice(copied, positions[at2]);
+    copied = positions[stop2 - 1] + 1;
+    let label = safeText(alt).trim();
+    if (!label && target.length <= 2048 && !/^data:/i.test(target)) label = safeText(target.split(/[?#]/, 1)[0].split(/[\\/]/).pop() ?? "").trim();
+    label = label.replace(/\s+/g, " ") || "image";
+    pending.push({ kind: "image", target, alt: label });
+    if (!standalone) text2 += `\u25A3 ${label.replace(/[\\`*_[\]{}()<>|~!&:@$=]|(?<=www)\./gi, "\\$&")}`;
   }
   function recordUsage(at2, href, title) {
     usages.push({ start: positions[at2], href, title: title ?? null });
   }
-  function visit(tokens2, start, end) {
-    let cursor2 = start;
-    for (const token of tokens2) {
+  function visit(tokens2, start, end, group) {
+    let cursor = start;
+    const region = normalized.slice(start, end);
+    for (const [index, token] of tokens2.entries()) {
       const raw = token.raw?.replace(prefix, "");
       if (!raw) continue;
-      const at2 = normalized.indexOf(raw, cursor2);
-      if (at2 < cursor2 || at2 + raw.length > end) continue;
+      const at2 = start + region.indexOf(raw, cursor - start);
+      if (at2 < cursor) continue;
       const stop2 = at2 + raw.length;
-      cursor2 = stop2;
-      if (token.type === "image") recordImage(at2, stop2, token.href, token.text);
-      else if (token.type === "code" && token.lang?.trim() === "mermaid" && /^(?:\s|%%[^\n]*(?:\n|$))*pie(?:\s|$)/.test(token.text)) {
+      cursor = stop2;
+      if (token.type === "image") {
+        recordImage(at2, stop2, token.href, token.text);
+        continue;
+      }
+      if (group === "root" && token.type === "paragraph") {
+        const image2 = token.tokens?.find((child) => child.type === "image");
+        if (image2?.type === "image" && token.raw.trim() === image2.raw) {
+          recordImage(at2, stop2, image2.href, image2.text, true);
+          flush(copied);
+          continue;
+        }
+      } else if (token.type === "code" && token.lang?.trim() === "mermaid" && /^(?:\s|%%[^\n]*(?:\n|$))*pie(?:\s|$)/.test(token.text)) {
         const fence2 = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*\n {0,3}(`{3,}|~{3,})[ \t]*(?:\n|$)/.exec(raw);
         if (fence2 && fence2[1][0] === fence2[2][0] && fence2[2].length >= fence2[1].length) {
-          const from = positions[at2], to = positions[stop2 - 1] + 1;
-          spans.push({ kind: "pie", start: from, end: to, source: source.slice(from, to), pie: parseMarkdownPie(token.text) });
+          const begin = positions[at2], to = positions[stop2 - 1] + 1;
+          flush(begin);
+          blocks.push({ kind: "pie", source: source.slice(begin, to), pie: parseMarkdownPie(token.text) });
+          from = copied = to;
         }
       } else if (token.type === "link" && raw.startsWith("[") && raw.endsWith("]")) recordUsage(at2, token.href, token.title);
       if (token.type !== "code" && token.type !== "codespan" && token.type !== "html") {
         if ("tokens" in token && Array.isArray(token.tokens)) visit(token.tokens, at2, stop2);
-        if (token.type === "list") visit(token.items, at2, stop2);
+        if (token.type === "list") visit(token.items, at2, stop2, group === "root" ? token.start : void 0);
         if (token.type === "table") mapCells([...token.header, ...token.rows.flat()], at2, stop2);
+      }
+      if (group !== void 0 && pending.length) {
+        flush(positions[stop2 - 1] + 1);
+        if (typeof group === "number" && index + 1 < tokens2.length) {
+          const { raw: item } = tokens2[index + 1];
+          const marker = /^([ \t]*)(\d+)(?=[.)])/.exec(item);
+          if (marker) {
+            const number = String(group + index + 1);
+            text2 = marker[1] + number;
+            copied += marker[0].length;
+            const by = number.length - marker[2].length;
+            if (by > 0) widened = { by, lines: item.trimEnd().split("\n").length };
+          }
+        }
       }
     }
   }
@@ -10173,23 +10262,26 @@ function markdownBlocks(source) {
     }
   }
   function visitCell(tokens2, plain, base, map, start, end) {
-    let cursor2 = start;
+    let cursor = start;
     for (const token of tokens2) {
       const raw = token.raw;
       if (!raw) continue;
-      const at2 = plain.indexOf(raw, cursor2);
-      if (at2 < cursor2 || at2 + raw.length > end) continue;
+      const at2 = plain.indexOf(raw, cursor);
+      if (at2 < cursor || at2 + raw.length > end) continue;
       const stop2 = at2 + raw.length;
-      cursor2 = stop2;
-      if (token.type === "image") recordImage(base + map[at2], base + map[stop2], token.href, token.text);
-      else if (token.type === "link" && raw.startsWith("[") && raw.endsWith("]")) recordUsage(base + map[at2], token.href, token.title);
+      cursor = stop2;
+      if (token.type === "image") {
+        recordImage(base + map[at2], base + map[stop2], token.href, token.text);
+        continue;
+      } else if (token.type === "link" && raw.startsWith("[") && raw.endsWith("]")) recordUsage(base + map[at2], token.href, token.title);
       if (token.type !== "code" && token.type !== "codespan" && token.type !== "html") {
         if ("tokens" in token && Array.isArray(token.tokens)) visitCell(token.tokens, plain, base, map, at2, stop2);
       }
     }
   }
   const tokens = k.lexer(source);
-  visit(tokens, 0, normalized.length);
+  visit(tokens, 0, normalized.length, "root");
+  flush(source.length);
   const definitions = /* @__PURE__ */ new Map();
   for (const [name, link2] of Object.entries(tokens.links)) {
     const key = `${link2.href}\0${link2.title ?? ""}`;
@@ -10198,33 +10290,13 @@ function markdownBlocks(source) {
     if (group) group.push(line);
     else definitions.set(key, [line]);
   }
-  const blocks = [];
-  const fragments = [];
-  let cursor = 0;
-  for (const span of spans.sort((a, b) => a.start - b.start)) {
-    if (span.start < cursor) continue;
-    if (span.start > cursor) {
-      const block2 = { kind: "text", text: source.slice(cursor, span.start) };
-      blocks.push(block2);
-      fragments.push({ block: block2, from: cursor, to: span.start });
-    }
-    if (span.kind === "image") blocks.push({ kind: "image", target: span.target, alt: safeText(span.alt) });
-    else blocks.push({ kind: "pie", source: span.source, pie: span.pie });
-    cursor = span.end;
-  }
-  if (cursor < source.length) {
-    const block2 = { kind: "text", text: source.slice(cursor) };
-    blocks.push(block2);
-    fragments.push({ block: block2, from: cursor, to: source.length });
-  }
-  const sortedUsages = usages.sort((a, b) => a.start - b.start);
   let usageCursor = 0;
   let budget = REFERENCE_BUDGET;
-  for (const { block: block2, from, to } of fragments) {
+  for (const { block: block2, from: from2, to } of fragments) {
     const used = /* @__PURE__ */ new Set();
-    while (usageCursor < sortedUsages.length && sortedUsages[usageCursor].start < from) usageCursor++;
-    for (let i = usageCursor; i < sortedUsages.length && sortedUsages[i].start < to; i++) {
-      used.add(`${sortedUsages[i].href}\0${sortedUsages[i].title ?? ""}`);
+    while (usageCursor < usages.length && usages[usageCursor].start < to) {
+      const usage = usages[usageCursor++];
+      if (usage.start >= from2) used.add(`${usage.href}\0${usage.title ?? ""}`);
     }
     if (!used.size) continue;
     const lines = [];
@@ -10246,28 +10318,30 @@ async function loadDocument(path4, signal2) {
   if (isImagePath(path4)) return { kind: "image", path: path4, image: await loadImage(pathToFileURL(path4).href, dirname(path4), false, signal2) };
   const extension = extname(path4).toLowerCase();
   if (extension === ".pdf") {
-    await checkPdf(path4, signal2);
-    const info = await run("pdfinfo", [path4], signal2);
-    const pages = Number(/^Pages:\s+(\d+)/m.exec(info)?.[1]);
-    if (!Number.isSafeInteger(pages) || pages < 1) throw new Error("Could not read PDF page count (encrypted or invalid PDF)");
-    return { kind: "pdf", path: path4, pages };
+    const { pageCount } = await renderPage(path4, 1, 16, signal2);
+    return { kind: "pdf", path: path4, pages: pageCount };
   }
-  const bytes = await boundedRead(path4, TEXT_LIMIT, signal2);
-  if (bytes.includes(0)) return { kind: "binary", path: path4, bytes };
+  const { bytes, truncated } = await readWindow(path4, TEXT_LIMIT, true, signal2);
+  if (bytes.includes(0)) return { kind: "binary", path: path4, bytes, truncated };
   let decoded;
   try {
-    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: !!truncated });
   } catch {
-    return { kind: "binary", path: path4, bytes };
+    return { kind: "binary", path: path4, bytes, truncated };
   }
   const plain = stripTerminalEscapes(decoded);
-  if (/[\x01-\x08\x0e-\x1f\x7f-\x9f]/.test(plain)) return { kind: "binary", path: path4, bytes };
-  const source = plain.replace(/\r\n?/g, "\n").replace(/[\x0b\x0c]/g, "");
+  if (/[\x01-\x08\x0e-\x1f\x7f-\x9f]/.test(plain)) return { kind: "binary", path: path4, bytes, truncated };
+  let source = plain.replace(/\r\n?/g, "\n").replace(/[\x0b\x0c]/g, "");
+  if (truncated) {
+    const newline2 = source.lastIndexOf("\n");
+    if (newline2 >= 0) source = source.slice(0, newline2 + 1);
+  }
   const markdown = [".md", ".markdown", ".mdown", ".mkd"].includes(extension);
   return {
     kind: markdown ? "markdown" : "text",
     path: path4,
     source,
+    truncated,
     language: extension.slice(1),
     blocks: markdown ? markdownBlocks(source) : [{ kind: "text", text: source }]
   };
@@ -10295,7 +10369,7 @@ async function remoteImage(url, signal2) {
   }
   return Buffer.concat(chunks);
 }
-async function loadImage(target, baseDir, allowRemote, signal2) {
+async function loadImage(target, baseDir, allowRemote, signal2, retain = false) {
   let bytes;
   if (/^https?:\/\//i.test(target)) {
     if (!allowRemote) throw new Error("Remote image not fetched; press f to allow remote images for this preview");
@@ -10317,7 +10391,7 @@ async function loadImage(target, baseDir, allowRemote, signal2) {
     }
     bytes = await boundedRead(resolve2(baseDir, path4), IMAGE_LIMIT, signal2);
   }
-  return decodeImage(bytes, target.startsWith("data:") ? "embedded image" : target, signal2);
+  return decodeImage(bytes, target.startsWith("data:") ? "embedded image" : target, signal2, retain);
 }
 function run(command, args, signal2) {
   const { promise, resolve: resolveResult, reject } = Promise.withResolvers();
@@ -10336,7 +10410,7 @@ function run(command, args, signal2) {
   });
   child.once("close", () => {
     if (failure?.code === "ENOENT") {
-      const poppler = command === "pdfinfo" || command === "pdftoppm" || command === "pdftotext";
+      const poppler = command === "pdftotext";
       reject(new Error(`${command} is missing${poppler ? ". Install Poppler (brew install poppler / apt install poppler-utils)." : ""}`));
     } else if (failure) reject(new Error(safeText(failure.message)));
     else resolveResult(output);
@@ -10356,17 +10430,38 @@ async function checkPdf(path4, signal2) {
     await file.close();
   }
 }
+var rendering = Promise.resolve();
+async function renderPage(path4, page, longSide, signal2) {
+  await checkPdf(path4, signal2);
+  signal2?.throwIfAborted();
+  const { promise, reject } = Promise.withResolvers();
+  let abandoned = false;
+  const stop2 = (reason) => {
+    abandoned = true;
+    reject(reason);
+  };
+  const abort = () => stop2(signal2?.reason);
+  signal2?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(() => stop2(new Error("PDF render timed out after 20 seconds")), 2e4);
+  const render = rendering.then(() => abandoned ? promise : renderPdfPage(path4, page, longSide));
+  rendering = render.catch(() => {
+  });
+  try {
+    return await Promise.race([render, promise]);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ERR_PDF_LOAD") {
+      throw new Error("Cannot load encrypted or invalid PDF", { cause: error });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal2?.removeEventListener("abort", abort);
+  }
+}
 async function loadPdfPage(path4, page, signal2) {
   if (!Number.isSafeInteger(page) || page < 1) throw new Error("Invalid PDF page number");
-  await checkPdf(path4, signal2);
-  const dir = await mkdtemp(join2(tmpdir(), "pi-view-"));
-  try {
-    const prefix = join2(dir, "page");
-    await run("pdftoppm", ["-f", String(page), "-l", String(page), "-singlefile", "-scale-to", "2400", "-png", path4, prefix], signal2);
-    return decodeImage(await boundedRead(`${prefix}.png`, IMAGE_LIMIT, signal2), `${path4} \xB7 page ${page}`, signal2);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const { png, width, height } = await renderPage(path4, page, 2400, signal2);
+  return { data: Buffer.from(png.buffer, png.byteOffset, png.byteLength), width, height, label: `${path4} \xB7 page ${page}` };
 }
 async function pdfText(path4, signal2) {
   await checkPdf(path4, signal2);
@@ -10374,7 +10469,7 @@ async function pdfText(path4, signal2) {
 }
 async function mediaDiagnostics() {
   const node = process.env.PI_VIEW_NODE || (process.versions.bun ? "node" : process.execPath);
-  return Promise.all([["pdfinfo"], ["pdftoppm"], ["pdftotext"], [node, "Node image worker"]].map(async ([command, label]) => {
+  return Promise.all([["pdftotext"], [node, "Node image worker"]].map(async ([command, label]) => {
     try {
       await run(command, label ? ["--version"] : ["-v"]);
       return `${label ?? command}: available`;
@@ -10385,10 +10480,29 @@ async function mediaDiagnostics() {
 }
 
 // src/viewer.ts
-import { unwatchFile, watchFile } from "node:fs";
-import { lstat as lstat2, mkdir, rename, rm as rm2, stat as stat2, writeFile } from "node:fs/promises";
-import { basename as basename2, dirname as dirname3, extname as extname3, join as join4 } from "node:path";
+import { lstat as lstat2, mkdir, rename, rm, stat as stat2, writeFile } from "node:fs/promises";
+import { basename as basename3, dirname as dirname4, extname as extname3, isAbsolute as isAbsolute2, join as join4, relative as relative2, sep as sep3 } from "node:path";
+import { pathToFileURL as pathToFileURL2 } from "node:url";
 import { stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
+
+// node_modules/@oh-my-pi/pi-utils/src/format.ts
+var SEC = 1e3;
+var MIN = 60 * SEC;
+var HOUR = 60 * MIN;
+var DAY = 24 * HOUR;
+var BYTE_UNITS = ["KB", "MB", "GB"];
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes}B`;
+  let value = bytes / 1024;
+  let unit = 0;
+  while (unit < BYTE_UNITS.length - 1 && Number(value.toFixed(1)) >= 1024) {
+    value /= 1024;
+    unit++;
+  }
+  return `${value.toFixed(1)}${BYTE_UNITS[unit]}`;
+}
+
+// src/viewer.ts
 import { markdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
 
 // src/line-input.ts
@@ -10496,23 +10610,231 @@ var LineInput = class {
   }
 };
 
-// src/file-details.ts
-import { lstat } from "node:fs/promises";
-import { extname as extname2 } from "node:path";
+// src/keys.ts
+var bind = (keys, help) => ({ keys: keys.split(" "), help });
+var VIEW = {
+  back: bind("q escape", "Back one level; close only at the outermost view"),
+  close: bind("ctrl+c", "Close immediately (Esc or C-g cancels a prompt)"),
+  up: bind("up k", "Scroll up"),
+  down: bind("down j", "Scroll down"),
+  pageUp: bind("pageUp", "Previous screen"),
+  pageDown: bind("pageDown space", "Next screen"),
+  left: bind("left h", "Scroll long lines left when wrapping is off"),
+  right: bind("right l", "Scroll long lines right when wrapping is off"),
+  home: bind("home", "Start of text"),
+  end: bind("end", "End of text"),
+  search: bind("/ ctrl+s ctrl+r", "Search; in the prompt Tab or C-s: next, C-r: previous"),
+  next: bind("tab n", "Next search match (wraps)"),
+  previous: bind("p", "Previous search match (wraps)"),
+  select: bind("v", "Select source lines (Markdown switches to its source)"),
+  reference: bind("y", "Put path:lines in the input box; it is never sent"),
+  changes: bind("c", "Changes against HEAD, or back to the file"),
+  wrap: bind("w", "Toggle line wrapping"),
+  numbers: bind("#", "Toggle source line numbers (remembered)"),
+  source: bind("s", "Markdown source / PDF extracted text"),
+  edit: bind("e", "Edit in Emacs (C-x C-s saves, C-x C-c returns)"),
+  shell: bind("!", "Shell in the right pane, focused immediately"),
+  mindmap: bind("x", "Mind map of a Markdown file (q / Esc returns)"),
+  image: bind("enter i", "Focus the first visible Markdown image"),
+  leave: bind("b", "Return from an image, help or diagnostics"),
+  remote: bind("f", "Ask to fetch remote Markdown images"),
+  reload: bind("r", "Reload (source file changes also reload)"),
+  browse: bind("o", "Browse the current file's directory"),
+  help: bind("?", "This help"),
+  diagnostics: bind("d", "Terminal capabilities and PDF text support")
+};
+var IMAGE = {
+  zoomIn: bind("+ =", "Zoom in"),
+  zoomOut: bind("-", "Zoom out"),
+  fit: bind("0", "Fit to the window"),
+  actual: bind("1", "Actual raster size"),
+  previous: bind("[ pageUp", "Previous directory image (wraps) or PDF page"),
+  next: bind("] pageDown", "Next directory image (wraps) or PDF page"),
+  page: bind("g", "Jump to a PDF page")
+};
+var LIST = {
+  open: bind("enter right l", "Open the selected file or directory"),
+  parent: bind("left h backspace ^", "Parent directory (the child stays selected)"),
+  next: bind("down j n", "Next entry"),
+  previous: bind("up k p", "Previous entry"),
+  changes: bind("c", "Only files changed against HEAD, or everything"),
+  reference: bind("y", "Put the selected path in the input box"),
+  newFile: bind("a", "New file"),
+  newDirectory: bind("A +", "New directory"),
+  rename: bind("R", "Rename the selected entry"),
+  remove: bind("D delete", "Delete the selected entry (asks first)"),
+  refresh: bind("g r", "Re-read the directory"),
+  filter: bind("/ ctrl+s ctrl+r", "Filter by name")
+};
+function pressed(binding, id, text2) {
+  return binding.keys.some((key) => key === (key.length === 1 ? text2 : id));
+}
+var NAMES = {
+  escape: "Esc",
+  up: "\u2191",
+  down: "\u2193",
+  left: "\u2190",
+  right: "\u2192",
+  pageUp: "PgUp",
+  pageDown: "PgDn",
+  home: "Home",
+  end: "End",
+  enter: "Enter",
+  tab: "Tab",
+  space: "Space",
+  backspace: "Backspace",
+  delete: "Delete"
+};
+var keyLabel = (key) => NAMES[key] ?? key.replace(/^ctrl\+/, "C-");
+function hint(text2, ...bindings) {
+  return `${bindings.map((binding) => keyLabel(binding.keys[0])).join("/")}: ${text2}`;
+}
+var section = (bindings) => Object.values(bindings).map(({ keys, help }) => `${keys.map(keyLabel).join("  ").padEnd(26)} ${help}`).join("\n");
+var HELP = `omp-view \u2014 local previews; nothing is sent to the model
 
-// node_modules/@oh-my-pi/pi-utils/src/format.ts
-var SEC = 1e3;
-var MIN = 60 * SEC;
-var HOUR = 60 * MIN;
-var DAY = 24 * HOUR;
-function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes}B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`;
+/view <path> or /v <path>    Tab completes files and directories
+/view <path>:<line>        Open at a line (a PDF page for PDFs)
+/view or /v                Quick Open: recent files, paths, fuzzy file names
+Cmd+P / Ctrl+P on Windows   Quick Open (inside omp-view, Ctrl+P moves up)
+/view --diagnostics        Terminal capabilities and PDF text support
+
+Emacs chords act as the keys they name on every omp-view screen:
+C-p C-n C-b C-f = Up Down Left Right \xB7 M-v C-v = PgUp PgDn \xB7 M-< M-> = Home End
+(Alt/Meta chords need Option sent as Alt in macOS terminals.)
+
+${section(VIEW)}
+
+Selecting lines: \u2191 \u2193 PgUp PgDn Home End extend, y inserts the reference, v / Esc cancels.
+Shell: C-x then o, or F6, switches sides (tmux: prefix then o).
+VIEW_PATH is the selected entry or previewed file.
+
+On an image or PDF page (arrows / hjkl pan):
+${section(IMAGE)}
+
+In a directory (/view <dir>, or o), like Emacs Dired:
+${section(LIST)}
+
+PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
+Images are bounded to 4096px per side; actual size uses that raster.
+PDF pages render natively; extracted text needs Poppler's pdftotext. Scans have no text without OCR.
+Files over 2 MiB show their beginning only; the title says how much.
+Binary files show byte offsets, hex bytes and printable ASCII side by side.
+HTML opens as source only. Scripts never run; remote images are not fetched automatically.
+Quick Open: arrows or C-p/C-n select, Tab completes, Enter opens; Esc clears then closes.
+PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
+Ghostty forwarding if needed: keybind = super+p=csi:112;9u
+PI_VIEW_IMAGES=off forces text/path fallbacks.`;
+
+// src/changes.ts
+import { execFile as execFile2 } from "node:child_process";
+import { realpath } from "node:fs/promises";
+import { basename, dirname as dirname2, isAbsolute, join as join2, relative, resolve as resolve3, sep as sep2 } from "node:path";
+import { vcsDiscover } from "@oh-my-pi/pi-natives";
+var MAX_BYTES = 2 * 1024 * 1024;
+var CONFLICTS = ["DD", "AU", "UD", "UA", "DU", "AA", "UU"];
+function changeKind(xy) {
+  if (CONFLICTS.includes(xy)) return "conflicted";
+  if (xy === "??") return "untracked";
+  if (xy.includes("D")) return "deleted";
+  if (xy.includes("R")) return "renamed";
+  if (xy.includes("A") || xy.includes("C")) return "added";
+  return "modified";
+}
+function parseStatus(status) {
+  const records = status.split("\0");
+  const entries = [];
+  for (let i = 0; i < records.length - 1; i++) {
+    const xy = records[i].slice(0, 2);
+    const relative5 = records[i].slice(3);
+    entries.push(/[RC]/.test(xy) ? { xy, relative: relative5, previous: records[++i] } : { xy, relative: relative5 });
+  }
+  return entries;
+}
+async function below(root, directory) {
+  const local = relative(root, directory);
+  return local === ".." || local.startsWith(`..${sep2}`) || isAbsolute(local) ? relative(root, await realpath(directory)) : local;
+}
+async function listChanges(path4, signal2) {
+  signal2?.throwIfAborted();
+  const directory = resolve3(path4);
+  const repo = vcsDiscover(directory);
+  if (!repo) return void 0;
+  const root = repo.root();
+  const jj = repo.asJj();
+  const base = await below(root, directory);
+  if (jj) await jj.changedFiles([], true, signal2);
+  const status = await repo.statusPorcelain({ untracked: "all", nulTerminated: true }, signal2);
+  const files = parseStatus(status).map(({ xy, relative: name, previous }) => {
+    const kind = changeKind(xy);
+    const staged = !jj && kind !== "conflicted" && xy[0] !== " " && xy[0] !== "?";
+    return {
+      path: join2(directory, relative(base, name)),
+      relative: name,
+      kind,
+      staged,
+      unstaged: !!jj || kind === "conflicted" || xy[1] !== " ",
+      ...previous !== void 0 && { previous }
+    };
+  });
+  files.sort((a, b) => a.relative < b.relative ? -1 : a.relative > b.relative ? 1 : 0);
+  return { root, files };
+}
+function cliDiff(cwd, command, args, signal2) {
+  const { promise, resolve: resolve6, reject } = Promise.withResolvers();
+  execFile2(command, args, { cwd, signal: signal2, maxBuffer: MAX_BYTES, encoding: "buffer" }, (error, stdout) => {
+    if (error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
+      reject(new Error("Diff exceeds the 2 MiB preview limit"));
+    } else if (error && !(error.code === 1 && args.includes("--no-index"))) {
+      reject(error);
+    } else {
+      resolve6(stdout.toString("utf8"));
+    }
+  });
+  return promise;
+}
+async function fileDiff(file, signal2) {
+  signal2?.throwIfAborted();
+  const repo = vcsDiscover(dirname2(file));
+  if (!repo) return "";
+  const root = repo.root();
+  const name = join2(await below(root, dirname2(file)), basename(file)).split(sep2).join("/");
+  let patch;
+  if (repo.asJj()) {
+    patch = await cliDiff(root, "jj", ["diff", "--git", "--color=never", "--", `root-file:${JSON.stringify(name)}`], signal2);
+  } else {
+    const files = [`:(literal)${name}`];
+    const status = await repo.statusPorcelain({ untracked: "all", nulTerminated: true, pathspecs: files }, signal2);
+    if (!status) return "";
+    const xy = status.slice(0, 2);
+    let args;
+    if (xy === "??" || !await repo.headId(signal2)) {
+      if (xy[1] === "D") return "";
+      args = ["--no-index", "--", "/dev/null", name === "-" ? "./-" : name];
+    } else {
+      if (changeKind(xy) === "added") {
+        const all = parseStatus(await repo.statusPorcelain({ untracked: "no", nulTerminated: true }, signal2));
+        const previous = all.find((entry) => entry.relative === name)?.previous;
+        if (previous !== void 0) files.push(`:(literal)${previous}`);
+      }
+      args = ["--find-renames", "HEAD", "--", ...files];
+    }
+    patch = await cliDiff(root, "git", [
+      "-c",
+      "diff.autoRefreshIndex=false",
+      "--no-optional-locks",
+      "diff",
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      ...args
+    ], signal2);
+  }
+  return patch.match(/^Binary files .* differ$/m)?.[0] ?? patch;
 }
 
 // src/file-details.ts
+import { lstat } from "node:fs/promises";
+import { extname as extname2 } from "node:path";
 var unavailable = "\u2014";
 function fileType(name) {
   const extension = extname2(name).slice(1);
@@ -10726,20 +11048,317 @@ function createTerminalImage(png, widthCells, heightCells, label) {
   };
 }
 
+// src/preview-images.ts
+var PREFETCH_DELAY_MS = 150;
+var PreviewImages = class {
+  constructor(owner, theme) {
+    this.owner = owner;
+    this.theme = theme;
+  }
+  owner;
+  theme;
+  remoteAllowed = false;
+  frames = /* @__PURE__ */ new Map();
+  sources = /* @__PURE__ */ new Map();
+  // Retain geometry after pixel-cache eviction so scrolling keeps block heights stable.
+  dimensions = /* @__PURE__ */ new Map();
+  jobs = Promise.resolve();
+  requested = /* @__PURE__ */ new Set();
+  used = /* @__PURE__ */ new Set();
+  // Part of every frame's transform: a reload redraws all frames in place.
+  revision = 0;
+  prefetching;
+  invalidate() {
+    for (const frame of this.frames.values()) frame.component?.invalidate();
+  }
+  clearFrames() {
+    this.cancelPrefetch();
+    for (const frame of this.frames.values()) this.dropFrame(frame);
+    this.frames.clear();
+  }
+  /** Forget everything about the previous document. */
+  clear() {
+    this.clearFrames();
+    this.dropSources();
+    this.dimensions.clear();
+  }
+  /** Read every image again, keeping the current pixels and heights until replacements arrive; heights only for `targets`, if given. */
+  refresh(targets) {
+    if (targets) {
+      for (const target of this.dimensions.keys()) if (!targets.has(target)) this.dimensions.delete(target);
+    }
+    this.revision++;
+    this.cancelPrefetch();
+    this.dropSources();
+  }
+  put(target, image2) {
+    this.sources.set(target, { abort: new AbortController(), image: image2 });
+  }
+  dropSources() {
+    for (const source of this.sources.values()) source.abort.abort();
+    this.sources.clear();
+  }
+  dropFrame(frame) {
+    frame.abort.abort();
+    frame.component?.dispose();
+    frame.retired?.dispose();
+  }
+  beginRender() {
+    this.requested.clear();
+    this.used.clear();
+  }
+  /** Release whatever the finished render no longer shows. */
+  endRender() {
+    for (const [key, frame] of this.frames) if (!this.used.has(key)) {
+      this.dropFrame(frame);
+      this.frames.delete(key);
+    }
+    for (const [target, source] of this.sources) {
+      if (source.promise && !this.requested.has(target)) {
+        source.abort.abort();
+        this.sources.delete(target);
+      }
+    }
+  }
+  inlineSize(target, width, maxRows, cap) {
+    const image2 = this.dimensions.get(target);
+    if (!image2 || !cap.protocol || width < 5 || !this.remoteAllowed && /^https?:\/\//i.test(target)) {
+      return { widthPx: 1, rows: 1 };
+    }
+    const maxWidthPx = Math.min(4096, Math.max(1, Math.floor((width - 2) * cap.cellWidth)));
+    const scale = Math.min(1, maxWidthPx / image2.width, maxRows * cap.cellHeight / image2.height);
+    const pixelWidth = Math.max(1, Math.round(image2.width * scale));
+    const pixelHeight = Math.max(1, Math.round(image2.height * scale));
+    return {
+      widthPx: Math.min(maxWidthPx, Math.floor(Math.ceil(pixelWidth / cap.cellWidth) * cap.cellWidth)),
+      rows: Math.max(1, Math.min(maxRows, Math.ceil(pixelHeight / cap.cellHeight)))
+    };
+  }
+  source(target) {
+    const known = this.sources.get(target);
+    if (known?.image) return Promise.resolve(known.image);
+    if (known?.error) return Promise.reject(new Error(known.error));
+    if (known?.promise) return known.promise;
+    const source = { abort: new AbortController() };
+    this.sources.set(target, source);
+    const { signal: signal2 } = source.abort;
+    const load = this.jobs.then(() => {
+      signal2.throwIfAborted();
+      return this.owner.load(target, signal2, false);
+    });
+    source.promise = load.then((image2) => {
+      source.image = image2;
+      source.promise = void 0;
+      if (this.sources.get(target) === source) {
+        const previous = this.dimensions.get(target);
+        if (previous?.width !== image2.width || previous?.height !== image2.height) {
+          this.dimensions.set(target, { width: image2.width, height: image2.height });
+          this.owner.resized();
+        }
+      }
+      const completed = [...this.sources].filter(([, entry]) => entry.image);
+      for (const [key] of completed.slice(0, Math.max(0, completed.length - 4))) this.sources.delete(key);
+      return image2;
+    }, (error) => {
+      source.error = safeText(error.message);
+      source.promise = void 0;
+      throw error;
+    });
+    this.jobs = source.promise.catch(() => {
+    });
+    return source.promise;
+  }
+  /** Rows for one image. `view` is set when the image has the whole body and accepts zoom and pan. */
+  lines(target, band, view) {
+    this.requested.add(target);
+    const { width, fullRows, top, rows } = band;
+    const cap = capabilities();
+    const label = safeText(target.startsWith("data:") ? "embedded image" : target).replace(/[\n\t]/g, " ");
+    const blank = Array(rows - 1).fill("");
+    if (!cap.protocol || width < 5) return [truncateToWidth(this.theme.fg("muted", `[${label}] \u2014 terminal images unavailable; d: diagnostics`), width), ...blank];
+    const key = [target, width, fullRows, top, rows, cap.protocol, cap.cellWidth, cap.cellHeight, !!view].join("|");
+    const transform = `${this.revision}|${view ? `${view.zoom}|${view.actualSize}|${view.panX}|${view.panY}` : "fit"}`;
+    this.used.add(key);
+    let frame = this.frames.get(key);
+    if (!frame) this.frames.set(key, frame = { abort: new AbortController() });
+    if (frame.rendered !== transform && !frame.pending) this.startRender(key, frame, transform, target, label, band, cap, view);
+    if (frame.component) {
+      const lines = frame.component.render(width);
+      const retired = frame.retired;
+      if (retired) {
+        frame.retired = void 0;
+        queueMicrotask(() => retired.dispose());
+      }
+      return [...lines.slice(0, rows), ...Array(Math.max(0, rows - lines.length)).fill("")];
+    }
+    const status = frame.error ? ` \u2014 ${frame.error}` : " \u2014 loading\u2026";
+    return [truncateToWidth(this.theme.fg("muted", `[${label}]${status}`.replace(/[\n\t]/g, " ")), width), ...blank];
+  }
+  rasterOptions({ width, fullRows, top, rows }, cap, view) {
+    return {
+      widthPx: Math.max(1, Math.floor((width - 2) * cap.cellWidth)),
+      heightPx: Math.max(1, Math.floor(fullRows * cap.cellHeight)),
+      zoom: view?.zoom ?? 1,
+      actualSize: view?.actualSize ?? false,
+      withoutEnlargement: !view,
+      panX: view?.panX ?? 0.5,
+      panY: view?.panY ?? 0.5,
+      cropTopPx: Math.floor(top * cap.cellHeight),
+      cropHeightPx: Math.max(1, Math.floor(rows * cap.cellHeight))
+    };
+  }
+  startRender(key, frame, transform, target, label, band, cap, view) {
+    this.cancelPrefetch();
+    if (frame.error) this.owner.retrying(frame.error);
+    frame.error = void 0;
+    frame.pending = transform;
+    const { signal: signal2 } = frame.abort;
+    const revision = this.revision;
+    const stale = () => signal2.aborted || revision !== this.revision;
+    const options = this.rasterOptions(band, cap, view);
+    void this.source(target).then((image2) => {
+      if (!view) {
+        const size = this.inlineSize(target, band.width, band.maxRows, cap);
+        if (size.rows !== band.fullRows) return;
+        options.widthPx = size.widthPx;
+      }
+      return renderRaster(image2, options, signal2);
+    }).then((png) => {
+      if (!png || stale()) return;
+      const component = createTerminalImage(png, band.width - 2, band.rows, label);
+      frame.retired?.dispose();
+      frame.retired = frame.component;
+      frame.component = component;
+      frame.rendered = transform;
+    }).catch((error) => {
+      if (stale()) return;
+      if (!frame.rendered?.startsWith(`${revision}|`)) {
+        frame.component?.dispose();
+        frame.component = void 0;
+      }
+      frame.error = safeText(error.message);
+      frame.rendered = transform;
+      this.owner.failed(frame.error);
+    }).finally(() => {
+      frame.pending = void 0;
+      if (this.frames.get(key) === frame) this.owner.redraw();
+    });
+  }
+  cancelPrefetch() {
+    if (!this.prefetching || this.prefetching.done) return;
+    clearTimeout(this.prefetching.timer);
+    this.prefetching.abort.abort();
+    this.prefetching = void 0;
+  }
+  /**
+   * Once the visible image is settled, decode and fit the likely next ones.
+   * Replies stay in the worker client's bounded cache, keyed by the bytes read,
+   * so opening a neighbour still reads its current file. No targets: stop.
+   */
+  prefetch(targets, band) {
+    if (!band || !targets.length) {
+      this.cancelPrefetch();
+      return;
+    }
+    const cap = capabilities();
+    if (!cap.protocol || band.width < 5) return;
+    for (const frame of this.frames.values()) if (frame.pending || !frame.component) return;
+    const key = [...targets, band.width, band.rows, cap.cellWidth, cap.cellHeight, this.revision].join("\0");
+    if (this.prefetching?.key === key) return;
+    this.cancelPrefetch();
+    const abort = new AbortController();
+    const options = this.rasterOptions(band, cap, { zoom: 1, actualSize: false, panX: 0.5, panY: 0.5 });
+    const next = { key, abort, done: false, timer: setTimeout(async () => {
+      for (const target of targets) {
+        try {
+          await renderRaster(await this.owner.load(target, abort.signal, true), options, abort.signal, true);
+        } catch {
+          if (abort.signal.aborted) return;
+        }
+      }
+      next.done = true;
+    }, PREFETCH_DELAY_MS) };
+    next.timer.unref();
+    this.prefetching = next;
+  }
+};
+
+// src/progressive-highlight.ts
+var MAX_LINES = 100;
+var MAX_CHARS = 4096;
+var ProgressiveHighlight = class {
+  rows = [];
+  timer;
+  constructor(source, language, theme, onChunk) {
+    if (!language) return;
+    const stream = new Highlighter(language);
+    if (!stream.supported) return;
+    let offset = 0;
+    const advance = () => {
+      const start = this.rows.length;
+      const from = offset;
+      let stopped = false;
+      for (let count = 0; count < MAX_LINES && offset < source.length; count++) {
+        const newline2 = source.indexOf("\n", offset);
+        const end = newline2 < 0 ? source.length : newline2;
+        if (end - offset > 2048) {
+          stopped = true;
+          break;
+        }
+        const next = newline2 < 0 ? end : end + 1;
+        if (next - from > MAX_CHARS) break;
+        offset = next;
+      }
+      if (offset > from) {
+        for (const spans of stream.push(source.slice(from, offset))) this.rows.push(renderSpans(spans, theme));
+      }
+      if (offset === source.length) {
+        for (const spans of stream.finish()) this.rows.push(renderSpans(spans, theme));
+      }
+      if (stopped || offset === source.length) this.timer = void 0;
+      if (this.rows.length > start) onChunk(start, this.rows.length);
+      if (this.timer) this.timer = setTimeout(advance, 1).unref();
+    };
+    this.timer = setTimeout(advance, 1).unref();
+  }
+  line(index) {
+    return this.rows[index];
+  }
+  dispose() {
+    clearTimeout(this.timer);
+    this.timer = void 0;
+  }
+};
+
+// src/watch.ts
+import { unwatchFile, watchFile } from "node:fs";
+function watchPath(path4, onChange) {
+  let timer;
+  const listener = () => {
+    clearTimeout(timer);
+    timer = setTimeout(onChange, 200);
+  };
+  watchFile(path4, { interval: 250 }, listener);
+  return () => {
+    unwatchFile(path4, listener);
+    clearTimeout(timer);
+  };
+}
+
 // src/emacs.ts
 import { spawn as spawn2 } from "node:child_process";
 function runEmacs(path4, command = "emacs") {
-  const { promise, resolve: resolve4 } = Promise.withResolvers();
+  const { promise, resolve: resolve6 } = Promise.withResolvers();
   const child = spawn2(command, ["-nw", path4], { stdio: "inherit" });
-  child.once("error", (error) => resolve4(error.code === "ENOENT" ? "Emacs not found on PATH \u2014 install it (e.g. brew install emacs), then press e again" : `Emacs failed to start: ${error.message}`));
-  child.once("exit", (code2, signal2) => resolve4(code2 === 0 ? void 0 : `Emacs exited with ${signal2 ?? `code ${code2}`}`));
+  child.once("error", (error) => resolve6(error.code === "ENOENT" ? "Emacs not found on PATH \u2014 install it (e.g. brew install emacs), then press e again" : `Emacs failed to start: ${error.message}`));
+  child.once("exit", (code2, signal2) => resolve6(code2 === 0 ? void 0 : `Emacs exited with ${signal2 ?? `code ${code2}`}`));
   return promise;
 }
 
 // src/shell.ts
-import { execFile as execFile2 } from "node:child_process";
+import { execFile as execFile3 } from "node:child_process";
 import { promisify } from "node:util";
-var execFileAsync = promisify(execFile2);
+var execFileAsync = promisify(execFile3);
 async function splitShell(pane, cwd, viewPath, columns) {
   const shell = process.env.SHELL || "/bin/sh";
   const args = [
@@ -12014,7 +12633,7 @@ function startShellPane(cwd, selected, cols, rows, redraw, onExit) {
 import { randomInt as randomInt2 } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir as homedir2 } from "node:os";
-import { basename, dirname as dirname2, join as join3 } from "node:path";
+import { basename as basename2, dirname as dirname3, join as join3 } from "node:path";
 var SAVE_DELAY_MS = 250;
 var stateFile;
 var pendingValue;
@@ -12032,9 +12651,9 @@ function readLineNumbers(file = getStateFile()) {
   }
 }
 function writeLineNumbers(file, value) {
-  const directory = dirname2(file);
+  const directory = dirname3(file);
   mkdirSync(directory, { recursive: true });
-  const temp = join3(directory, `.${basename(file)}.${process.pid}.${randomInt2(1e9)}.tmp`);
+  const temp = join3(directory, `.${basename2(file)}.${process.pid}.${randomInt2(1e9)}.tmp`);
   try {
     writeFileSync(temp, `${JSON.stringify({ lineNumbers: value })}
 `);
@@ -12061,6 +12680,8 @@ function flushLineNumbersSave() {
 }
 
 // src/viewer.ts
+var SYNC_HIGHLIGHT_LIMIT = 1e5;
+var CHANGE_LETTERS = { modified: "M", added: "A", deleted: "D", renamed: "R", untracked: "?", conflicted: "U" };
 var LANGUAGE_ALIASES = {
   ts: "typescript",
   mts: "typescript",
@@ -12106,7 +12727,7 @@ var LANGUAGE_ALIASES = {
   patch: "diff"
 };
 function languageFromPath(path4) {
-  const name = basename2(path4).toLowerCase();
+  const name = basename3(path4).toLowerCase();
   if (name === ".env" || name.startsWith(".env.")) return "env";
   if (name === "dockerfile" || name.startsWith("dockerfile.") || name === "containerfile") return "dockerfile";
   if (name === "cmakelists.txt") return "cmake";
@@ -12117,8 +12738,27 @@ function languageFromPath(path4) {
 function isGalleryEntry(entry) {
   return !entry.directory && isImagePath(entry.name);
 }
-function markdownSourceUnits(source) {
+function changedEntries({ files }, directory) {
+  return files.flatMap((change) => {
+    const name = relative2(directory, change.path);
+    return name.startsWith(`..${sep3}`) ? [] : [{ name, path: change.path, directory: false, change }];
+  });
+}
+function lastLine(units) {
+  return units.length - (units.length > 1 && !units[units.length - 1].content ? 2 : 1);
+}
+function lineAtRow(units, row) {
+  return Math.max(0, units.findLastIndex((unit) => unit.spans[0].row <= row));
+}
+function imageTargets(blocks) {
+  return new Set(blocks.flatMap((block2) => block2.kind === "image" ? block2.target : block2.kind === "pie" && block2.pie ? pieImageTarget(block2.pie) : []));
+}
+var parsedUnits = /* @__PURE__ */ new WeakMap();
+function markdownSourceUnits(block2) {
+  const parsed = parsedUnits.get(block2);
+  if (parsed) return parsed;
   const units = [];
+  parsedUnits.set(block2, units);
   let content = "";
   const flush = () => {
     const text2 = content.replace(/\s+/g, " ").trim();
@@ -12155,102 +12795,58 @@ function markdownSourceUnits(source) {
       }
     }
   };
-  for (const token of Tn(source)) {
+  for (const token of Tn(block2.text)) {
     walk([token]);
     flush();
   }
   return units;
 }
-var HELP = `omp-view \u2014 local previews; nothing is sent to the model
-
-/view <path> or /v <path>    Tab completes files and directories
-/view or /v                Quick Open: recent session files and paths
-Cmd+P / Ctrl+P on Windows   Quick Open (inside omp-view, Ctrl+P moves up)
-/view --diagnostics        Terminal capabilities and PDF dependencies
-
-Emacs chords act as the keys they name on every omp-view screen:
-C-p C-n C-b C-f = Up Down Left Right \xB7 M-v C-v = PgUp PgDn \xB7 M-< M-> = Home End
-(Alt/Meta chords need Option sent as Alt in macOS terminals.)
-
-q / Esc                    Back one level; close only at the outermost view
-Ctrl+C                     Close immediately (Esc or C-g cancels a prompt)
-Up/Down, j/k, PgUp/PgDn    Scroll text (Space pages down); arrows/hjkl pan an image
-Left/Right, h/l            Scroll long lines sideways when wrapping is off
-Home / End                 Start / end of text
-/ or C-s                   Search; in the prompt C-s / C-r jump to next / previous
-n / N                      Next / previous search match
-w                          Toggle line wrapping
-#                          Toggle source line numbers (remembered)
-s                          Markdown source / PDF extracted text
-e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
-!                          Shell in the right pane, focused immediately
-                           C-x then o, or F6, switches sides (tmux: prefix then o)
-                           VIEW_PATH is the selected entry or previewed file
-x                          Mind map of a Markdown file (q / Esc returns)
-Enter or i                 Focus the first visible Markdown image
-b                          Return from an image/help/diagnostics
-+ / -                      Zoom a focused image or PDF page
-0 / 1                      Fit / actual raster size
-[ / ] or PgUp/PgDn         Previous / next directory image (wraps) or PDF page
-g                          Jump to a PDF page
-r                          Reload (source file changes also reload)
-f                          Ask to fetch remote Markdown images
-o                          Browse the current file's directory
-
-In a directory (/view <dir>, or o), like Emacs Dired:
-Enter, Right, l            Open the selected file or directory
-Left, h, Backspace, ^      Parent directory (the child stays selected)
-n / p                      Next / previous entry
-a                          New file
-A or +                     New directory
-R                          Rename the selected entry
-D or Delete                Delete the selected entry (asks first)
-g or r                     Re-read the directory
-/ or C-s                   Filter by name
-
-? / d                      Help / diagnostics
-
-PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
-Images are bounded to 4096px per side; actual size uses that raster.
-PDF requires Poppler. Scans have no searchable text without OCR.
-Binary files show byte offsets, hex bytes and printable ASCII side by side.
-HTML opens as source only. Scripts never run; remote images are not fetched automatically.
-Quick Open: arrows or C-p/C-n select, Tab completes, Enter opens; Esc clears then closes.
-PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
-Ghostty forwarding if needed: keybind = super+p=csi:112;9u
-PI_VIEW_IMAGES=off forces text/path fallbacks.`;
 var PreviewViewer = class {
-  constructor(ui, theme, done, path4, initial, onOpen, isFocused, onMindmap) {
+  constructor(ui, theme, done, path4, options = {}) {
     this.ui = ui;
     this.theme = theme;
     this.done = done;
-    this.onOpen = onOpen;
-    this.isFocused = isFocused;
-    this.onMindmap = onMindmap;
+    this.options = options;
     this.path = path4;
+    this.images = new PreviewImages({
+      load: (target, signal2, retain) => {
+        const page = this.document?.kind === "pdf" && /^pdf:(\d+)$/.exec(target);
+        return page ? loadPdfPage(this.path, Number(page[1]), signal2) : loadImage(target, dirname4(this.path), this.images.remoteAllowed, signal2, retain);
+      },
+      redraw: () => this.redraw(),
+      resized: () => {
+        this.layout = void 0;
+      },
+      failed: (error) => {
+        this.message = error;
+      },
+      retrying: (error) => {
+        if (this.message === error) this.message = "";
+      }
+    }, theme);
     this.input.onSubmit = (value) => this.submitInput(value);
-    if (initial === "help") this.panel = HELP;
-    else if (initial === "diagnostics") void this.showDiagnostics();
-    else void this.open(path4);
+    if (options.initial === "help") this.panel = HELP;
+    else if (options.initial === "diagnostics") void this.showDiagnostics();
+    else void this.open(path4, { line: options.line });
   }
   ui;
   theme;
   done;
-  onOpen;
-  isFocused;
-  onMindmap;
+  options;
   document;
-  abort = new AbortController();
+  loader = new AbortController();
+  // The open whose content has not arrived yet; a refresh repeats it.
+  pending;
+  // Reading changes for `c`. Separate from the loader: a reload must not cancel the key.
+  toggling = new AbortController();
   closed = false;
   loading = false;
   message = "";
   path;
-  watcher;
-  reloadTimer;
+  stopWatch;
   offset = 0;
   binaryRowBytes = 0;
-  matchRow;
-  matchHit;
+  matchIndex;
   horizontal = 0;
   width = 80;
   bodyHeight = 20;
@@ -12267,18 +12863,21 @@ var PreviewViewer = class {
   actualSize = false;
   panX = 0.5;
   panY = 0.5;
-  remoteAllowed = false;
   remotePrompt = false;
   confirmDelete;
   panel;
   layout;
-  frames = /* @__PURE__ */ new Map();
-  images = /* @__PURE__ */ new Map();
-  // Retain geometry after pixel-cache eviction so scrolling keeps block heights stable.
-  imageDimensions = /* @__PURE__ */ new Map();
-  imageJobs = Promise.resolve();
-  requestedImages = /* @__PURE__ */ new Set();
+  highlighting;
+  images;
   visibleImages = [];
+  // Changes against HEAD, shown instead of the document; the document is absent for deleted files.
+  diff;
+  // 0-based source lines; the cursor end moves.
+  selection;
+  // The line an open asked for, marked until the next key.
+  target;
+  // The layout in which the selection or target was last brought into view.
+  anchored;
   input = new LineInput();
   inputMode;
   query = "";
@@ -12295,7 +12894,7 @@ var PreviewViewer = class {
   openingShellPane = false;
   _focused = true;
   get focused() {
-    return this.isFocused?.() ?? this._focused;
+    return this.options.isFocused?.() ?? this._focused;
   }
   set focused(value) {
     this._focused = value;
@@ -12308,56 +12907,97 @@ var PreviewViewer = class {
   redraw(clearLayout = false) {
     if (clearLayout) {
       this.layout = void 0;
-      this.matchRow = void 0;
+      this.matchIndex = void 0;
     }
     if (!this.closed) this.ui.requestRender();
   }
   invalidate() {
     this.layout = void 0;
-    for (const frame of this.frames.values()) frame.component?.invalidate();
+    this.stopHighlighting();
+    this.images.invalidate();
   }
   dispose() {
     if (this.closed) return;
     this.closed = true;
     this.shellPane?.dispose();
     this.shellPane = void 0;
-    this.abort.abort();
+    this.loader.abort();
+    this.toggling.abort();
     this.stopWatching();
-    clearTimeout(this.reloadTimer);
+    this.stopHighlighting();
     flushLineNumbersSave();
-    this.clearFrames();
     this.images.clear();
-    this.imageDimensions.clear();
   }
-  clearFrames() {
-    for (const frame of this.frames.values()) {
-      frame.abort.abort();
-      frame.component?.dispose();
-      frame.retired?.dispose();
+  stopHighlighting() {
+    this.highlighting?.run.dispose();
+    this.highlighting = void 0;
+  }
+  /** Replace the content, keeping the current search match on the same text where it survives. */
+  swap(change) {
+    const match2 = this.matchIndex === void 0 ? void 0 : this.searchState().matches[this.matchIndex];
+    change();
+    this.pending = void 0;
+    this.stopHighlighting();
+    this.layout = void 0;
+    this.matchIndex = void 0;
+    if (this.selection) {
+      const last = this.editable() && this.diff === void 0 ? lastLine(this.sourceUnits()) : -1;
+      this.selection = last < 0 ? void 0 : { anchor: Math.min(last, this.selection.anchor), cursor: Math.min(last, this.selection.cursor) };
     }
-    this.frames.clear();
+    if (!match2) return;
+    const { matches } = this.searchState();
+    let nearest;
+    let survives = false;
+    let best = Infinity;
+    for (const item of matches) {
+      const same = item.at === match2.at && item.content === match2.content;
+      if (survives && !same) continue;
+      const distance = Math.abs(item.row - match2.row) + Math.abs(item.start - match2.start) / 1e6;
+      if (same !== survives || distance < best) {
+        best = distance;
+        nearest = item;
+        survives = same;
+      }
+    }
+    if (!nearest) return;
+    this.matchIndex = nearest.matchIndex;
+    if (survives) this.offset = Math.max(0, this.offset + nearest.row - match2.row);
   }
   /**
    * Load `path`. A directory listing selects `select`, else the entry selected
    * before a reload, else the previously open path (the file or child directory
    * just left).
    */
-  async open(path4, reload = false, select, filter = "") {
-    const previous = select ?? (reload ? this.filteredEntries()[this.picker?.selected ?? -1]?.path : this.path);
-    clearTimeout(this.reloadTimer);
-    this.abort.abort();
-    const controller = this.abort = new AbortController();
+  async open(path4, request2 = {}) {
+    if (request2.reload && path4 === this.path && this.pending) request2 = this.pending;
+    const { reload = false, select, filter = "", changes = false, diff = false, line } = request2;
+    if (!reload) {
+      this.pending = request2;
+      this.toggling.abort();
+    }
+    this.loader.abort();
+    const controller = this.loader = new AbortController();
+    const { signal: signal2 } = controller;
+    const keep = reload && (!!this.document || !!this.picker || this.diff !== void 0);
+    const wantDiff = reload ? this.diff !== void 0 : diff;
+    const wantChanges = reload ? !!this.picker?.changes : changes;
+    const previous = select ?? (reload ? void 0 : this.path);
     if (path4 !== this.path) this.stopWatching();
-    this.clearFrames();
-    this.images.clear();
-    this.imageDimensions.clear();
-    this.loading = true;
-    this.message = "";
-    if (!this.watcher) this.watchPath(path4);
+    this.stopWatch ??= watchPath(path4, () => {
+      if (!this.closed) void this.open(path4, { reload: true });
+    });
+    if (!keep) {
+      this.loading = true;
+      this.pdfSource = void 0;
+      this.images.clear();
+    }
     if (!reload) {
       this.document = void 0;
       this.picker = void 0;
       this.panel = void 0;
+      this.diff = void 0;
+      this.selection = void 0;
+      this.target = void 0;
       this.binaryRowBytes = 0;
       this.offset = 0;
       this.horizontal = 0;
@@ -12366,70 +13006,117 @@ var PreviewViewer = class {
       this.query = "";
       this.filter = filter;
       this.focusImage = void 0;
-      this.remoteAllowed = false;
+      this.images.remoteAllowed = false;
       this.resetZoom();
     }
-    this.pdfSource = void 0;
+    this.message = "";
     this.path = path4;
-    this.redraw(true);
+    this.redraw(!keep);
     try {
-      const info = await stat2(path4);
-      if (controller.signal.aborted) return;
-      if (info.isDirectory()) {
+      const info = await stat2(path4).catch((error) => {
+        if (!wantDiff || error.code !== "ENOENT") throw error;
+        return void 0;
+      });
+      if (signal2.aborted) return;
+      const submodule = wantDiff && !!info?.isDirectory() && !!await fileDiff(path4, signal2).catch(() => "");
+      if (signal2.aborted) return;
+      if (info?.isDirectory() && !submodule) {
         this.stopWatching();
-        const entries = await listDirectory(path4);
-        if (controller.signal.aborted) return;
-        this.gallery = void 0;
-        this.picker = { directory: path4, entries, selected: 0 };
-        if (select && !this.filteredEntries().some((entry) => entry.path === select)) this.filter = "";
-        this.picker.selected = Math.max(0, this.filteredEntries().findIndex((entry) => entry.path === previous));
-        if (entries.length >= MAX_LIST_ENTRIES) this.message = `Listing capped at ${MAX_LIST_ENTRIES} entries; open a specific path directly`;
-        this.document = void 0;
+        const changeSet = wantChanges ? await listChanges(path4, signal2) : void 0;
+        const entries = changeSet ? changedEntries(changeSet, path4).slice(0, MAX_LIST_ENTRIES) : await listDirectory(path4);
+        if (signal2.aborted) return;
+        const selected = previous ?? this.filteredEntries()[this.picker?.selected ?? -1]?.path;
+        this.toggling.abort();
+        this.swap(() => {
+          this.gallery = void 0;
+          this.document = void 0;
+          this.diff = void 0;
+          this.picker = { directory: path4, entries, selected: 0, changes: !!changeSet };
+          if (reload && select && !this.filteredEntries().some((entry) => entry.path === select)) this.filter = "";
+          this.picker.selected = Math.max(0, this.filteredEntries().findIndex((entry) => entry.path === selected));
+        });
+        if (wantChanges && !changeSet) this.message = "Not inside a Git or Jujutsu repository";
+        else if (entries.length >= MAX_LIST_ENTRIES) this.message = `Listing capped at ${MAX_LIST_ENTRIES} entries; open a specific path directly`;
       } else {
-        const document = await loadDocument(path4, controller.signal);
-        if (controller.signal.aborted) return;
-        this.document = document;
-        this.picker = void 0;
-        if (!reload) this.onOpen?.(path4);
-        if (document.kind === "pdf") {
-          this.page = Math.min(this.page, document.pages);
-          if (!capabilities().protocol) this.source = true;
-        }
-        if (document.kind === "image") this.images.set(path4, { image: document.image });
-        if (this.source && document.kind === "pdf") void this.loadPdfText();
+        const [loaded, compared] = await Promise.allSettled([loadDocument(path4, signal2), wantDiff ? fileDiff(path4, signal2) : ""]);
+        if (signal2.aborted) return;
+        const document = loaded.status === "fulfilled" ? loaded.value : void 0;
+        const patch = compared.status === "fulfilled" ? compared.value : "";
+        if (loaded.status === "rejected" && !patch) throw loaded.reason;
+        this.swap(() => {
+          this.document = document;
+          if (!reload || !document || wantDiff && this.diff !== void 0) this.diff = patch || void 0;
+          this.picker = void 0;
+          this.images.refresh(document?.kind === "markdown" ? imageTargets(document.blocks) : void 0);
+          if (document?.kind !== "markdown") this.focusImage = void 0;
+          if (document?.kind === "image") this.images.put(path4, document.image);
+          if (document?.kind === "pdf") {
+            this.page = Math.min(line ?? this.page, document.pages);
+            if (!capabilities().protocol) this.source = true;
+            if (this.source) void this.loadPdfText();
+            else this.pdfSource = void 0;
+          } else if (line !== void 0 && (document?.kind === "text" || document?.kind === "markdown")) {
+            this.source = document.kind === "markdown";
+            this.target = line - 1;
+          }
+        });
+        if (wantDiff && !patch) this.message = compared.status === "rejected" ? safeText(compared.reason.message) : "No changed lines to show; this is the file";
+        if (document && !reload) this.options.onOpen?.(path4);
       }
     } catch (error) {
-      if (!controller.signal.aborted) {
+      if (!signal2.aborted) {
         this.message = safeText(error.message);
         const cause = error;
         if (cause.code === "ENOENT" && cause.path === path4) return "missing";
       }
     } finally {
-      if (!controller.signal.aborted) {
+      if (!signal2.aborted) {
         this.loading = false;
-        this.redraw(true);
+        this.redraw();
       }
     }
   }
-  openParent(restoreFilter = false) {
+  openParent(restore = false) {
     this.gallery = void 0;
     const parent = this.parents.pop();
-    void this.open(parent?.directory ?? dirname3(this.path), false, this.path, restoreFilter ? parent?.filter : "");
-  }
-  watchPath(path4) {
-    const listener = () => {
-      clearTimeout(this.reloadTimer);
-      this.reloadTimer = setTimeout(() => {
-        if (!this.closed) void this.open(path4, true);
-      }, 200);
-    };
-    this.watcher = { path: path4, listener };
-    watchFile(path4, { interval: 250 }, listener);
+    void this.open(restore && parent ? parent.directory : dirname4(this.path), { select: this.path, ...restore ? { filter: parent?.filter, changes: parent?.changes } : {} });
   }
   stopWatching() {
-    if (!this.watcher) return;
-    unwatchFile(this.watcher.path, this.watcher.listener);
-    this.watcher = void 0;
+    this.stopWatch?.();
+    this.stopWatch = void 0;
+  }
+  /** Switch between a file and its changes against HEAD. */
+  async toggleDiff() {
+    if (this.diff !== void 0) {
+      if (this.document) {
+        this.diff = void 0;
+        this.offset = 0;
+        this.redraw(true);
+      } else {
+        this.message = "Only the changes can be shown for this file";
+        this.redraw();
+      }
+      return;
+    }
+    this.toggling.abort();
+    const { signal: signal2 } = this.toggling = new AbortController();
+    try {
+      const patch = await fileDiff(this.path, signal2);
+      if (signal2.aborted) return;
+      this.message = patch ? "" : "No uncommitted text changes in this file";
+      if (patch) {
+        this.diff = patch;
+        this.focusImage = void 0;
+        this.offset = 0;
+        this.horizontal = 0;
+        this.redraw(true);
+        return;
+      }
+    } catch (error) {
+      if (signal2.aborted) return;
+      this.message = safeText(error.message);
+    }
+    this.redraw();
   }
   resetZoom() {
     this.zoom = 1;
@@ -12441,7 +13128,7 @@ var PreviewViewer = class {
     const cap = capabilities();
     this.panel = ["omp-view diagnostics", "", ...cap.details, "", "Checking PDF tools\u2026"].join("\n");
     this.offset = 0;
-    this.clearFrames();
+    this.images.clearFrames();
     this.redraw(true);
     const panel = this.panel;
     const media = await mediaDiagnostics();
@@ -12451,13 +13138,13 @@ var PreviewViewer = class {
     }
   }
   imageMode() {
-    return !this.panel && !this.picker && (!!this.focusImage || this.document?.kind === "image" || this.document?.kind === "pdf" && !this.source);
+    return !this.panel && !this.picker && this.diff === void 0 && (!!this.focusImage || this.document?.kind === "image" || this.document?.kind === "pdf" && !this.source);
   }
   editable() {
     return !this.loading && !this.panel && !this.picker && !this.imageMode() && (this.document?.kind === "text" || this.document?.kind === "markdown");
   }
   mindmappable() {
-    return this.onMindmap !== void 0 && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown";
+    return this.options.onMindmap !== void 0 && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown";
   }
   /** Runs the editor on the handed-over terminal; resolves with an error message, if any. */
   runEditor(path4) {
@@ -12496,10 +13183,10 @@ var PreviewViewer = class {
     pane?.dispose();
     this.redraw();
     if (!this.editorRunning && !this.loading) {
-      const result = await this.open(this.path, true);
+      const result = await this.open(this.path, { reload: true });
       if (result === "missing" && !this.closed) {
         const parent = this.parents.pop();
-        await this.open(parent?.directory ?? dirname3(this.path), false, void 0, parent?.filter);
+        await this.open(parent?.directory ?? dirname4(this.path), { filter: parent?.filter, changes: parent?.changes });
       }
     }
     if (message && !this.closed) {
@@ -12549,11 +13236,9 @@ var PreviewViewer = class {
   }
   async startEditing() {
     this.editorRunning = true;
+    this.loader.abort();
     this.stopWatching();
-    this.clearFrames();
-    clearTimeout(this.reloadTimer);
-    this.matchRow = void 0;
-    this.matchHit = void 0;
+    this.images.clearFrames();
     try {
       let message;
       try {
@@ -12562,7 +13247,7 @@ var PreviewViewer = class {
         message = `Emacs failed: ${error.message}`;
       }
       if (this.closed) return;
-      await this.open(this.path, true);
+      await this.open(this.path, { reload: true });
       if (message && !this.closed) {
         this.message = safeText(message);
         this.redraw();
@@ -12596,7 +13281,7 @@ var PreviewViewer = class {
   // display (the imageMode guard also absorbs a stale focused image from
   // batched input arriving between a source toggle and its repaint).
   get numbersEligible() {
-    return !this.panel && !this.picker && !this.imageMode() && (this.document?.kind === "text" || this.document?.kind === "markdown" && this.source);
+    return !this.panel && !this.picker && !this.imageMode() && this.diff === void 0 && (this.document?.kind === "text" || this.document?.kind === "markdown" && this.source);
   }
   toggleNumbers() {
     if (!this.numbersEligible) return;
@@ -12604,13 +13289,106 @@ var PreviewViewer = class {
     queueLineNumbersSave(this.numbers);
     this.redraw(true);
   }
+  /** The laid-out source lines; only meaningful while the source is what is shown. */
+  sourceUnits() {
+    const block2 = this.getLayout(this.width).blocks[0];
+    return block2?.kind === "text" ? block2.units ?? [] : [];
+  }
+  startSelection() {
+    this.toggling.abort();
+    let line;
+    if (this.document?.kind === "markdown" && !this.source) {
+      line = this.sourceLineAtTop(this.document.source.split("\n"));
+      this.source = true;
+      this.visibleImages = [];
+      this.horizontal = 0;
+      this.redraw(true);
+    } else {
+      const match2 = this.matchIndex === void 0 ? void 0 : this.searchState().matches[this.matchIndex].row;
+      const visible = match2 !== void 0 && match2 >= this.offset && match2 < this.offset + this.bodyHeight;
+      line = lineAtRow(this.sourceUnits(), visible ? match2 : this.offset);
+    }
+    this.selection = { anchor: line, cursor: line };
+    this.moveSelection(line);
+  }
+  /** Rendered Markdown keeps no line numbers: take the likeliest source line for the text on top. */
+  sourceLineAtTop(source) {
+    let row = 0;
+    let text2 = "";
+    for (const block2 of this.getLayout(this.width).blocks) {
+      if (block2.kind === "text") text2 ||= block2.units?.find((unit) => row + unit.spans.at(-1).row >= this.offset)?.content.slice(0, 24) ?? "";
+      row += block2.kind === "text" ? block2.lines.length : block2.rows;
+    }
+    const estimate = Math.floor(this.offset / Math.max(1, row) * source.length);
+    let nearest = estimate;
+    let best = Infinity;
+    if (text2) for (const [line, content] of source.entries()) {
+      const distance = Math.abs(line - estimate);
+      if (distance < best && content.includes(text2)) {
+        best = distance;
+        nearest = line;
+      }
+    }
+    return nearest;
+  }
+  moveSelection(line) {
+    const units = this.sourceUnits();
+    const cursor = this.selection.cursor = Math.max(0, Math.min(lastLine(units), line));
+    this.reveal(units[cursor]);
+    this.redraw();
+  }
+  /** Scroll just far enough to show a source line. */
+  reveal({ spans }) {
+    const first = spans[0].row, end = spans[spans.length - 1].row;
+    if (first < this.offset) this.offset = first;
+    else if (end >= this.offset + this.bodyHeight) this.offset = Math.min(first, end - this.bodyHeight + 1);
+  }
+  selectedLines() {
+    if (!this.selection) return void 0;
+    const { anchor, cursor } = this.selection;
+    return { from: Math.min(anchor, cursor), to: Math.max(anchor, cursor) };
+  }
+  selectionInput(is) {
+    const { cursor } = this.selection;
+    if (is(VIEW.up)) this.moveSelection(cursor - 1);
+    else if (is(VIEW.down)) this.moveSelection(cursor + 1);
+    else if (is(VIEW.pageUp)) this.moveSelection(cursor - this.bodyHeight);
+    else if (is(VIEW.pageDown)) this.moveSelection(cursor + this.bodyHeight);
+    else if (is(VIEW.home)) this.moveSelection(0);
+    else if (is(VIEW.end)) this.moveSelection(Infinity);
+    else if (is(VIEW.reference)) {
+      const lines = this.selectedLines();
+      this.selection = void 0;
+      this.insertReference(this.path, lines);
+    } else if (is(VIEW.select) || is(VIEW.back)) {
+      this.selection = void 0;
+      this.redraw();
+    }
+  }
+  /** Put `path:from-to` in the composer; `/view` accepts the same text. */
+  insertReference(path4, lines) {
+    const { cwd = dirname4(path4), onInsert } = this.options;
+    const local = relative2(cwd, path4);
+    const shown = !local || local === ".." || local.startsWith(`..${sep3}`) || isAbsolute2(local) ? path4 : local.startsWith("~") ? `./${local}` : local;
+    if (!onInsert) this.message = "This session has no input box to insert into";
+    else if (/[\x00-\x1f\x7f-\x9f]/.test(shown)) this.message = "This name has control characters and cannot be inserted";
+    else {
+      const reference2 = lines ? serializeLocation(shown, lines.from + 1, lines.to + 1) : serializeValue(shown);
+      onInsert(`${reference2} `);
+      this.message = `Added ${reference2} to the input box (not sent)`;
+    }
+    this.redraw();
+  }
   handleInput(data) {
     if (this.closed || this.terminalBusy || this.handleShellInput(data) || isKeyRelease(data)) return;
     const raw = data;
     const key = keyOf(data);
     if (key?.text) data = key.text;
     const id = motionId(key?.id ?? "");
-    if (id === "ctrl+c") {
+    const is = (binding) => pressed(binding, id, data);
+    this.target = void 0;
+    if (this.document || this.picker || this.diff !== void 0) this.message = "";
+    if (is(VIEW.close)) {
       this.closeViewer();
       return;
     }
@@ -12635,16 +13413,16 @@ var PreviewViewer = class {
     if (this.remotePrompt) {
       this.remotePrompt = false;
       if (data.toLowerCase() === "y") {
-        this.remoteAllowed = true;
+        this.images.remoteAllowed = true;
         this.message = "";
-        this.images.clear();
-        this.clearFrames();
+        this.images.clearFrames();
+        this.images.refresh();
         this.redraw(true);
       } else this.redraw();
       return;
     }
-    if (this.inputMode === "search" && (id === "ctrl+s" || id === "ctrl+r")) {
-      this.isearch(id === "ctrl+s" ? 1 : -1);
+    if (this.inputMode === "search" && (id === "tab" || id === "ctrl+s" || id === "ctrl+r")) {
+      this.isearch(id === "ctrl+r" ? -1 : 1);
       return;
     }
     if (this.inputMode) {
@@ -12652,8 +13430,12 @@ var PreviewViewer = class {
       this.redraw();
       return;
     }
-    if (data === "!" && !this.panel && !this.loading && (this.picker || this.document)) {
-      const cwd = this.picker?.directory ?? dirname3(this.path);
+    if (this.selection) {
+      this.selectionInput(is);
+      return;
+    }
+    if (is(VIEW.shell) && !this.panel && !this.loading && (this.picker || this.document)) {
+      const cwd = this.picker?.directory ?? dirname4(this.path);
       const selected = this.picker ? this.filteredEntries()[this.picker.selected]?.path : this.path;
       const pane = process.env.TMUX_PANE;
       if (terminalCapabilities().multiplexer === "tmux" && process.env.TMUX && pane && /^%\d+$/.test(pane))
@@ -12661,104 +13443,124 @@ var PreviewViewer = class {
       else this.startEmbeddedShell(cwd, selected);
       return;
     }
-    const back = data === "q" || id === "escape";
-    if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.parents.length || this.loading))) {
-      if (this.parents.length) this.openParent(true);
+    const back = is(VIEW.back);
+    if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.diff !== void 0 || this.parents.length || this.loading))) {
+      if (this.diff !== void 0 && this.document && !this.parents.at(-1)?.changes) void this.toggleDiff();
+      else if (this.picker?.changes) void this.open(this.picker.directory, { select: this.filteredEntries()[this.picker.selected]?.path });
+      else if (this.parents.length) this.openParent(true);
       else this.closeViewer();
       return;
     }
-    if (data === "?") {
+    if (is(VIEW.help)) {
       this.panel = HELP;
       this.offset = 0;
-      this.clearFrames();
+      this.images.clearFrames();
       this.redraw(true);
       return;
     }
-    if (data === "d") {
+    if (is(VIEW.diagnostics)) {
       void this.showDiagnostics();
       return;
     }
-    if (data === "b" || back) {
+    if (is(VIEW.leave) || back) {
       if (this.panel) this.panel = void 0;
       else {
         this.focusImage = void 0;
         this.resetZoom();
       }
       this.offset = 0;
-      if (!this.document && !this.picker) void this.open(this.path);
+      if (!this.document && !this.picker && this.diff === void 0) void this.open(this.path);
       this.redraw(true);
       return;
     }
-    if (data === "r") {
-      void this.open(this.path, true);
+    if (is(VIEW.reload)) {
+      void this.open(this.path, { reload: true });
       return;
     }
-    if (data === "o") {
+    if (is(VIEW.browse)) {
       if (this.picker) void this.open(this.picker.directory);
       else this.openParent();
       return;
     }
-    if (!this.panel && this.document?.kind === "binary") {
-      this.scroll(id, data, false);
+    if (!this.panel && !this.picker && !this.loading && (this.document || this.diff !== void 0)) {
+      if (is(VIEW.reference)) {
+        this.insertReference(this.path);
+        return;
+      }
+      if (is(VIEW.changes)) {
+        void this.toggleDiff();
+        return;
+      }
+    }
+    if (!this.panel && this.diff === void 0 && this.document?.kind === "binary") {
+      this.scroll(is, false);
       return;
     }
-    if (data === "f" && this.document?.kind === "markdown") {
+    if (is(VIEW.remote) && this.document?.kind === "markdown") {
       this.remotePrompt = true;
       this.redraw();
       return;
     }
-    if (data === "/" || id === "ctrl+s" || id === "ctrl+r") {
+    if (is(VIEW.search)) {
       this.startInput(this.picker && !this.panel ? "filter" : "search");
       return;
     }
     if (this.picker && !this.panel) {
+      const { picker } = this;
       const entries = this.filteredEntries();
-      const entry = entries[this.picker.selected];
+      const entry = entries[picker.selected];
       const last = Math.max(0, entries.length - 1);
-      if ((id === "enter" || id === "right" || data === "l") && entry) {
-        this.parents.push({ directory: this.picker.directory, filter: this.filter });
-        if (isGalleryEntry(entry)) {
+      if (is(LIST.open) && entry) {
+        this.parents.push({ directory: picker.directory, filter: this.filter, changes: picker.changes });
+        if (isGalleryEntry(entry) && !picker.changes) {
           const images = entries.filter(isGalleryEntry);
           this.gallery = { entries: images, index: images.indexOf(entry) };
         }
-        void this.open(entry.path);
-      } else if (id === "backspace" || id === "left" || data === "h" || data === "^") this.openParent();
-      else if (data === "g") void this.open(this.path, true);
-      else if (data === "a") this.startInput("new file");
-      else if (data === "A" || data === "+") this.startInput("new directory");
-      else if (data === "R" && entry) this.startInput("rename", entry.name);
-      else if ((data === "D" || id === "delete") && entry) this.confirmDelete = entry;
-      else if (id === "up" || data === "k" || data === "p") this.picker.selected = Math.max(0, this.picker.selected - 1);
-      else if (id === "down" || data === "j" || data === "n") this.picker.selected = Math.min(last, this.picker.selected + 1);
-      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.directoryPageSize);
-      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.directoryPageSize);
-      else if (id === "home") this.picker.selected = 0;
-      else if (id === "end") this.picker.selected = last;
+        void this.open(entry.path, { diff: picker.changes });
+      } else if (is(LIST.parent)) this.openParent();
+      else if (is(LIST.refresh)) void this.open(this.path, { reload: true });
+      else if (is(LIST.changes)) void this.open(picker.directory, { changes: !picker.changes, select: entry?.path, filter: this.filter });
+      else if (is(LIST.reference) && entry) this.insertReference(entry.path);
+      else if (is(LIST.previous)) picker.selected = Math.max(0, picker.selected - 1);
+      else if (is(LIST.next)) picker.selected = Math.min(last, picker.selected + 1);
+      else if (is(VIEW.pageUp)) picker.selected = Math.max(0, picker.selected - this.directoryPageSize);
+      else if (is(VIEW.pageDown)) picker.selected = Math.min(last, picker.selected + this.directoryPageSize);
+      else if (is(VIEW.home)) picker.selected = 0;
+      else if (is(VIEW.end)) picker.selected = last;
+      else if (picker.changes) return;
+      else if (is(LIST.newFile)) this.startInput("new file");
+      else if (is(LIST.newDirectory)) this.startInput("new directory");
+      else if (is(LIST.rename) && entry) this.startInput("rename", entry.name);
+      else if (is(LIST.remove) && entry) this.confirmDelete = entry;
       this.redraw();
       return;
     }
-    if (data === "e" && this.editable()) {
+    if (is(VIEW.edit) && this.editable()) {
       void this.startEditing();
       return;
     }
-    if (data === "x" && this.mindmappable()) {
-      this.onMindmap(this.path);
+    if (is(VIEW.mindmap) && this.mindmappable()) {
+      this.options.onMindmap(this.path);
       return;
     }
-    if (data === "s" && !this.panel && (this.document?.kind === "markdown" || this.document?.kind === "pdf")) {
+    if (is(VIEW.select) && this.editable() && this.diff === void 0) {
+      this.startSelection();
+      return;
+    }
+    if (is(VIEW.source) && !this.panel && this.diff === void 0 && (this.document?.kind === "markdown" || this.document?.kind === "pdf")) {
       this.source = !this.source;
       this.focusImage = void 0;
       this.visibleImages = [];
       this.offset = 0;
-      this.clearFrames();
+      this.images.clearFrames();
       if (this.source && this.document.kind === "pdf" && this.pdfSource === void 0) void this.loadPdfText();
       this.redraw(true);
       return;
     }
     const gallery = this.gallery;
-    if (gallery && !this.panel) {
-      const previous = data === "[" || id === "pageUp";
-      if (previous || data === "]" || id === "pageDown") {
+    if (gallery && !this.panel && this.diff === void 0) {
+      const previous = is(IMAGE.previous);
+      if (previous || is(IMAGE.next)) {
         const count = gallery.entries.length;
         if (count > 1) {
           gallery.index = (gallery.index + (previous ? count - 1 : 1)) % count;
@@ -12767,72 +13569,68 @@ var PreviewViewer = class {
         return;
       }
     }
-    if (this.document?.kind === "pdf" && !this.panel) {
-      if (data === "g") {
+    if (this.document?.kind === "pdf" && !this.panel && this.diff === void 0) {
+      if (is(IMAGE.page)) {
         this.startInput("page");
         return;
       }
-      if (data === "[" || data === "]" || this.imageMode() && (id === "pageUp" || id === "pageDown")) {
-        this.setPage(this.page + (data === "[" || id === "pageUp" ? -1 : 1));
+      if ((this.imageMode() || !is(VIEW.pageUp) && !is(VIEW.pageDown)) && (is(IMAGE.previous) || is(IMAGE.next))) {
+        this.setPage(this.page + (is(IMAGE.previous) ? -1 : 1));
         return;
       }
     }
     if (this.imageMode()) {
-      if (data === "+" || data === "=") this.zoom = Math.min(32, this.zoom * 1.2);
-      else if (data === "-") this.zoom = Math.max(0.05, this.zoom / 1.2);
-      else if (data === "0") this.resetZoom();
-      else if (data === "1") {
+      if (is(IMAGE.zoomIn)) this.zoom = Math.min(32, this.zoom * 1.2);
+      else if (is(IMAGE.zoomOut)) this.zoom = Math.max(0.05, this.zoom / 1.2);
+      else if (is(IMAGE.fit)) this.resetZoom();
+      else if (is(IMAGE.actual)) {
         this.zoom = 1;
         this.actualSize = true;
-      } else if (id === "left" || data === "h") this.panX = Math.max(0, this.panX - 0.1);
-      else if (id === "right" || data === "l") this.panX = Math.min(1, this.panX + 0.1);
-      else if (id === "up" || data === "k") this.panY = Math.max(0, this.panY - 0.1);
-      else if (id === "down" || data === "j") this.panY = Math.min(1, this.panY + 0.1);
+      } else if (is(VIEW.left)) this.panX = Math.max(0, this.panX - 0.1);
+      else if (is(VIEW.right)) this.panX = Math.min(1, this.panX + 0.1);
+      else if (is(VIEW.up)) this.panY = Math.max(0, this.panY - 0.1);
+      else if (is(VIEW.down)) this.panY = Math.min(1, this.panY + 0.1);
       this.redraw();
       return;
     }
-    if ((id === "enter" || data === "i") && this.visibleImages.length) {
+    if (is(VIEW.image) && this.visibleImages.length) {
       this.focusImage = this.visibleImages[0];
       this.resetZoom();
       this.redraw();
       return;
     }
-    if (data === "w") {
+    if (is(VIEW.wrap)) {
       this.wrap = !this.wrap;
       this.horizontal = 0;
       this.redraw(true);
       return;
     }
-    if (data === "#") {
+    if (is(VIEW.numbers)) {
       this.toggleNumbers();
       return;
     }
-    if (data === "n" || data === "N") {
-      this.findMatch(data === "N" ? -1 : 1);
+    if (is(VIEW.next) || is(VIEW.previous)) {
+      this.findMatch(is(VIEW.previous) ? -1 : 1);
       return;
     }
-    this.scroll(id, data, true);
+    this.scroll(is, true);
   }
-  scroll(id, data, horizontal) {
-    if (id === "up" || data === "k") this.offset--;
-    else if (id === "down" || data === "j") this.offset++;
-    else if (id === "pageUp") this.offset -= this.bodyHeight;
-    else if (id === "pageDown" || data === " ") this.offset += this.bodyHeight;
-    else if (id === "home") this.offset = 0;
-    else if (id === "end") this.offset = Math.max(0, this.totalRows - this.bodyHeight);
-    else if (horizontal && (id === "left" || data === "h")) this.horizontal = Math.max(0, this.horizontal - 8);
-    else if (horizontal && (id === "right" || data === "l")) this.horizontal = Math.min(1e5, this.horizontal + 8);
+  scroll(is, horizontal) {
+    if (is(VIEW.up)) this.offset--;
+    else if (is(VIEW.down)) this.offset++;
+    else if (is(VIEW.pageUp)) this.offset -= this.bodyHeight;
+    else if (is(VIEW.pageDown)) this.offset += this.bodyHeight;
+    else if (is(VIEW.home)) this.offset = 0;
+    else if (is(VIEW.end)) this.offset = Math.max(0, this.totalRows - this.bodyHeight);
+    else if (horizontal && is(VIEW.left)) this.horizontal = Math.max(0, this.horizontal - 8);
+    else if (horizontal && is(VIEW.right)) this.horizontal = Math.min(1e5, this.horizontal + 8);
     else return;
     this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
     this.redraw();
   }
-  /** C-s / C-r in the search prompt: search what is typed so far and keep the prompt open, like Emacs isearch. */
+  /** Search the current input without closing or modifying the prompt. */
   isearch(direction) {
-    const value = safeText(this.input.getValue()).replace(/\n/g, "");
-    const fresh = value !== this.query;
-    this.query = value;
-    this.findMatch(direction, fresh);
-    this.redraw();
+    this.findMatch(direction, safeText(this.input.getValue()).replace(/\n/g, ""));
   }
   startInput(mode, initial) {
     this.inputMode = mode;
@@ -12850,10 +13648,7 @@ var PreviewViewer = class {
       this.filter = value;
       if (this.picker) this.picker.selected = 0;
     }
-    if (mode === "search") {
-      this.query = value;
-      this.findMatch(1, true);
-    }
+    if (mode === "search" && (value !== this.query || this.matchIndex === void 0)) this.findMatch(1, value);
     if (mode === "page" && this.document?.kind === "pdf") {
       const page = Number(value);
       if (Number.isInteger(page) && page >= 1 && page <= this.document.pages) this.setPage(page);
@@ -12890,7 +13685,7 @@ var PreviewViewer = class {
       return;
     }
     if (this.picker !== picker) return;
-    await this.open(picker.directory, true, target);
+    await this.open(picker.directory, { reload: true, select: target });
     this.message = mode === "rename" ? `Renamed to ${name}` : `Created ${name}${mode === "new directory" ? "/" : ""}`;
     this.redraw();
   }
@@ -12902,19 +13697,19 @@ var PreviewViewer = class {
     const index = entries.findIndex((item) => item.path === entry.path);
     const neighbour = entries[index + 1] ?? entries[index - 1];
     try {
-      await rm2(entry.path, { recursive: entry.directory });
+      await rm(entry.path, { recursive: entry.directory });
     } catch (error) {
       this.message = safeText(error.message);
       this.redraw();
       return;
     }
     if (this.picker !== picker) return;
-    await this.open(picker.directory, true, neighbour?.path);
+    await this.open(picker.directory, { reload: true, select: neighbour?.path });
     this.message = `Deleted ${entry.name}${entry.directory ? "/" : ""}`;
     this.redraw();
   }
   async loadPdfText() {
-    const controller = this.abort;
+    const controller = this.loader;
     if (this.pdfTextLoading === controller) return;
     this.pdfTextLoading = controller;
     this.message = "Extracting PDF text\u2026";
@@ -12922,14 +13717,18 @@ var PreviewViewer = class {
     try {
       const source = await pdfText(this.path, controller.signal);
       if (controller.signal.aborted) return;
-      this.pdfSource = source || "No text layer found. Scanned PDFs require OCR (not included).";
+      this.swap(() => {
+        this.pdfSource = source || "No text layer found. Scanned PDFs require OCR (not included).";
+      });
       this.message = "";
-      this.redraw(true);
+      this.redraw();
     } catch (error) {
-      if (!controller.signal.aborted) {
-        this.message = safeText(error.message);
-        this.redraw();
-      }
+      if (controller.signal.aborted) return;
+      this.message = safeText(error.message);
+      this.swap(() => {
+        this.pdfSource = `Text unavailable: ${this.message}`;
+      });
+      this.redraw();
     } finally {
       if (this.pdfTextLoading === controller) this.pdfTextLoading = void 0;
     }
@@ -12957,20 +13756,38 @@ var PreviewViewer = class {
       this.redraw();
     });
   }
-  textLines(text2, width, code2 = false) {
-    const language = this.document && languageFromPath(this.document.path);
-    const lines = code2 && text2.length <= 1e5 ? highlightCode(text2, language, this.theme) : text2.split("\n");
+  wrapLine(line, width) {
+    const expanded = line.replace(/\t/g, "    ");
+    return this.wrap ? wrapTextWithAnsi(expanded, width) : [expanded];
+  }
+  lineNumber(index, digits) {
+    return this.theme.fg("dim", `${String(index + 1).padStart(digits)} \u2502 `);
+  }
+  /** `code` asks for syntax colours; large text gets them in slices after the first paint. */
+  textLines(text2, width, code2) {
+    const large = code2 && text2.length > SYNC_HIGHLIGHT_LIMIT;
+    if (large && this.highlighting?.text !== text2) {
+      this.stopHighlighting();
+      this.highlighting = { text: text2, run: new ProgressiveHighlight(text2, code2.language, this.theme, (start, end) => this.paintHighlight(start, end)) };
+    }
+    const highlighting = large ? this.highlighting : void 0;
+    const lines = code2 && !large ? highlightCode(text2, code2.language, this.theme) : text2.split("\n");
     const digits = String(lines.length).length;
     const numbered = this.numbersEligible && this.numbers;
+    const indent = numbered ? digits + 3 : 0;
+    const contentWidth2 = Math.max(1, width - indent);
     const rows = [];
     const units = [];
-    for (const [index, line] of lines.entries()) {
-      const prefix = numbered ? this.theme.fg("dim", `${String(index + 1).padStart(digits)} \u2502 `) : "";
-      const indent = numbered ? digits + 3 : 0;
-      const contentWidth2 = Math.max(1, width - indent);
-      const expanded = line.replace(/\t/g, "    ");
-      const plain = stripVTControlCharacters2(expanded);
-      const wrapped = this.wrap ? wrapTextWithAnsi(expanded, contentWidth2) : [expanded];
+    for (const [index, source] of lines.entries()) {
+      const line = highlighting?.run.line(index) ?? source;
+      const prefix = numbered ? this.lineNumber(index, digits) : "";
+      if (source.length <= contentWidth2 && /^[ -~]*$/.test(source)) {
+        units.push({ content: source, spans: [{ row: rows.length, start: 0, end: source.length, offset: indent }] });
+        rows.push(prefix + line);
+        continue;
+      }
+      const plain = stripVTControlCharacters2(line.replace(/\t/g, "    "));
+      const wrapped = this.wrapLine(line, contentWidth2);
       const unit = { content: plain, spans: [] };
       let position = 0;
       for (const [partIndex, part] of wrapped.entries()) {
@@ -12982,54 +13799,63 @@ var PreviewViewer = class {
       }
       units.push(unit);
     }
-    return { lines: rows, units };
+    return { lines: rows, units, highlighting };
+  }
+  /** Colour finished lines in place: wrapping, search ranges and scrolling do not move. */
+  paintHighlight(start, end) {
+    const block2 = this.layout?.blocks[0];
+    if (block2?.kind !== "text" || !block2.units || !block2.highlighting || block2.highlighting !== this.highlighting) return;
+    const { units, lines, highlighting: { run: run2 } } = block2;
+    const digits = String(units.length).length;
+    for (let index = start; index < end; index++) {
+      const { spans } = units[index];
+      const indent = spans[0].offset;
+      const parts = this.wrapLine(run2.line(index), Math.max(1, this.width - indent));
+      if (parts.length !== spans.length) continue;
+      for (const [part, { row }] of spans.entries()) {
+        lines[row] = (!indent ? "" : part ? " ".repeat(indent) : this.lineNumber(index, digits)) + parts[part];
+      }
+    }
+    if (units[start].spans[0].row < this.offset + this.bodyHeight && units[end - 1].spans.at(-1).row >= this.offset) this.redraw();
+  }
+  inlineSize(target, width) {
+    return this.images.inlineSize(target, width, this.inlineRows, capabilities());
+  }
+  get inlineRows() {
+    return Math.max(1, Math.min(12, this.bodyHeight - 1));
   }
   getLayout(width) {
     const cap = capabilities();
-    const key = `${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}|${markdownLook().mermaid}`;
+    const key = `${this.diff !== void 0}|${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}|${markdownLook().mermaid}`;
     if (this.layout?.key === key) return this.layout;
     let blocks = [];
     if (this.panel) blocks = [{ kind: "text", ...this.textLines(this.panel, width) }];
+    else if (this.diff !== void 0) blocks = [{ kind: "text", ...this.textLines(safeText(this.diff), width, { language: "diff" }) }];
     else if (this.document?.kind === "markdown" && !this.source) {
       const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth(line)), width));
       blocks = this.document.blocks.flatMap((block2) => {
-        if (block2.kind === "image") return [{ kind: "image", target: block2.target, alt: block2.alt, rows: this.inlineImageSize(block2.target, width, cap).rows }];
-        if (block2.kind === "text") return [this.markdownBlock(markdownLines(block2.text, renderWidth, this.theme), block2.text)];
+        if (block2.kind === "image") return [{ kind: "image", target: block2.target, alt: block2.alt, rows: this.inlineSize(block2.target, width).rows }];
+        if (block2.kind === "text") return [this.markdownBlock(markdownLines(block2.text, renderWidth, this.theme), block2)];
         if (!block2.pie || !markdownLook().mermaid) return [{ kind: "text", ...this.textLines(block2.source, width) }];
         const legend = { kind: "text", ...this.textLines(pieLegend(block2.pie), width) };
         if (!cap.protocol || width < 5) return [legend];
         const target = pieImageTarget(block2.pie);
-        return [{ kind: "image", target, alt: "Pie chart", rows: this.inlineImageSize(target, width, cap).rows }, legend];
+        return [{ kind: "image", target, alt: "Pie chart", rows: this.inlineSize(target, width).rows }, legend];
       });
     } else if (this.document?.kind === "text" || this.document?.kind === "markdown") {
-      blocks = [{ kind: "text", ...this.textLines(this.document.source, width, true) }];
+      blocks = [{ kind: "text", ...this.textLines(this.document.source, width, { language: languageFromPath(this.document.path) }) }];
     } else if (this.document?.kind === "pdf" && this.source) {
       blocks = [{ kind: "text", ...this.textLines(this.pdfSource ?? "Extracting text\u2026", width) }];
     }
     this.layout = { key, blocks };
     return this.layout;
   }
-  inlineImageSize(target, width, cap) {
-    const image2 = this.imageDimensions.get(target);
-    if (!image2 || !cap.protocol || width < 5 || !this.remoteAllowed && /^https?:\/\//i.test(target)) {
-      return { widthPx: 1, rows: 1 };
-    }
-    const maxWidthPx = Math.min(4096, Math.max(1, Math.floor((width - 2) * cap.cellWidth)));
-    const maxRows = Math.max(1, Math.min(12, this.bodyHeight - 1));
-    const scale = Math.min(1, maxWidthPx / image2.width, maxRows * cap.cellHeight / image2.height);
-    const pixelWidth = Math.max(1, Math.round(image2.width * scale));
-    const pixelHeight = Math.max(1, Math.round(image2.height * scale));
-    return {
-      widthPx: Math.min(maxWidthPx, Math.floor(Math.ceil(pixelWidth / cap.cellWidth) * cap.cellWidth)),
-      rows: Math.max(1, Math.min(maxRows, Math.ceil(pixelHeight / cap.cellHeight)))
-    };
-  }
   // Match source-derived text forward, preserving hard boundaries and the spaces
   // dropped by wrapping.
   // Unaligned decorations stay row-local; native span metadata would
   // allow cross-row search there without guessing or rescanning the source.
-  markdownBlock(rows, source) {
-    const sourceUnits = markdownSourceUnits(source);
+  markdownBlock(rows, block2) {
+    const sourceUnits = markdownSourceUnits(block2);
     const units = [];
     let unit = 0, position = 0;
     let open2;
@@ -13072,11 +13898,10 @@ var PreviewViewer = class {
     flush();
     return { kind: "text", lines: rows, units };
   }
-  searchState() {
-    const layout = this.getLayout(this.width);
+  searchState(layout = this.getLayout(this.width)) {
     if (!layout.search || layout.search.query !== this.query) {
       const matches = [];
-      const highlights = /* @__PURE__ */ new Map();
+      const highlights = [];
       if (this.query.trim()) {
         const pattern = new RegExp(this.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
         let cursor = 0;
@@ -13088,21 +13913,22 @@ var PreviewViewer = class {
               const end = hit.index + hit[0].length;
               while (first < unit.spans.length && unit.spans[first].end <= hit.index) first++;
               if (first === unit.spans.length || unit.spans[first].start >= end) continue;
-              let last = first;
-              while (last + 1 < unit.spans.length && unit.spans[last + 1].start < end) last++;
-              const row = cursor + unit.spans[first].row;
-              const endRow = cursor + unit.spans[last].row;
-              for (let index = first; index <= last; index++) {
+              const matchIndex = matches.length;
+              for (let index = first; index < unit.spans.length && unit.spans[index].start < end; index++) {
                 const span = unit.spans[index];
-                const ranges = highlights.get(cursor + span.row) ?? [];
-                ranges.push({
-                  start: span.offset + Math.max(hit.index, span.start) - span.start,
-                  end: span.offset + Math.min(end, span.end) - span.start
-                });
-                highlights.set(cursor + span.row, ranges);
+                const row = cursor + span.row;
+                const start = span.offset + Math.max(hit.index, span.start) - span.start;
+                const stop2 = span.offset + Math.min(end, span.end) - span.start;
+                let range;
+                if (index === first) {
+                  const match2 = { start, end: stop2, matchIndex, row, content: unit.content, at: hit.index, line: block2.kind === "text" ? block2.lines[span.row] : void 0 };
+                  matches.push(match2);
+                  range = match2;
+                } else {
+                  range = { start, end: stop2, matchIndex };
+                }
+                (highlights[row] ??= []).push(range);
               }
-              const previous = matches.at(-1);
-              if (!previous || previous.row !== row || previous.endRow !== endRow) matches.push({ row, endRow });
             }
           }
           cursor += block2.kind === "text" ? block2.lines.length : block2.rows;
@@ -13117,7 +13943,6 @@ var PreviewViewer = class {
       return line;
     }
     const plain = stripVTControlCharacters2(line);
-    const highlight = "\x1B[0;30;103m";
     let result = "";
     let column = 0;
     let position = 0;
@@ -13134,6 +13959,7 @@ var PreviewViewer = class {
       if (end <= viewportStart) {
         continue;
       }
+      const highlight = range.matchIndex === this.matchIndex ? "\x1B[0;1;4;30;106m" : "\x1B[0;30;103m";
       result += sliceByColumn(line, column, start - column) + "\x1B[0m";
       const match2 = sliceByColumn(line, start, end - start);
       result += highlight + match2.replace(/\x1b\[[0-9;:]*m/g, (code2) => code2 + highlight) + "\x1B[0m";
@@ -13141,132 +13967,59 @@ var PreviewViewer = class {
     }
     return result + sliceByColumn(line, column, Math.max(0, visibleWidth(line) - column));
   }
-  findMatch(direction, includeCurrent = false) {
-    if (!this.query) return;
+  findMatch(direction, input) {
+    const changed = input !== void 0 && input !== this.query;
+    const previous = changed && this.matchIndex !== void 0 ? this.searchState().matches[this.matchIndex] : void 0;
+    if (changed) {
+      this.query = input;
+      this.matchIndex = void 0;
+    }
+    if (!this.query.trim()) {
+      if (changed) {
+        this.message = "";
+        this.redraw();
+      }
+      return;
+    }
     const { matches } = this.searchState();
     if (!matches.length) {
+      this.matchIndex = void 0;
       this.message = `No match: ${this.query}`;
       this.redraw();
       return;
     }
     let index;
-    if (!includeCurrent && this.matchHit?.list === matches) {
-      index = (this.matchHit.index + direction + matches.length) % matches.length;
+    if (this.matchIndex !== void 0 && matches[this.matchIndex]) {
+      index = (this.matchIndex + direction + matches.length) % matches.length;
     } else {
-      const row = this.matchRow ?? this.offset;
-      index = direction > 0 ? matches.findIndex((match3) => includeCurrent ? match3.row >= row : match3.row > row) : matches.findLastIndex((match3) => match3.row < row);
+      const row = previous?.row ?? this.offset;
+      index = direction > 0 ? matches.findIndex((match3) => match3.row > row || input !== void 0 && match3.row === row && match3.start >= (previous?.start ?? 0)) : matches.findLastIndex((match3) => match3.row < row || previous !== void 0 && match3.row === row && match3.start < previous.start);
       if (index === -1) index = direction > 0 ? 0 : matches.length - 1;
     }
     const match2 = matches[index];
-    this.matchHit = { list: matches, index };
-    this.matchRow = match2.row;
+    if (!this.wrap && match2.line !== void 0) {
+      const plain = stripVTControlCharacters2(match2.line);
+      const start = visibleWidth(plain.slice(0, match2.start));
+      const end = start + visibleWidth(plain.slice(match2.start, match2.end));
+      if (start < this.horizontal || end > this.horizontal + this.width) this.horizontal = start;
+    }
+    this.matchIndex = index;
     this.offset = match2.row;
     this.message = "";
     this.redraw();
   }
-  getImage(target) {
-    let entry = this.images.get(target);
-    if (entry?.image) return Promise.resolve(entry.image);
-    if (entry?.error) return Promise.reject(new Error(entry.error));
-    if (entry?.promise) return entry.promise;
-    entry = { abort: new AbortController() };
-    this.images.set(target, entry);
-    const source = entry;
-    const signal2 = AbortSignal.any([this.abort.signal, entry.abort.signal]);
-    const path4 = this.path;
-    const page = this.document?.kind === "pdf" ? this.page : void 0;
-    const allowRemote = this.remoteAllowed;
-    const promise = this.imageJobs.then(() => {
-      signal2.throwIfAborted();
-      return page !== void 0 && target === `pdf:${page}` ? loadPdfPage(path4, page, signal2) : loadImage(target, dirname3(path4), allowRemote, signal2);
-    });
-    source.promise = promise.then((image2) => {
-      source.image = image2;
-      source.promise = void 0;
-      if (this.document?.kind === "markdown" && this.images.get(target) === source) {
-        const previous = this.imageDimensions.get(target);
-        if (previous?.width !== image2.width || previous?.height !== image2.height) {
-          this.imageDimensions.set(target, { width: image2.width, height: image2.height });
-          this.layout = void 0;
-        }
-      }
-      const completed = [...this.images].filter(([, entry2]) => entry2.image);
-      for (const [key] of completed.slice(0, Math.max(0, completed.length - 4))) this.images.delete(key);
-      return image2;
-    }, (error) => {
-      source.error = safeText(error.message);
-      source.promise = void 0;
-      throw error;
-    });
-    this.imageJobs = source.promise.catch(() => {
-    });
-    return source.promise;
-  }
-  imageLines(target, width, fullRows, top, rows, focused, used) {
-    this.requestedImages.add(target);
-    const cap = capabilities();
-    const label = safeText(target.startsWith("data:") ? "embedded image" : target).replace(/[\n\t]/g, " ");
-    if (!cap.protocol || width < 5) return [truncateToWidth(this.theme.fg("muted", `[${safeText(label)}] \u2014 terminal images unavailable; d: diagnostics`), width), ...Array(rows - 1).fill("")];
-    const key = [target, width, fullRows, top, rows, cap.protocol, cap.cellWidth, cap.cellHeight, focused].join("|");
-    const transform = focused ? `${this.zoom}|${this.actualSize}|${this.panX}|${this.panY}` : "fit";
-    used.add(key);
-    let frame = this.frames.get(key);
-    if (!frame) {
-      frame = { abort: new AbortController() };
-      this.frames.set(key, frame);
+  /** The images a page turn would show next, as the targets that turn requests. */
+  neighbours() {
+    if (this.gallery) {
+      const { entries, index } = this.gallery;
+      const count = entries.length;
+      const near = /* @__PURE__ */ new Set([entries[(index + 1) % count], entries[(index + count - 1) % count]]);
+      near.delete(entries[index]);
+      return [...near].map((entry) => pathToFileURL2(entry.path).href);
     }
-    if (frame.rendered !== transform && !frame.pending) {
-      const current = frame;
-      if (this.message === current.error) this.message = "";
-      current.error = void 0;
-      current.pending = transform;
-      const signal2 = AbortSignal.any([this.abort.signal, current.abort.signal]);
-      const options = {
-        widthPx: Math.max(1, Math.floor((width - 2) * cap.cellWidth)),
-        heightPx: Math.max(1, Math.floor(fullRows * cap.cellHeight)),
-        zoom: focused ? this.zoom : 1,
-        actualSize: focused && this.actualSize,
-        withoutEnlargement: !focused,
-        panX: focused ? this.panX : 0.5,
-        panY: focused ? this.panY : 0.5,
-        cropTopPx: Math.floor(top * cap.cellHeight),
-        cropHeightPx: Math.max(1, Math.floor(rows * cap.cellHeight))
-      };
-      void this.getImage(target).then((image2) => {
-        if (!focused) {
-          const size = this.inlineImageSize(target, width, cap);
-          if (size.rows !== fullRows) return;
-          options.widthPx = size.widthPx;
-        }
-        return renderRaster(image2, options, signal2);
-      }).then((png) => {
-        if (!png || signal2.aborted || this.closed) return;
-        const component = createTerminalImage(png, width - 2, rows, label);
-        current.retired = current.component;
-        current.component = component;
-        current.rendered = transform;
-      }).catch((error) => {
-        if (!signal2.aborted && !this.closed) {
-          current.error = safeText(error.message);
-          current.rendered = transform;
-          this.message = current.error;
-        }
-      }).finally(() => {
-        current.pending = void 0;
-        if (!signal2.aborted) this.redraw();
-      });
-    }
-    if (frame.component) {
-      const lines = frame.component.render(width);
-      if (frame.retired) {
-        const retired = frame.retired;
-        frame.retired = void 0;
-        queueMicrotask(() => retired.dispose());
-      }
-      return [...lines.slice(0, rows), ...Array(Math.max(0, rows - lines.length)).fill("")];
-    }
-    const status = frame.error ? ` \u2014 ${frame.error}` : " \u2014 loading\u2026";
-    return [truncateToWidth(this.theme.fg("muted", `[${safeText(label)}]${status}`.replace(/[\n\t]/g, " ")), width), ...Array(rows - 1).fill("")];
+    if (this.document?.kind !== "pdf") return [];
+    const { pages } = this.document;
+    return [this.page + 1, this.page - 1].filter((page) => page >= 1 && page <= pages).map((page) => `pdf:${page}`);
   }
   frame(title, body, status, width, header) {
     const border = this.theme.fg("borderMuted", "\u2500".repeat(width));
@@ -13297,19 +14050,23 @@ var PreviewViewer = class {
   }
   renderPreview(width) {
     width = Math.max(1, width);
-    const quit = this.parents.length || this.focusImage || this.panel && (this.document || this.picker) ? "back" : "close";
+    const quit = this.parents.length || this.focusImage || this.diff !== void 0 || this.picker?.changes || this.panel && (this.document || this.picker) ? "back" : "close";
     if (this.ui.size().rows < 6) return [truncateToWidth(`omp-view \xB7 enlarge terminal \xB7 Esc: ${quit}`, width)];
-    this.requestedImages.clear();
+    this.images.beginRender();
     this.width = Math.max(1, width);
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
-    const used = /* @__PURE__ */ new Set();
+    let page;
     let body = [];
     let listHeader;
     this.visibleImages = [];
     const document = this.document;
     let title = this.picker ? this.picker.directory : this.path;
-    if (this.gallery) title = `Image ${this.gallery.index + 1}/${this.gallery.entries.length} \xB7 ${basename2(this.path)}`;
+    if (this.gallery) title = `Image ${this.gallery.index + 1}/${this.gallery.entries.length} \xB7 ${basename3(this.path)}`;
     if (this.panel) title = "omp-view";
+    else if (this.diff !== void 0 || this.picker?.changes) title = `changes against HEAD \xB7 ${title}`;
+    else if (document && "truncated" in document && document.truncated) {
+      title = `first ${formatBytes(document.truncated.bytesRead)} of ${formatBytes(document.truncated.totalBytes)} \xB7 ${title}`;
+    }
     if (this.loading) body = ["Loading\u2026"];
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
@@ -13320,7 +14077,10 @@ var PreviewViewer = class {
         const glyph = entry.directory ? symbols.icon("folder") : symbols.langIcon(languageFromPath(entry.name));
         const icon = !entry.directory && (!glyph || glyph === defaultIcon) ? symbols.icon("file") : glyph;
         const padding = " ".repeat(Math.max(0, iconWidth - visibleWidth(icon)));
-        return `${selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
+        const { change } = entry;
+        const status2 = change ? `${CHANGE_LETTERS[change.kind]} ` : "";
+        const notes = change ? [change.previous && `from ${change.previous}`, change.staged && (change.unstaged ? "partly staged" : "staged")].filter(Boolean) : [];
+        return `${selected ? ">" : " "} ${icon}${padding} ${status2}${safeText([entry.name, ...notes].join(" \xB7 ")).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
       };
       const compact = width < FULL_LIST_WIDTH && (!!this.shellPane || terminalCapabilities().multiplexer === "tmux");
       if (compact && entries.length) {
@@ -13378,14 +14138,15 @@ var PreviewViewer = class {
           return selected ? this.theme.fg("accent", line) : line;
         });
       }
-      if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; a/A creates, Backspace goes to parent", width)];
+      if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : this.picker.changes ? "No uncommitted changes here; c lists every file" : "Empty directory; a/A creates, Backspace goes to parent", width)];
       title += this.filter ? ` \xB7 filter: ${this.filter}` : "";
     } else if (this.imageMode()) {
       const target = this.focusImage ?? (document?.kind === "pdf" ? `pdf:${this.page}` : this.path);
-      body = this.imageLines(target, width, this.bodyHeight, 0, this.bodyHeight, true, used);
+      page = { width, fullRows: this.bodyHeight, top: 0, rows: this.bodyHeight, maxRows: this.bodyHeight };
+      body = this.images.lines(target, page, { zoom: this.zoom, actualSize: this.actualSize, panX: this.panX, panY: this.panY });
       title += ` \xB7 ${this.actualSize ? "actual" : "fit"} \xD7${this.zoom.toFixed(2)}`;
       if (document?.kind === "pdf") title += ` \xB7 page ${this.page}/${document.pages}`;
-    } else if (document?.kind === "binary" && !this.panel) {
+    } else if (document?.kind === "binary" && !this.panel && this.diff === void 0) {
       const rowBytes = Math.max(1, Math.min(16, Math.floor((width - 13) / 4)));
       if (this.binaryRowBytes && this.binaryRowBytes !== rowBytes) {
         this.offset = Math.floor(this.offset * this.binaryRowBytes / rowBytes);
@@ -13409,10 +14170,26 @@ var PreviewViewer = class {
       }
       if (this.totalRows) title += ` \xB7 ${this.offset + 1}/${this.totalRows} \xB7 binary`;
     } else {
-      const { blocks } = this.getLayout(width);
+      const layout = this.getLayout(width);
+      const { blocks } = layout;
       this.totalRows = blocks.reduce((sum, block2) => sum + (block2.kind === "text" ? block2.lines.length : block2.rows), 0);
+      const lines = this.panel || this.diff !== void 0 ? void 0 : this.selectedLines() ?? (this.target === void 0 ? void 0 : { from: this.target, to: this.target });
+      let marked;
+      const units = lines ? this.sourceUnits() : [];
+      if (lines && units.length) {
+        const last = lastLine(units);
+        marked = { from: units[Math.min(last, lines.from)].spans[0].row, to: units[Math.min(last, lines.to)].spans.at(-1).row };
+        if (this.anchored !== layout) {
+          this.anchored = layout;
+          if (this.selection) this.reveal(units[this.selection.cursor]);
+          else {
+            this.offset = marked.from;
+            if (lines.from > last) this.message = `Only ${last + 1} line${last ? "s" : ""}; showing the last one`;
+          }
+        }
+      }
       this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
-      const highlights = this.query ? this.searchState().highlights : void 0;
+      const search = this.query ? this.searchState(layout) : void 0;
       let cursor = 0;
       for (const block2 of blocks) {
         const count = block2.kind === "text" ? block2.lines.length : block2.rows;
@@ -13421,10 +14198,14 @@ var PreviewViewer = class {
         if (end > start) {
           if (block2.kind === "image") {
             this.visibleImages.push(block2.target);
-            body.push(...this.imageLines(block2.target, width, count, start, end - start, false, used));
+            body.push(...this.images.lines(block2.target, { width, fullRows: count, top: start, rows: end - start, maxRows: this.inlineRows }));
           } else {
             body.push(...block2.lines.slice(start, end).map((line, i) => {
-              const highlighted = this.highlightMatches(line, highlights?.get(cursor + start + i));
+              const row = cursor + start + i;
+              if (marked && row >= marked.from && row <= marked.to) {
+                return this.theme.inverse(truncateToWidth(sliceByColumn(stripVTControlCharacters2(line), this.wrap ? 0 : this.horizontal, width), width, "", true));
+              }
+              const highlighted = this.highlightMatches(line, search?.highlights[row]);
               return this.wrap ? truncateToWidth(highlighted, width, "") : sliceByColumn(highlighted, this.horizontal, width);
             }));
           }
@@ -13432,35 +14213,77 @@ var PreviewViewer = class {
         cursor += count;
         if (cursor >= this.offset + this.bodyHeight) break;
       }
-      if (this.totalRows) title += ` \xB7 ${this.offset + 1}/${this.totalRows}${this.source ? " \xB7 source" : ""}`;
-      if (this.query && this.matchRow !== void 0) title += ` \xB7 match ${this.matchRow + 1}`;
+      if (this.totalRows) title += ` \xB7 ${this.offset + 1}/${this.totalRows}${this.source && !this.panel && this.diff === void 0 ? " \xB7 source" : ""}`;
+      const active2 = this.matchIndex === void 0 ? void 0 : search?.matches[this.matchIndex];
+      if (active2 && search) title = `[${active2.matchIndex + 1}/${search.matches.length}] ${title} \xB7 match ${active2.row + 1}`;
     }
-    for (const [key, frame] of this.frames) if (!used.has(key)) {
-      frame.abort.abort();
-      frame.component?.dispose();
-      frame.retired?.dispose();
-      this.frames.delete(key);
-    }
-    for (const [target, source] of this.images) {
-      if (source.promise && !this.requestedImages.has(target)) {
-        source.abort?.abort();
-        this.images.delete(target);
-      }
-    }
+    this.images.endRender();
+    this.images.prefetch(page && !this.focusImage ? this.neighbours() : [], page);
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
-    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || (this.imageMode() || this.gallery && !this.panel ? `${this.gallery ? "[: prev \xB7 ]: next \xB7 " : ""}+/-: zoom \xB7 arrows: pan${document?.kind === "pdf" ? " \xB7 PgUp/PgDn: pages" : ""} \xB7 0: fit \xB7 1: actual \xB7 q/Esc: ${quit}` : this.picker && !this.panel ? `Enter/\u2192: open \xB7 \u2190/^: parent \xB7 a/A: new file/dir \xB7 R: rename \xB7 D: delete \xB7 /: filter \xB7 q/Esc: ${quit}` : document?.kind === "binary" && !this.panel ? `\u2191\u2193/PgUp/PgDn: scroll \xB7 Home/End: start/end \xB7 ?: help \xB7 q/Esc: ${quit}` : `${this.editable() ? "e: edit \xB7 " : ""}${this.mindmappable() ? "x: mindmap \xB7 " : ""}\u2191\u2193: scroll \xB7 /: search \xB7 n/N: matches \xB7 s: source/text \xB7 i: image \xB7 ?: help \xB7 q/Esc: ${quit}`);
+    let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow \xB7 any other key: deny" : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete \xB7 any other key: cancel` : this.message || this.hints(quit);
     if (this.inputMode) {
       this.input.focused = this.focused && !this.shellFocused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
     }
     return this.frame(title, body, status, width, listHeader);
   }
+  /** The footer: what the keys do in the current view, most useful first. */
+  hints(quit) {
+    const kind = this.document?.kind;
+    const turn = [hint("prev", IMAGE.previous), hint("next", IMAGE.next)];
+    let hints;
+    if (this.selection) {
+      const { from, to } = this.selectedLines();
+      return [`lines ${from + 1}\u2013${to + 1}`, hint("extend", VIEW.up, VIEW.down), hint("insert reference", VIEW.reference), hint("cancel", VIEW.select)].join(" \xB7 ");
+    }
+    if (this.imageMode() || this.gallery && !this.panel && this.diff === void 0) {
+      hints = [
+        ...this.gallery || kind === "pdf" ? turn : [],
+        hint("zoom", IMAGE.zoomIn, IMAGE.zoomOut),
+        "arrows: pan",
+        kind === "pdf" && hint("page", IMAGE.page),
+        hint("fit", IMAGE.fit),
+        hint("actual", IMAGE.actual)
+      ];
+    } else if (this.picker && !this.panel) {
+      hints = this.picker.changes ? [hint("diff", LIST.open), hint("all files", LIST.changes), hint("reference", LIST.reference), hint("filter", LIST.filter)] : [
+        hint("help", VIEW.help),
+        hint("open", LIST.open),
+        hint("parent", LIST.parent),
+        hint("shell", VIEW.shell),
+        hint("changes", LIST.changes),
+        hint("new file/dir", LIST.newFile, LIST.newDirectory),
+        hint("rename", LIST.rename),
+        hint("delete", LIST.remove),
+        hint("filter", LIST.filter)
+      ];
+    } else if (kind === "binary" && !this.panel && this.diff === void 0) {
+      hints = [hint("help", VIEW.help), hint("scroll", VIEW.up, VIEW.down, VIEW.pageUp, VIEW.pageDown), hint("start/end", VIEW.home, VIEW.end)];
+    } else {
+      hints = [
+        !this.panel && hint("help", VIEW.help),
+        this.editable() && hint("edit", VIEW.edit),
+        this.diff !== void 0 && !!this.document && !this.panel && hint("file", VIEW.changes),
+        this.mindmappable() && this.diff === void 0 && hint("mindmap", VIEW.mindmap),
+        hint("search", VIEW.search),
+        hint("next", VIEW.next),
+        hint("prev", VIEW.previous),
+        this.editable() && this.diff === void 0 && hint("select", VIEW.select),
+        this.editable() && this.diff === void 0 && hint("changes", VIEW.changes),
+        !this.panel && (kind === "markdown" || kind === "pdf") && this.diff === void 0 && hint("source/text", VIEW.source),
+        this.visibleImages.length > 0 && hint("image", VIEW.image)
+      ];
+    }
+    return [...hints.filter(Boolean), `q/Esc: ${quit}`].join(" \xB7 ");
+  }
 };
 
 // src/quick-open.ts
 import { stat as stat3 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
-import { relative, sep as sep2 } from "node:path";
+import { relative as relative3, resolve as resolve4, sep as sep4 } from "node:path";
+import { fuzzyFind } from "@oh-my-pi/pi-natives";
+var controls = /[\x00-\x1f\x7f-\x9f]/;
 var QuickOpen = class {
   constructor(ui, theme, cwd, recent2, done) {
     this.ui = ui;
@@ -13472,7 +14295,7 @@ var QuickOpen = class {
     };
     void recent2.then((paths) => {
       if (this.closed) return;
-      this.recent = paths.slice(0, 20);
+      this.recent = paths.filter((path4) => !controls.test(path4)).slice(0, 20);
       this.loading = false;
       if (!this.input.getValue()) this.refresh();
       else this.ui.requestRender();
@@ -13490,6 +14313,8 @@ var QuickOpen = class {
   input = new LineInput();
   recent = [];
   candidates = [];
+  previous;
+  search;
   selected = 0;
   loading = true;
   message = "";
@@ -13509,26 +14334,66 @@ var QuickOpen = class {
   dispose() {
     this.closed = true;
     this.version++;
+    this.search?.abort();
   }
   displayPath(path4) {
-    const local = relative(this.cwd, path4);
-    if (local && local !== ".." && !local.startsWith(`..${sep2}`) && !local.startsWith(sep2)) return local;
+    const local = relative3(this.cwd, path4);
+    if (local && local !== ".." && !local.startsWith(`..${sep4}`) && !local.startsWith(sep4)) return local;
     const home = homedir3();
-    if (path4.startsWith(`${home}${sep2}`)) return `~/${path4.slice(home.length + 1)}`;
+    if (path4.startsWith(`${home}${sep4}`)) return `~/${path4.slice(home.length + 1)}`;
     return path4;
   }
   refresh() {
     const value = this.input.getValue();
-    this.candidates = value.length === 0 ? this.recent.map((path4) => ({ path: path4, value: serializeValue(path4), directory: false })) : (completePath(value, this.cwd) ?? []).flatMap((item) => {
+    this.version++;
+    this.search?.abort();
+    const candidates = value.length === 0 ? this.recent.map((path4) => ({ path: path4, value: serializeValue(path4), directory: false })) : (completePath(value, this.cwd) ?? []).flatMap((item) => {
       try {
         return [{ path: resolvePath(item.value, this.cwd), value: item.value, directory: item.label.endsWith("/") }];
       } catch {
         return [];
       }
     });
-    this.selected = value.length ? -1 : this.candidates.length ? 0 : -1;
-    this.version++;
+    const bare = value && !/^[~.'"]|[\\/]/.test(value);
+    this.previous = bare && !candidates.length ? this.previous ?? this.candidates : void 0;
+    this.candidates = candidates;
+    this.selected = value.length ? -1 : candidates.length ? 0 : -1;
+    if (bare) {
+      this.search = new AbortController();
+      void this.find(value, this.search.signal);
+    }
     if (!this.closed) this.ui.requestRender();
+  }
+  async find(value, signal2) {
+    const { path: word, line } = splitLocation(value);
+    const result = await fuzzyFind({
+      query: `/${word}`,
+      path: this.cwd,
+      cache: true,
+      maxResults: 50,
+      signal: signal2,
+      timeoutMs: 1e3
+    }).catch(() => void 0);
+    if (signal2.aborted) return;
+    this.previous = void 0;
+    this.search = void 0;
+    if (result) {
+      const seen = new Set(this.candidates.map((item) => item.path));
+      for (const match2 of result.matches) {
+        if (controls.test(match2.path)) continue;
+        const path4 = resolve4(this.cwd, match2.path);
+        if (seen.has(path4)) continue;
+        seen.add(path4);
+        const directory = match2.isDirectory;
+        const candidate = { path: path4, directory, value: serializeValue(path4, directory) };
+        if (!directory && line !== void 0) {
+          candidate.line = line;
+          candidate.value = serializeLocation(path4, line);
+        }
+        this.candidates.push(candidate);
+      }
+    }
+    this.ui.requestRender();
   }
   setValue(value) {
     this.input.setValue(safeText(value).replace(/[\n\t]/g, " "));
@@ -13543,7 +14408,7 @@ var QuickOpen = class {
     const typed = this.input.getValue();
     if (!candidate && !typed) return;
     try {
-      const path4 = candidate?.path ?? resolvePath(typed, this.cwd);
+      const { path: path4, line } = candidate ?? resolveTarget(typed, this.cwd);
       const info = await stat3(path4);
       if (this.closed || version !== this.version) return;
       if (info.isDirectory()) {
@@ -13553,7 +14418,7 @@ var QuickOpen = class {
       }
       if (!info.isFile()) throw new Error("Choose a regular file");
       this.dispose();
-      this.done(path4);
+      this.done(line === void 0 ? { path: path4 } : { path: path4, line });
     } catch (error) {
       if (!this.closed && version === this.version) {
         this.message = safeText(error.message);
@@ -13610,15 +14475,16 @@ var QuickOpen = class {
     const start = Math.max(0, this.selected - visible + 1);
     const text2 = this.input.getValue();
     const header = text2.length ? "Matching paths" : "Recent files in this session";
-    const rows = this.candidates.slice(start, start + visible).map((item, index) => {
+    const displayed = this.previous ?? this.candidates;
+    const rows = displayed.slice(start, start + visible).map((item, index) => {
       const selected = start + index === this.selected;
       const label = `${selected ? ">" : " "} ${safeText(this.displayPath(item.path)).replace(/[\n\t]/g, " ")}${item.directory ? "/" : ""}`;
       return selected ? this.theme.fg("accent", label) : label;
     });
-    if (!rows.length) rows.push(this.loading && !text2 ? "Loading recent files\u2026" : text2 ? "No suggestions \u2014 Enter opens the typed path" : "No recent files \u2014 type a path to open");
+    if (!rows.length) rows.push(this.previous ? "Searching\u2026" : this.loading && !text2 ? "Loading recent files\u2026" : text2 ? "No suggestions \u2014 Enter opens the typed path" : "No recent files \u2014 type a path to open");
     while (rows.length < visible) rows.push("");
     const footer = this.message || `\u2191\u2193/C-p C-n select \xB7 Tab complete \xB7 Enter open \xB7 Esc ${text2 ? "clear" : "close"}`;
-    const count = this.candidates.length ? ` \xB7 ${this.selected < 0 ? "\u2013" : this.selected + 1}/${this.candidates.length}` : "";
+    const count = displayed.length ? ` \xB7 ${this.selected < 0 ? "\u2013" : this.selected + 1}/${displayed.length}` : "";
     const lines = [
       this.theme.fg("borderAccent", `\u256D${"\u2500".repeat(Math.max(0, width - 2))}\u256E`),
       this.theme.bold("Quick Open"),
@@ -13636,7 +14502,7 @@ var QuickOpen = class {
 };
 
 // src/recents.ts
-import { lstat as lstat3, realpath, stat as stat4 } from "node:fs/promises";
+import { lstat as lstat3, realpath as realpath2, stat as stat4 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 import * as path2 from "node:path";
@@ -13794,7 +14660,7 @@ async function recentFiles(entries, cwd) {
           }
         }
         if (!info.isFile()) break;
-        const rp = await realpath(abs).catch(() => null);
+        const rp = await realpath2(abs).catch(() => null);
         if (rp === null) break;
         if (!seenReal.has(rp)) {
           seenReal.add(rp);
@@ -13809,7 +14675,6 @@ async function recentFiles(entries, cwd) {
 }
 
 // src/mindmap/view.ts
-import * as fs from "node:fs";
 import * as path3 from "node:path";
 import { rasterizeSvg } from "@oh-my-pi/pi-natives";
 import { computed, effect, jsx, signal } from "@oh-my-pi/pi-tui";
@@ -20534,7 +21399,6 @@ function mindmapSvg(layout, view, pixels, selectedId, matches, c, style = "class
 }
 
 // src/mindmap/view.ts
-var RELOAD_DEBOUNCE_MS = 120;
 var FALLBACK_CELL = { w: 10, h: 20 };
 var MAX_RASTER_PIXELS = 16777216;
 var ZOOM_STEP = 1.25;
@@ -20588,12 +21452,14 @@ function svgColours(theme) {
 async function showMindmap(ctx, file, register) {
   let source;
   try {
-    source = await fs.promises.readFile(file, "utf8");
+    source = (await boundedRead(file, TEXT_LIMIT)).toString("utf8");
   } catch (error) {
     ctx.ui.notify(`\u65E0\u6CD5\u8BFB\u53D6 ${file}\uFF1A${error instanceof Error ? error.message : String(error)}`, "error");
     return;
   }
   const label = path3.relative(ctx.cwd, file) || file;
+  let closed = false;
+  let stopWatching;
   try {
     await ctx.ui.custom(
       (ui, theme, _keybindings, done) => {
@@ -20689,10 +21555,13 @@ async function showMindmap(ctx, file, register) {
           else next.add(id);
           collapsed.set(next);
         };
-        let reloadTimer;
+        let revision = 0;
         const reload = async () => {
+          const mine = ++revision;
           try {
-            const next = parseMarkdown(await fs.promises.readFile(file, "utf8"));
+            const bytes = await boundedRead(file, TEXT_LIMIT);
+            if (closed || mine !== revision) return;
+            const next = parseMarkdown(bytes.toString("utf8"));
             const ids = allIds(next.root);
             const folded = initialFolded(next.root, next.options);
             const keep = /* @__PURE__ */ new Set();
@@ -20707,17 +21576,13 @@ async function showMindmap(ctx, file, register) {
             doc.set(next);
             status.set(isEmpty2(next) ? EMPTY_NOTE : `\u5DF2\u540C\u6B65 ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`);
           } catch (error) {
+            if (closed || mine !== revision) return;
             status.set(`\u8BFB\u53D6\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}`);
           }
         };
-        const watcher = fs.watch(path3.dirname(file), (_event, name) => {
-          if (name !== path3.basename(file)) return;
-          clearTimeout(reloadTimer);
-          reloadTimer = setTimeout(() => void reload(), RELOAD_DEBOUNCE_MS);
-        });
+        stopWatching = watchPath(file, reload);
         const raster = signal(void 0);
         const palette = svgColours(theme);
-        let closed = false;
         let generation = 0;
         let lastSvg = "";
         const held = [];
@@ -20758,8 +21623,6 @@ async function showMindmap(ctx, file, register) {
         const close = () => {
           if (closed) return;
           closed = true;
-          clearTimeout(reloadTimer);
-          watcher.close();
           for (const blob of held.splice(0)) releaseBlob(blob);
           done();
         };
@@ -20943,6 +21806,8 @@ async function showMindmap(ctx, file, register) {
       { overlay: true, fullscreen: true }
     );
   } finally {
+    closed = true;
+    stopWatching?.();
     register?.(void 0);
   }
 }
@@ -20988,7 +21853,7 @@ function piView(pi) {
     } catch {
     }
   };
-  async function showPreview(ctx, path4, initial) {
+  async function showPreview(ctx, { path: path4, line }, initial) {
     if (closePreview && !closePreview()) {
       ctx.ui.notify("Exit the foreground program before opening another preview", "warning");
       return;
@@ -21009,16 +21874,15 @@ function piView(pi) {
           done();
           return true;
         };
-        viewer = new PreviewViewer(
-          tui,
-          theme,
-          localClose,
-          path4,
+        viewer = new PreviewViewer(tui, theme, localClose, path4, {
           initial,
-          recordOpen,
-          () => handle?.isFocused() ?? true,
-          (file) => void openMindmap(ctx, file)
-        );
+          line,
+          cwd: ctx.cwd,
+          onOpen: recordOpen,
+          isFocused: () => handle?.isFocused() ?? true,
+          onMindmap: (file) => void openMindmap(ctx, file),
+          onInsert: ctx.ui.supportsEditor ? (text2) => ctx.ui.pasteToEditor(text2) : void 0
+        });
         closePreview = localClose;
         activeViewer = viewer;
         return viewer;
@@ -21045,13 +21909,13 @@ function piView(pi) {
     try {
       picked = await ctx.ui.custom((tui, theme, _keys, done) => {
         let ended = false;
-        const finish = (path4) => {
+        const finish = (target) => {
           if (ended) return;
           ended = true;
           quick?.dispose();
           closeQuick = void 0;
           handle?.close();
-          done(path4);
+          done(target);
         };
         closeQuick = () => finish();
         quick = new QuickOpen(tui, theme, ctx.cwd, recentFiles(ctx.sessionManager.getBranch(), ctx.cwd), finish);
@@ -21157,7 +22021,7 @@ function piView(pi) {
             return;
           }
           const initial = option === "--diagnostics" ? "diagnostics" : option === "--help" ? "help" : void 0;
-          await showPreview(ctx, initial ? ctx.cwd : resolvePath(args, ctx.cwd), initial);
+          await showPreview(ctx, initial ? { path: ctx.cwd } : resolveTarget(args, ctx.cwd), initial);
         } catch (error) {
           ctx.ui.notify(safeText(error.message), "error");
         }

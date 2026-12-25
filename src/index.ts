@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionContext, ExtensionOverlayHandle } from "@oh-my-pi/pi-coding-agent";
 import { isKeyRelease, isViewChord, matchesKey } from "./tui.ts";
-import { completePath, resolvePath } from "./paths.ts";
+import { completePath, resolvePath, resolveTarget, type PathTarget } from "./paths.ts";
 import { safeText } from "./documents.ts";
 import { PreviewViewer } from "./viewer.ts";
 import { QuickOpen } from "./quick-open.ts";
@@ -52,7 +52,7 @@ export default function piView(pi: ExtensionAPI): void {
     try { pi.appendEntry("pi-view-open", { path }); } catch {}
   };
 
-  async function showPreview(ctx: ExtensionContext, path: string, initial?: "help" | "diagnostics"): Promise<void> {
+  async function showPreview(ctx: ExtensionContext, { path, line }: PathTarget, initial?: "help" | "diagnostics"): Promise<void> {
     if (closePreview && !closePreview()) {
       ctx.ui.notify("Exit the foreground program before opening another preview", "warning");
       return;
@@ -71,8 +71,12 @@ export default function piView(pi: ExtensionAPI): void {
           handle?.close(); done();
           return true;
         };
-        viewer = new PreviewViewer(tui, theme, localClose, path, initial, recordOpen, () => handle?.isFocused() ?? true,
-          file => void openMindmap(ctx, file));
+        viewer = new PreviewViewer(tui, theme, localClose, path, {
+          initial, line, cwd: ctx.cwd, onOpen: recordOpen,
+          isFocused: () => handle?.isFocused() ?? true,
+          onMindmap: file => void openMindmap(ctx, file),
+          onInsert: ctx.ui.supportsEditor ? text => ctx.ui.pasteToEditor(text) : undefined,
+        });
         closePreview = localClose;
         activeViewer = viewer;
         return viewer;
@@ -94,14 +98,14 @@ export default function piView(pi: ExtensionAPI): void {
     const requested = lifetime;
     let quick: QuickOpen | undefined;
     let handle: ExtensionOverlayHandle | undefined;
-    let picked: string | undefined;
+    let picked: PathTarget | undefined;
     try {
-      picked = await ctx.ui.custom<string | undefined>((tui, theme, _keys, done) => {
+      picked = await ctx.ui.custom<PathTarget | undefined>((tui, theme, _keys, done) => {
         let ended = false;
-        const finish = (path?: string) => {
+        const finish = (target?: PathTarget) => {
           if (ended) return;
           ended = true; quick?.dispose(); closeQuick = undefined;
-          handle?.close(); done(path);
+          handle?.close(); done(target);
         };
         closeQuick = () => finish();
         quick = new QuickOpen(tui, theme, ctx.cwd, recentFiles(ctx.sessionManager.getBranch(), ctx.cwd), finish);
@@ -194,7 +198,7 @@ export default function piView(pi: ExtensionAPI): void {
           const option = args.trim();
           if (!option) { await showQuick(ctx); return; }
           const initial = option === "--diagnostics" ? "diagnostics" : option === "--help" ? "help" : undefined;
-          await showPreview(ctx, initial ? ctx.cwd : resolvePath(args, ctx.cwd), initial);
+          await showPreview(ctx, initial ? { path: ctx.cwd } : resolveTarget(args, ctx.cwd), initial);
         } catch (error) { ctx.ui.notify(safeText((error as Error).message), "error"); }
       },
     });

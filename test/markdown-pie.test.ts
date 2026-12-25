@@ -100,7 +100,7 @@ test("preview legend, search, source mode and host Mermaid setting work without 
   viewer.handleInput("/");
   for (const ch of "中文标签") viewer.handleInput(ch);
   viewer.handleInput("\r");
-  assert.match(viewer.render(72).join("\n"), /\x1b\[0;30;103m/);
+  assert.match(viewer.render(72).join("\n"), /\x1b\[0;1;4;30;106m中文标签\x1b\[0m/);
   viewer.handleInput("s");
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /pie showData title 水果/);
   viewer.handleInput("s");

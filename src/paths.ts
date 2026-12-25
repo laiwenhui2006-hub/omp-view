@@ -5,11 +5,16 @@
 // \\ are escapes; single quotes have no escapes. Outside quotes every
 // character is literal. Values produced by completePath always roundtrip
 // through resolvePath.
-import { opendirSync, statSync, type Dirent } from "node:fs";
+import { existsSync, opendirSync, statSync, type Dirent } from "node:fs";
 import { opendir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import * as path from "node:path";
 type AutocompleteItem = { value: string; label: string };
+
+export interface PathTarget {
+	path: string;
+	line?: number;
+}
 
 export interface FileEntry {
 	name: string;
@@ -54,13 +59,41 @@ function expandHome(value: string): string {
 }
 
 
-/** Expand ~ and quotes and resolve against cwd. Throws on empty args, flags, and URLs. */
-export function resolvePath(args: string, cwd: string): string {
+function pathArgument(args: string): string {
 	const { logical, flag, url } = parseArg(args);
 	if (logical === "") throw new Error("no path given");
 	if (flag) throw new Error(`flags are not supported: ${args.trim()}`);
 	if (url) throw new Error(`URLs are not supported: ${args.trim()}`);
-	return path.resolve(cwd, expandHome(logical));
+	return logical;
+}
+
+/** Expand ~ and quotes and resolve against cwd. Throws on empty args, flags, and URLs. */
+export function resolvePath(args: string, cwd: string): string {
+	return path.resolve(cwd, expandHome(pathArgument(args)));
+}
+
+export function splitLocation(value: string): PathTarget {
+	const suffix = /(?::(\d+)(?:[:-]\d+)?|#L(\d+)(?:-L\d+)?)$/.exec(value);
+	if (!suffix?.index) return { path: value };
+	const line = Number(suffix[1] ?? suffix[2]);
+	return Number.isSafeInteger(line) && line > 0 ? { path: value.slice(0, suffix.index), line } : { path: value };
+}
+
+/** Text that `resolveTarget` reads back as `file` at a line or range. */
+export function serializeLocation(file: string, from: number, to = from): string {
+	// `name:42` followed by `:5` would read as line 42, column 5.
+	const range = splitLocation(file).line === undefined ? `:${from}${to > from ? `-${to}` : ""}` : `#L${from}${to > from ? `-L${to}` : ""}`;
+	return serializeValue(file) + range;
+}
+
+/** Synchronous so that opening a path has no gap in which the session can end. */
+export function resolveTarget(args: string, cwd: string): PathTarget {
+	const logical = pathArgument(args);
+	const literal = path.resolve(cwd, expandHome(logical));
+	const { path: base, line } = splitLocation(logical);
+	if (line === undefined || existsSync(literal)) return { path: literal };
+	const target = path.resolve(cwd, expandHome(base));
+	return existsSync(target) ? { path: target, line } : { path: literal };
 }
 
 function byDirThenName(
@@ -114,7 +147,7 @@ export function completePath(args: string, cwd: string): AutocompleteItem[] | nu
 	const showHidden = base.startsWith(".");
 	const foldedBase = base.toLowerCase();
 	const head = sep === -1 ? (tilde ? "~/" : dirLogical) : logical.slice(0, sep + 1);
-	const rows: { name: string; directory: boolean; value: string; label: string }[] = [];
+	const rows: { name: string; directory: boolean }[] = [];
 	for (const d of dirents) {
 		if (/[\x00-\x1f\x7f-\x9f]/.test(d.name)) continue;
 		if (!d.name.toLowerCase().startsWith(foldedBase)) continue;
@@ -127,17 +160,15 @@ export function completePath(args: string, cwd: string): AutocompleteItem[] | nu
 				// broken symlink: complete as a file
 			}
 		}
-		rows.push({
-			name: d.name,
-			directory,
-			value: serializeValue(!head && !tilde && d.name === "~" ? "./~" : head + d.name, directory),
-			label: d.name + (directory ? "/" : ""),
-		});
-		if (rows.length >= MAX_COMPLETIONS) break;
+		rows.push({ name: d.name, directory });
 	}
 	if (rows.length === 0) return null;
 	rows.sort(byDirThenName);
-	return rows.map(({ value, label }) => ({ value, label }));
+	if (rows.length > MAX_COMPLETIONS) rows.length = MAX_COMPLETIONS;
+	return rows.map(({ name, directory }) => ({
+		value: serializeValue(!head && !tilde && name === "~" ? "./~" : head + name, directory),
+		label: name + (directory ? "/" : ""),
+	}));
 }
 
 // Values replace the entire argument in the editor, so they carry their own

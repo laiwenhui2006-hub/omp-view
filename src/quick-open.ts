@@ -1,17 +1,22 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { relative, sep } from "node:path";
+import { relative, resolve, sep } from "node:path";
+import { fuzzyFind } from "@oh-my-pi/pi-natives";
 import { keyOf, motionId, truncateToWidth, type Theme, type UiHost } from "./tui.ts";
 import { LineInput } from "./line-input.ts";
-import { completePath, resolvePath, serializeValue } from "./paths.ts";
+import { completePath, resolvePath, resolveTarget, serializeLocation, serializeValue, splitLocation, type PathTarget } from "./paths.ts";
 import { safeText } from "./documents.ts";
 
-interface Candidate { path: string; value: string; directory: boolean }
+interface Candidate extends PathTarget { value: string; directory: boolean }
+
+const controls = /[\x00-\x1f\x7f-\x9f]/;
 
 export class QuickOpen {
   private input = new LineInput();
   private recent: string[] = [];
   private candidates: Candidate[] = [];
+  private previous?: Candidate[];
+  private search?: AbortController;
   private selected = 0;
   private loading = true;
   private message = "";
@@ -20,11 +25,11 @@ export class QuickOpen {
   private _focused = true;
 
   constructor(private ui: UiHost, private theme: Theme, private cwd: string,
-    recent: Promise<string[]>, private done: (path: string | undefined) => void) {
+    recent: Promise<string[]>, private done: (target: PathTarget | undefined) => void) {
     this.input.onSubmit = () => { void this.choose(); };
     void recent.then(paths => {
       if (this.closed) return;
-      this.recent = paths.slice(0, 20); this.loading = false;
+      this.recent = paths.filter(path => !controls.test(path)).slice(0, 20); this.loading = false;
       if (!this.input.getValue()) this.refresh(); else this.ui.requestRender();
     }, error => {
       if (this.closed) return;
@@ -35,7 +40,7 @@ export class QuickOpen {
   get focused(): boolean { return this._focused; }
   set focused(value: boolean) { this._focused = value; this.input.focused = value; }
   invalidate(): void { this.input.invalidate(); }
-  dispose(): void { this.closed = true; this.version++; }
+  dispose(): void { this.closed = true; this.version++; this.search?.abort(); }
 
   private displayPath(path: string): string {
     const local = relative(this.cwd, path);
@@ -47,15 +52,52 @@ export class QuickOpen {
 
   private refresh(): void {
     const value = this.input.getValue();
-    this.candidates = value.length === 0
+    this.version++;
+    this.search?.abort();
+    const candidates = value.length === 0
       ? this.recent.map(path => ({ path, value: serializeValue(path), directory: false }))
       : (completePath(value, this.cwd) ?? []).flatMap(item => {
         try { return [{ path: resolvePath(item.value, this.cwd), value: item.value, directory: item.label.endsWith("/") }]; }
         catch { return []; }
       });
-    this.selected = value.length ? -1 : (this.candidates.length ? 0 : -1);
-    this.version++;
+    const bare = value && !/^[~.'"]|[\\/]/.test(value);
+    // Keep old rows visible but never let Tab or Enter act on stale suggestions.
+    this.previous = bare && !candidates.length ? this.previous ?? this.candidates : undefined;
+    this.candidates = candidates;
+    this.selected = value.length ? -1 : (candidates.length ? 0 : -1);
+    if (bare) {
+      this.search = new AbortController();
+      void this.find(value, this.search.signal);
+    }
     if (!this.closed) this.ui.requestRender();
+  }
+
+  private async find(value: string, signal: AbortSignal): Promise<void> {
+    const { path: word, line } = splitLocation(value);
+    // Native bare queries match basenames only. A slash enables cross-directory matches.
+    const result = await fuzzyFind({
+      query: `/${word}`, path: this.cwd, cache: true, maxResults: 50, signal, timeoutMs: 1000,
+    }).catch(() => undefined);
+    if (signal.aborted) return;
+    this.previous = undefined;
+    this.search = undefined;
+    if (result) {
+      const seen = new Set(this.candidates.map(item => item.path));
+      for (const match of result.matches) {
+        if (controls.test(match.path)) continue;
+        const path = resolve(this.cwd, match.path);
+        if (seen.has(path)) continue;
+        seen.add(path);
+        const directory = match.isDirectory;
+        const candidate: Candidate = { path, directory, value: serializeValue(path, directory) };
+        if (!directory && line !== undefined) {
+          candidate.line = line;
+          candidate.value = serializeLocation(path, line);
+        }
+        this.candidates.push(candidate);
+      }
+    }
+    this.ui.requestRender();
   }
 
   private setValue(value: string): void {
@@ -66,12 +108,12 @@ export class QuickOpen {
 
   private async choose(): Promise<void> {
     if (this.closed) return;
-    const version = ++this.version;
+    const version = ++this.version; // the latest choice wins
     const candidate = this.selected >= 0 ? this.candidates[this.selected] : undefined;
     const typed = this.input.getValue();
     if (!candidate && !typed) return;
     try {
-      const path = candidate?.path ?? resolvePath(typed, this.cwd);
+      const { path, line } = candidate ?? resolveTarget(typed, this.cwd);
       const info = await stat(path);
       if (this.closed || version !== this.version) return;
       if (info.isDirectory()) {
@@ -80,7 +122,7 @@ export class QuickOpen {
         return;
       }
       if (!info.isFile()) throw new Error("Choose a regular file");
-      this.dispose(); this.done(path);
+      this.dispose(); this.done(line === undefined ? { path } : { path, line });
     } catch (error) {
       if (!this.closed && version === this.version) {
         this.message = safeText((error as Error).message); this.ui.requestRender();
@@ -127,15 +169,16 @@ export class QuickOpen {
     const start = Math.max(0, this.selected - visible + 1);
     const text = this.input.getValue();
     const header = text.length ? "Matching paths" : "Recent files in this session";
-    const rows = this.candidates.slice(start, start + visible).map((item, index) => {
+    const displayed = this.previous ?? this.candidates;
+    const rows = displayed.slice(start, start + visible).map((item, index) => {
       const selected = start + index === this.selected;
       const label = `${selected ? ">" : " "} ${safeText(this.displayPath(item.path)).replace(/[\n\t]/g, " ")}${item.directory ? "/" : ""}`;
       return selected ? this.theme.fg("accent", label) : label;
     });
-    if (!rows.length) rows.push(this.loading && !text ? "Loading recent files…" : text ? "No suggestions — Enter opens the typed path" : "No recent files — type a path to open");
+    if (!rows.length) rows.push(this.previous ? "Searching…" : this.loading && !text ? "Loading recent files…" : text ? "No suggestions — Enter opens the typed path" : "No recent files — type a path to open");
     while (rows.length < visible) rows.push("");
     const footer = this.message || `↑↓/C-p C-n select · Tab complete · Enter open · Esc ${text ? "clear" : "close"}`;
-    const count = this.candidates.length ? ` · ${this.selected < 0 ? "–" : this.selected + 1}/${this.candidates.length}` : "";
+    const count = displayed.length ? ` · ${this.selected < 0 ? "–" : this.selected + 1}/${displayed.length}` : "";
     const lines = [
       this.theme.fg("borderAccent", `╭${"─".repeat(Math.max(0, width - 2))}╮`),
       this.theme.bold("Quick Open"),

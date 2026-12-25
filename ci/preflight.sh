@@ -57,8 +57,8 @@ done
 [ -n "${PI_VIEW_OMP:-}" ] || fail "PI_VIEW_OMP is not set (ci/setup-tools.sh should have exported it)"
 omp_version="$("$PI_VIEW_OMP" --version 2>&1)" || fail "PI_VIEW_OMP=$PI_VIEW_OMP is not executable"
 case "$omp_version" in
-	*18.2.4*) ;;
-	*) fail "omp --version reported '$omp_version', expected 18.2.4" ;;
+	*19.8.14*) ;;
+	*) fail "omp --version reported '$omp_version', expected 19.8.14" ;;
 esac
 
 echo "node $node_version"

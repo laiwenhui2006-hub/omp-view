@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import * as path from "node:path";
-import { MAX_COMPLETIONS, MAX_LIST_ENTRIES, completePath, listDirectory, resolvePath } from "../src/paths.ts";
+import { MAX_COMPLETIONS, MAX_LIST_ENTRIES, completePath, listDirectory, resolvePath, resolveTarget, serializeLocation } from "../src/paths.ts";
 import { after, test } from "node:test";
 const tmp = mkdtempSync(path.join(tmpdir(), "pi-view-paths-"));
 // Windows filenames may not contain double quotes or backslashes, so the
@@ -58,6 +58,28 @@ test("resolvePath parses quotes, escapes, and rejects flags and URLs", () => {
 	assert.throws(() => resolvePath("--json", tmp), /flags/);
 	assert.throws(() => resolvePath("-x", tmp), /flags/);
 	assert.throws(() => resolvePath("https://example.com/a", tmp), /URL/);
+});
+
+test("resolveTarget recognizes locations after quoted paths, but preserves literals and invalid targets", async () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "pi-view-target-"));
+	try {
+		const file = path.join(dir, "a b.ts");
+		writeFileSync(file, "");
+		for (const suffix of [":7", ":7:5", ":7-9", "#L7", "#L7-L9"]) {
+			assert.deepEqual(resolveTarget(`"a b.ts"${suffix}`, dir), { path: file, line: 7 });
+		}
+		for (const suffix of [":0", ":9007199254740992", "#L0", ":-3"]) {
+			assert.deepEqual(resolveTarget(`a b.ts${suffix}`, dir), { path: file + suffix });
+		}
+		assert.deepEqual(resolveTarget("missing:4", dir), { path: path.join(dir, "missing:4") });
+		for (const suffix of process.platform === "win32" ? ["#L7"] : ["#L7", ":7"]) {
+			writeFileSync(file + suffix, "");
+			assert.deepEqual(resolveTarget(`"a b.ts"${suffix}`, dir), { path: file + suffix });
+		}
+		assert.throws(() => resolveTarget("--flag:1", dir), /flags/);
+		assert.throws(() => resolveTarget("https://example.com:1", dir), /URL/);
+		assert.throws(() => resolveTarget("", dir), /no path/);
+	} finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("hidden entries complete only with a dot prefix", () => {
@@ -184,6 +206,16 @@ test("listDirectory returns directories first, sorted, with resolved symlinks", 
 	await assert.rejects(() => listDirectory(path.join(tmp, "no-such-dir")));
 });
 
+test("completion cap retains directories and the earliest sorted files", () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "pi-view-sort-"));
+	try {
+		for (let i = MAX_COMPLETIONS + 10; i >= 0; i--) writeFileSync(path.join(dir, `f${1000 + i}`), "");
+		mkdirSync(path.join(dir, "z"));
+		const labels = completePath("", dir)?.map(item => item.label);
+		assert.deepEqual(labels, ["z/", ...Array.from({ length: MAX_COMPLETIONS - 1 }, (_, i) => `f${1000 + i}`)]);
+	} finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("listing and completions are bounded", async () => {
 	const big = mkdtempSync(path.join(tmpdir(), "pi-view-bulk-"));
 	try {
@@ -193,6 +225,16 @@ test("listing and completions are bounded", async () => {
 	} finally {
 		rmSync(big, { recursive: true, force: true });
 	}
+});
+
+test("line references read back to the file they name, also after a numeric suffix", { skip: process.platform === "win32" }, () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "pi-view-lines-"));
+	try {
+		for (const name of ["report", "report:42", "a b#L3"]) {
+			writeFileSync(path.join(dir, name), "");
+			for (const to of [5, 9]) assert.deepEqual(resolveTarget(serializeLocation(name, 5, to), dir), { path: path.join(dir, name), line: 5 });
+		}
+	} finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("completion values quote apostrophes, flags and literal tildes without exposing controls", () => {

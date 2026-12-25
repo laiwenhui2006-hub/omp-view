@@ -21,8 +21,8 @@ function localDate(date: Date): string {
 
 test("regular files use binary size boundaries and local creation date", async () => {
 	const sizes: Array<[number, string]> = [
-		[0, "0B"], [1023, "1023B"], [1024, "1.0KB"], [1024 * 1024 - 1, "1024.0KB"],
-		[1024 * 1024, "1.0MB"], [1024 ** 3 - 1, "1024.0MB"], [1024 ** 3, "1.0GB"],
+		[0, "0B"], [1023, "1023B"], [1024, "1.0KB"], [1024 * 1024 - 1, "1.0MB"],
+		[1024 * 1024, "1.0MB"], [1024 ** 3 - 1, "1.0GB"], [1024 ** 3, "1.0GB"],
 	];
 	const file = entry("sparse.txt");
 	writeFileSync(file.path, "");

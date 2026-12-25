@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { marked, type Token } from "marked";
-import { loadDocument, loadImage, loadPdfPage, markdownBlocks, mediaDiagnostics, pdfText, renderRaster, safeText } from "../src/documents.ts";
+import { boundedRead, loadDocument, loadImage, loadPdfPage, markdownBlocks, mediaDiagnostics, pdfText, renderRaster, safeText, TEXT_LIMIT } from "../src/documents.ts";
 
 async function fixture(t: { after(fn: () => Promise<void>): void }): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-test-"));
@@ -43,6 +43,52 @@ test("Markdown extracts real inline, reference and nested images, not code examp
   const text = blocks.filter(block => block.kind === "text").map(block => block.text).join("");
   assert.match(text, /`!\[fake\]\(bad.png\)`/);
   assert.match(text, /```md\n!\[fake\]\(bad.png\)/);
+});
+
+test("Linked badges keep their links and inline images wait for the paragraph tail", () => {
+  const blocks = markdownBlocks("[![CI](ci.png)][build] *![](img/logo.png?v=1)* tail\n\n  ![solo](only.png)  \n\n[build]: https://example.org\n");
+  assert.deepEqual(blocks.map(block => block.kind), ["text", "image", "image", "image", "text"]);
+  const first = blocks[0];
+  assert.ok(first.kind === "text");
+  assert.match(first.text, /^\[▣ CI\]\[build\] \*▣ logo\.png\* tail/);
+  const paragraph = marked.lexer(first.text)[0];
+  assert.ok(paragraph.type === "paragraph");
+  const link = paragraph.tokens?.[0];
+  assert.ok(link?.type === "link");
+  assert.equal(link.href, "https://example.org");
+  assert.deepEqual(blocks.filter(block => block.kind === "image").map(block => block.target), ["ci.png", "img/logo.png?v=1", "only.png"]);
+});
+
+test("Inline labels cannot inject markup or split table cells and images follow all rows", () => {
+  const blocks = markdownBlocks("| Name | Note |\n| --- | --- |\n| ![a\\|b](a) | first |\n| ![**bold**](b) | last |\n\nend");
+  assert.deepEqual(blocks.map(block => block.kind), ["text", "image", "image", "text"]);
+  assert.ok(blocks[0].kind === "text");
+  const table = marked.lexer(blocks[0].text)[0];
+  assert.ok(table.type === "table");
+  assert.equal(table.rows[0][0].text, "▣ a|b");
+  assert.equal(table.rows[1][1].text, "last");
+  assert.ok(!table.rows[1][0].tokens.some((token: Token) => token.type === "strong"));
+  const multiline = markdownBlocks("lead ![a\nb www.example.org](x) tail");
+  assert.deepEqual(multiline[0], { kind: "text", text: "lead ▣ a b www\\.example.org tail" });
+});
+
+test("Images wait for the outer list item or quote, and repeated markers resume numbering", () => {
+  const blocks = markdownBlocks("3. intro\n1. item\n   - ![a](a) nested\n   - tail\n1. next\n\n> ![b](b)\n> rest\n\nend");
+  assert.deepEqual(blocks.map(block => block.kind), ["text", "image", "text", "image", "text"]);
+  assert.ok(blocks[0].kind === "text" && blocks[2].kind === "text");
+  assert.match(blocks[0].text, /- ▣ a nested\n   - tail/);
+  assert.match(blocks[2].text, /^5\. next\n\n> ▣ b\n> rest/);
+});
+
+test("A longer resumed number keeps the item's continuation lines at their depth", () => {
+  const blocks = markdownBlocks("9. ![fig](x.png)\n1. Parent\n\n       # literal\n\n   - child\n1. Last\n");
+  const text = blocks.filter(block => block.kind === "text").at(-1)!;
+  assert.equal(text.kind === "text" && text.text, "10. Parent\n\n        # literal\n\n    - child\n1. Last\n");
+});
+
+test("Images sharing one long destination do not repeat it", () => {
+  const blocks = markdownBlocks(`${"![][x] ".repeat(200)}\n\n[x]: ${"a".repeat(65_536)}.png\n`);
+  assert.ok(blocks.reduce((sum, block) => sum + (block.kind === "text" ? block.text.length : 0), 0) < 200_000);
 });
 
 test("Quoted and indented Markdown images retain references across split text blocks", () => {
@@ -156,10 +202,33 @@ test("Source is inert, terminal controls are stripped, and file limits still app
   assert.equal(page.kind, "text");
   if (page.kind === "text") assert.deepEqual(page.blocks, [{ kind: "text", text: html }]);
   await truncate(text, 3 * 1024 * 1024);
-  await assert.rejects(loadDocument(text), /preview limit/);
+  const partial = await loadDocument(text);
+  assert.ok(partial.kind === "binary");
+  assert.equal(partial.bytes.length, TEXT_LIMIT);
+  assert.deepEqual(partial.truncated, { bytesRead: TEXT_LIMIT, totalBytes: 3 * 1024 * 1024 });
+  await assert.rejects(boundedRead(text, TEXT_LIMIT), /preview limit/);
+  await assert.rejects(loadDocument(dir), /regular file/);
   await assert.rejects(loadImage("https://example.invalid/a.png", dir, false), /not fetched/);
   const abort = new AbortController(); abort.abort();
   await assert.rejects(loadDocument(text, abort.signal), /abort/i);
+});
+
+test("Text windows stop at a newline or complete UTF-8 character, without masking malformed input", async t => {
+  const dir = await fixture(t);
+  const text = join(dir, "large.txt");
+  const chars = "界".repeat(Math.ceil(TEXT_LIMIT / 3));
+  await writeFile(text, chars);
+  const doc = await loadDocument(text);
+  assert.ok(doc.kind === "text");
+  assert.deepEqual(doc.truncated, { bytesRead: TEXT_LIMIT, totalBytes: Buffer.byteLength(chars) });
+  assert.equal(doc.source, chars.slice(0, -1));
+  const md = join(dir, "large.md");
+  await writeFile(md, `# 标题\n${chars}`);
+  const markdown = await loadDocument(md);
+  assert.ok(markdown.kind === "markdown" && markdown.truncated);
+  assert.equal(markdown.source, "# 标题\n");
+  await writeFile(text, Buffer.concat([Buffer.from([0xff]), Buffer.from(chars)]));
+  assert.equal((await loadDocument(text)).kind, "binary");
 });
 
 test("Binary previews preserve the original bytes even with a source extension", async t => {
@@ -311,11 +380,7 @@ test("withoutEnlargement caps fit at native size yet still downscales oversized 
   assert.deepEqual([...(await sharp(enlarged).ensureAlpha().raw().toBuffer()).subarray(0, 4)], [255, 0, 0, 255]);
 });
 
-test("PDF renders a real page and extracts searchable text", async t => {
-  const diagnostic = await mediaDiagnostics();
-  if (diagnostic.filter(line => /^(pdfinfo|pdftoppm|pdftotext): available$/.test(line)).length < 3) { t.skip("Poppler is not installed"); return; }
-  // A missing image worker must fail here, not masquerade as missing Poppler.
-  assert.equal(diagnostic.find(line => line.startsWith("Node image worker")), "Node image worker: available");
+test("Native PDF preview returns a PNG and enforces page and file boundaries", async t => {
   const dir = await fixture(t);
   const file = join(dir, "sample.pdf");
   await writeFile(file, samplePdf());
@@ -324,8 +389,30 @@ test("PDF renders a real page and extracts searchable text", async t => {
   if (document.kind === "pdf") assert.equal(document.pages, 1);
   const image = await loadPdfPage(file, 1);
   assert.equal(image.width, 2400); assert.equal(image.height, 1200);
-  assert.match(await pdfText(file), /Preview document/);
+  assert.equal(image.data.toString("ascii", 1, 4), "PNG");
   await assert.rejects(loadPdfPage(file, 0), /page number/);
+  await assert.rejects(loadPdfPage(file, 2), { code: "ERR_PDF_PAGE_RANGE" });
+  const abort = new AbortController();
+  const pending = loadPdfPage(file, 1, abort.signal);
+  abort.abort();
+  await assert.rejects(pending, /abort/i);
+  await writeFile(file, "%PDF-bad");
+  await assert.rejects(loadDocument(file), /encrypted or invalid PDF/);
+  await writeFile(file, "not a PDF");
+  await assert.rejects(loadDocument(file), /signature/);
+  await truncate(file, 128 * 1024 * 1024 + 1);
+  await assert.rejects(loadPdfPage(file, 1), /128 MiB/);
+});
+
+test("Only PDF text extraction needs Poppler", async t => {
+  const diagnostic = await mediaDiagnostics();
+  assert.equal(diagnostic.find(line => line.startsWith("Node image worker")), "Node image worker: available");
+  assert.ok(!diagnostic.some(line => /^(pdfinfo|pdftoppm):/.test(line)));
+  if (!diagnostic.includes("pdftotext: available")) { t.skip("pdftotext is not installed"); return; }
+  const dir = await fixture(t);
+  const file = join(dir, "sample.pdf");
+  await writeFile(file, samplePdf());
+  assert.match(await pdfText(file), /Preview document/);
 });
 
 test("SVG embedded rasters have a cumulative pre-decode pixel budget", async t => {

@@ -25,6 +25,8 @@ export type Theme = ExtensionTheme;
 export type UiHost = ExtensionUiHost;
 
 export { terminalCapabilities, visibleWidth, writeTerminalSequence };
+// The host wraps native HighlightStream with the same token palette and span reader as highlightCode.
+export { Highlighter, renderSpans } from "@oh-my-pi/pi-tui/text/highlight";
 
 /**
  * Decode one raw input sequence as delivered to a rows object's
@@ -65,9 +67,9 @@ export function motionId(id: string): string {
   return Object.hasOwn(EMACS_MOTION, id) ? EMACS_MOTION[id] : id;
 }
 
-/** Chords omp-view screens use themselves: Emacs motion, C-s/C-r search, C-g cancel. */
+/** Chords reserved for navigation, search and cancellation inside omp-view. */
 export function isViewChord(id: string): boolean {
-  return Object.hasOwn(EMACS_MOTION, id) || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
+  return Object.hasOwn(EMACS_MOTION, id) || id === "tab" || id === "ctrl+s" || id === "ctrl+r" || id === "ctrl+g";
 }
 
 /** Cut `text` to `width` cells (ANSI-aware); `pad` fills short text with spaces. */

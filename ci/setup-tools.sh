@@ -2,7 +2,7 @@
 # CI tool setup for the pi-view test suite (ubuntu-latest, macos-latest, windows-latest).
 #
 # Installs, into $RUNNER_TEMP (never into the worktree):
-#   - Oh My Pi (OMP) v18.2.4 from the official can1357/oh-my-pi release, verified
+#   - Oh My Pi (OMP) v19.8.14 from the official can1357/oh-my-pi release, verified
 #     against the release's published SHA256SUMS.txt
 #   - Poppler (pdfinfo/pdftoppm/pdftotext) via the OS package manager, only when missing
 #
@@ -18,7 +18,7 @@ set -euo pipefail
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set (run inside GitHub Actions)}"
 
 readonly OMP_REPO=can1357/oh-my-pi
-readonly OMP_VERSION=v18.2.4
+readonly OMP_VERSION=v19.8.14
 
 TOOLS_DIR="$RUNNER_TEMP/pi-view-ci-tools"
 mkdir -p "$TOOLS_DIR"

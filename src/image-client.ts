@@ -7,8 +7,8 @@ import type { ImageSource, RasterOptions } from "./documents.ts";
 interface Result { data: Buffer; width?: number; height?: number; label?: string }
 type EncodedResult = Omit<Result, "data"> & { data: string };
 interface Job {
-  id: number; key: string; payload: string; resolve: (value: Result) => void; reject: (error: Error) => void;
-  signal?: AbortSignal; cancel: () => void; timer?: NodeJS.Timeout;
+  id: number; key: string; payload: string; retain: boolean; resolve: (value: Result) => void; reject: (error: Error) => void;
+  signal?: AbortSignal; cancel: () => void; timer?: NodeJS.Timeout; grace?: NodeJS.Timeout;
 }
 let worker: ChildProcessWithoutNullStreams | undefined;
 let active: Job | undefined;
@@ -19,15 +19,15 @@ const queue: Job[] = [];
 
 // Keep immutable worker replies, not caller-owned Buffers or terminal placements.
 // Both decode and render are keyed on the bytes actually read, not a file's path or mtime.
-// First visits retain only a digest. A one-way gallery scan or zoom sweep
-// must not fill the JS heap with multi-megabyte single-use replies.
+// First visits retain only a digest, unless the caller prefetches: a one-way
+// zoom sweep must not fill the JS heap with multi-megabyte single-use replies.
 const recent = new Map<string, EncodedResult | undefined>();
-const REPLY_BUDGET = 24 * 1024 * 1024; // base64 characters
+const REPLY_BUDGET = 48 * 1024 * 1024; // base64 characters: both prefetched neighbours of a photo
 let recentSize = 0;
 
-function remember(key: string, reply: EncodedResult): void {
+function remember(key: string, reply: EncodedResult, retain: boolean): void {
   if (reply.data.length > REPLY_BUDGET || recent.get(key)) return;
-  const repeated = recent.delete(key);
+  const repeated = recent.delete(key) || retain;
   const added = repeated ? reply.data.length : 0;
   while (recent.size >= 16 || recentSize + added > REPLY_BUDGET) {
     const oldest = recent.keys().next().value!;
@@ -47,6 +47,7 @@ function settle(error?: Error, value?: Result): void {
   active = undefined;
   if (job) {
     clearTimeout(job.timer); job.signal?.removeEventListener("abort", job.cancel);
+    if (job.grace) { clearTimeout(job.grace); return; }
     if (error) job.reject(error); else job.resolve(value!);
   }
 }
@@ -72,6 +73,9 @@ function pump(): void {
     return;
   }
   active = queue.shift()!;
+  // The job before this one may have been a prefetch of the same reply.
+  const ready = worker && recent.get(active.key);
+  if (ready) { settle(undefined, unpack(ready)); pump(); return; }
   if (!worker) {
     const node = process.env.PI_VIEW_NODE || (process.versions.bun ? "node" : process.execPath);
     const current = worker = spawn(node, [fileURLToPath(new URL("./image-worker.mjs", import.meta.url))], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
@@ -86,8 +90,8 @@ function pump(): void {
         if (!active || result.id !== active.id) return;
         if (result.error) settle(new Error(result.error));
         else {
-          const value = unpack(result);
-          remember(active.key, result);
+          const value = active.grace ? undefined : unpack(result);
+          remember(active.key, result, active.retain);
           settle(undefined, value);
         }
         pump();
@@ -115,7 +119,7 @@ function pump(): void {
   worker.stdin.write(job.payload + "\n");
 }
 
-function request(operation: string, data: Buffer, metadata: object, signal?: AbortSignal): Promise<Result> {
+function request(operation: string, data: Buffer, metadata: object, signal: AbortSignal | undefined, retain: boolean): Promise<Result> {
   signal?.throwIfAborted();
   if (data.length > 32 * 1024 * 1024) throw new Error("Image exceeds the 32 MiB worker limit");
   if (queue.length >= 16) throw new Error("Too many pending image previews");
@@ -134,16 +138,18 @@ function request(operation: string, data: Buffer, metadata: object, signal?: Abo
   const deferred = Promise.withResolvers<Result>();
   const id = ++nextId;
   const job: Job = {
-    id, key, payload: JSON.stringify({ id, operation, data: data.toString("base64"), ...metadata }),
+    id, key, retain, payload: JSON.stringify({ id, operation, data: data.toString("base64"), ...metadata }),
     resolve: deferred.resolve, reject: deferred.reject, signal,
     cancel: () => {
       const error = new Error("Image preview aborted");
-      if (active === job) stop(error);
-      else {
+      if (active === job) {
+        // Drain the reply for the cache without extending the original deadline.
+        job.grace = setTimeout(() => stop(error), 1000);
+      } else {
         const index = queue.indexOf(job);
         if (index >= 0) queue.splice(index, 1);
-        signal?.removeEventListener("abort", job.cancel); deferred.reject(error);
       }
+      deferred.reject(error);
     },
   };
   signal?.addEventListener("abort", job.cancel, { once: true });
@@ -151,13 +157,14 @@ function request(operation: string, data: Buffer, metadata: object, signal?: Abo
   return deferred.promise;
 }
 
-export async function decodeImage(data: Buffer, label: string, signal?: AbortSignal): Promise<ImageSource> {
-  const result = await request("decode", data, { label }, signal);
+/** `retain` keeps the reply for a likely next request instead of only its digest. */
+export async function decodeImage(data: Buffer, label: string, signal?: AbortSignal, retain = false): Promise<ImageSource> {
+  const result = await request("decode", data, { label }, signal, retain);
   return { data: result.data, width: result.width!, height: result.height!, label: result.label! };
 }
 
-export async function renderRaster(image: ImageSource, options: RasterOptions, signal?: AbortSignal): Promise<Buffer> {
-  return (await request("render", image.data, { image: { width: image.width, height: image.height, label: image.label }, options }, signal)).data;
+export async function renderRaster(image: ImageSource, options: RasterOptions, signal?: AbortSignal, retain = false): Promise<Buffer> {
+  return (await request("render", image.data, { image: { width: image.width, height: image.height, label: image.label }, options }, signal, retain)).data;
 }
 
 export function stopImageWorker(): void {

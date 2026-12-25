@@ -142,6 +142,26 @@ test("Both empty commands open Quick Open, and Cmd+P layers it over a preview", 
   await pending;
 });
 
+test("New and resumed conversations bind Quick Open and discard the old preview", async t => {
+  const app = await host(t);
+  const path = join(app.cwd, "code.ts");
+  await writeFile(path, "const preview = true;");
+  const preview = app.commands.get("view")!.handler(path, app.context);
+  await until(() => app.focused() instanceof PreviewViewer);
+  app.fire("session_switch", { reason: "fork" });
+  assert.ok(app.focused() instanceof PreviewViewer, "fork must keep the current overlay");
+  app.fire("session_switch", { reason: "new" });
+  await preview;
+  assert.equal(app.focused(), null);
+  // Simulate the host dropping the old conversation's registrations.
+  app.listeners.clear();
+  app.fire("session_switch", { reason: "resume" });
+  app.send("\x1b[112;9u");
+  await until(() => app.focused() instanceof QuickOpen);
+  app.send("\x1b");
+  await until(() => !app.hasOverlay());
+});
+
 test("Configured PI_VIEW_SHORTCUT replaces Super+P standalone, above overlays, and leaves releases inert", async t => {
   const app = await host(t, pi => withEnv({ shortcut: "  Ctrl+Alt+P  " }, () => piView(pi)));
   // Releases match the configured chord and are consumed, but open nothing.
@@ -171,6 +191,23 @@ test("Configured PI_VIEW_SHORTCUT replaces Super+P standalone, above overlays, a
   await until(() => app.focused() instanceof QuickOpen);
   app.send("\x1b");
   await until(() => app.focused() === foreign);
+});
+
+test("Tab advances a submitted search even when bound to Quick Open", async t => {
+  const app = await host(t, pi => withEnv({ shortcut: "tab" }, () => piView(pi)));
+  const path = join(app.cwd, "hits.txt");
+  await writeFile(path, "first hit\nsecond hit");
+  const preview = app.commands.get("view")!.handler(path, app.context);
+  await until(() => app.focused() instanceof PreviewViewer && app.entries.length === 1);
+  for (const key of "/hit\r") app.send(key);
+  const title = () => stripVTControlCharacters(app.focused()!.render(200)[0]);
+  assert.match(title(), /match 1\b/);
+  app.send("\x1b[9u");
+  assert.match(title(), /match 2\b/);
+  app.send("\x1b[9;1:3u");
+  assert.match(title(), /match 2\b/);
+  app.send("\x1b");
+  await preview;
 });
 
 test("Windows defaults to Ctrl+P for both legacy and Kitty input encodings", async t => {

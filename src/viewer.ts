@@ -1,16 +1,22 @@
-import { unwatchFile, watchFile, type Stats } from "node:fs";
 import { lstat, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
+import { formatBytes } from "@oh-my-pi/pi-utils/format";
 import { lexer, type Token } from "marked";
 import { markdownLook } from "@oh-my-pi/pi-tui/text/markdown/look";
 import { highlightCode, isKeyRelease, keyOf, markdownLines, motionId, sliceByColumn, terminalCapabilities, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Theme, type UiHost } from "./tui.ts";
 import { LineInput } from "./line-input.ts";
-import { listDirectory, MAX_LIST_ENTRIES, type FileEntry } from "./paths.ts";
+import { HELP, hint, IMAGE, LIST, pressed, VIEW, type Binding } from "./keys.ts";
+import { fileDiff, listChanges, type ChangedFile, type ChangeKind, type ChangeSet } from "./changes.ts";
+import { listDirectory, MAX_LIST_ENTRIES, serializeLocation, serializeValue, type FileEntry } from "./paths.ts";
 import { readFileDetails, type FileDetails } from "./file-details.ts";
 import { fileColumns, FULL_LIST_WIDTH, shellWidth } from "./file-columns.ts";
-import { isImagePath, loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, renderRaster, safeText, type ImageSource, type PreviewDocument } from "./documents.ts";
-import { capabilities, createTerminalImage, type HostCapabilities, type TerminalImage } from "./host.ts";
+import { isImagePath, loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, safeText, type DocumentBlock, type PreviewDocument } from "./documents.ts";
+import { capabilities } from "./host.ts";
+import { PreviewImages, type ImageBand } from "./preview-images.ts";
+import { ProgressiveHighlight } from "./progressive-highlight.ts";
+import { watchPath } from "./watch.ts";
 import { runEmacs } from "./emacs.ts";
 import { splitShell } from "./shell.ts";
 import { startShellPane, type ShellPane } from "./shell-pane.ts";
@@ -18,11 +24,18 @@ import { flushLineNumbersSave, queueLineNumbersSave, readLineNumbers } from "./s
 import { pieImageTarget, pieLegend } from "./markdown-pie.ts";
 
 type TextUnit = { content: string; spans: { row: number; start: number; end: number; offset: number }[] };
-type LayoutBlock = { kind: "text"; lines: string[]; units?: TextUnit[] } | { kind: "image"; target: string; alt: string; rows: number };
-type SearchMatch = { row: number; endRow: number };
-type SearchRange = { start: number; end: number };
-type SearchState = { query: string; matches: SearchMatch[]; highlights: Map<number, SearchRange[]> };
-type Frame = { abort: AbortController; component?: TerminalImage; retired?: TerminalImage; error?: string; rendered?: string; pending?: string };
+type Highlighting = { text: string; run: ProgressiveHighlight };
+type TextBlock = { kind: "text"; lines: string[]; units?: TextUnit[]; highlighting?: Highlighting };
+type LayoutBlock = TextBlock | { kind: "image"; target: string; alt: string; rows: number };
+type SearchRange = { start: number; end: number; matchIndex: number };
+type SearchMatch = SearchRange & { row: number; line?: string; content: string; at: number };
+/** `highlights` is indexed by row. */
+type SearchState = { query: string; matches: SearchMatch[]; highlights: (SearchRange[] | undefined)[] };
+type ListEntry = FileEntry & { change?: ChangedFile };
+type LineRange = { from: number; to: number };
+// One-shot highlighting stays below a frame up to this size.
+const SYNC_HIGHLIGHT_LIMIT = 100_000;
+const CHANGE_LETTERS: Record<ChangeKind, string> = { modified: "M", added: "A", deleted: "D", renamed: "R", untracked: "?", conflicted: "U" };
 const LANGUAGE_ALIASES: Record<string, string> = {
   ts: "typescript", mts: "typescript", cts: "typescript", js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
   py: "python", pyi: "python", rs: "rust", rb: "ruby", sh: "bash", zsh: "bash", h: "c", cc: "cpp", cxx: "cpp", hpp: "cpp", hh: "cpp",
@@ -40,14 +53,42 @@ function languageFromPath(path: string): string | undefined {
   const extension = extname(name).slice(1);
   return Object.hasOwn(LANGUAGE_ALIASES, extension) ? LANGUAGE_ALIASES[extension] : extension || undefined;
 }
-type LoadedImage = { image?: ImageSource; error?: string; promise?: Promise<ImageSource>; abort?: AbortController };
 
 function isGalleryEntry(entry: FileEntry): boolean {
   return !entry.directory && isImagePath(entry.name);
 }
 
-function markdownSourceUnits(source: string): string[] {
+/** The changed files below `directory`, listed by their path from there. */
+function changedEntries({ files }: ChangeSet, directory: string): ListEntry[] {
+  return files.flatMap(change => {
+    const name = relative(directory, change.path);
+    return name.startsWith(`..${sep}`) ? [] : [{ name, path: change.path, directory: false, change }];
+  });
+}
+
+/** Index of the last source line; the empty row after a final newline is not one. */
+function lastLine(units: readonly TextUnit[]): number {
+  return units.length - (units.length > 1 && !units[units.length - 1].content ? 2 : 1);
+}
+
+/** Index of the source line laid out on `row`. */
+function lineAtRow(units: readonly TextUnit[], row: number): number {
+  return Math.max(0, units.findLastIndex(unit => unit.spans[0].row <= row));
+}
+
+/** The images a Markdown document can show. */
+function imageTargets(blocks: readonly DocumentBlock[]): Set<string> {
+  return new Set(blocks.flatMap(block => block.kind === "image" ? block.target : block.kind === "pie" && block.pie ? pieImageTarget(block.pie) : []));
+}
+
+// Parsing costs as much as laying out, and a new width does not change the source.
+const parsedUnits = new WeakMap<DocumentBlock, string[]>();
+
+function markdownSourceUnits(block: Extract<DocumentBlock, { kind: "text" }>): string[] {
+  const parsed = parsedUnits.get(block);
+  if (parsed) return parsed;
   const units: string[] = [];
+  parsedUnits.set(block, units);
   let content = "";
   const flush = (): void => {
     const text = content.replace(/\s+/g, " ").trim();
@@ -75,83 +116,54 @@ function markdownSourceUnits(source: string): string[] {
       }
     }
   };
-  for (const token of lexer(source)) { walk([token]); flush(); }
+  for (const token of lexer(block.text)) { walk([token]); flush(); }
   return units;
 }
-const HELP = `omp-view — local previews; nothing is sent to the model
-
-/view <path> or /v <path>    Tab completes files and directories
-/view or /v                Quick Open: recent session files and paths
-Cmd+P / Ctrl+P on Windows   Quick Open (inside omp-view, Ctrl+P moves up)
-/view --diagnostics        Terminal capabilities and PDF dependencies
-
-Emacs chords act as the keys they name on every omp-view screen:
-C-p C-n C-b C-f = Up Down Left Right · M-v C-v = PgUp PgDn · M-< M-> = Home End
-(Alt/Meta chords need Option sent as Alt in macOS terminals.)
-
-q / Esc                    Back one level; close only at the outermost view
-Ctrl+C                     Close immediately (Esc or C-g cancels a prompt)
-Up/Down, j/k, PgUp/PgDn    Scroll text (Space pages down); arrows/hjkl pan an image
-Left/Right, h/l            Scroll long lines sideways when wrapping is off
-Home / End                 Start / end of text
-/ or C-s                   Search; in the prompt C-s / C-r jump to next / previous
-n / N                      Next / previous search match
-w                          Toggle line wrapping
-#                          Toggle source line numbers (remembered)
-s                          Markdown source / PDF extracted text
-e                          Edit in Emacs (C-x C-s saves, C-x C-c returns)
-!                          Shell in the right pane, focused immediately
-                           C-x then o, or F6, switches sides (tmux: prefix then o)
-                           VIEW_PATH is the selected entry or previewed file
-x                          Mind map of a Markdown file (q / Esc returns)
-Enter or i                 Focus the first visible Markdown image
-b                          Return from an image/help/diagnostics
-+ / -                      Zoom a focused image or PDF page
-0 / 1                      Fit / actual raster size
-[ / ] or PgUp/PgDn         Previous / next directory image (wraps) or PDF page
-g                          Jump to a PDF page
-r                          Reload (source file changes also reload)
-f                          Ask to fetch remote Markdown images
-o                          Browse the current file's directory
-
-In a directory (/view <dir>, or o), like Emacs Dired:
-Enter, Right, l            Open the selected file or directory
-Left, h, Backspace, ^      Parent directory (the child stays selected)
-n / p                      Next / previous entry
-a                          New file
-A or +                     New directory
-R                          Rename the selected entry
-D or Delete                Delete the selected entry (asks first)
-g or r                     Re-read the directory
-/ or C-s                   Filter by name
-
-? / d                      Help / diagnostics
-
-PNG, JPEG, static GIF, WebP and SVG; SVG is rasterized.
-Images are bounded to 4096px per side; actual size uses that raster.
-PDF requires Poppler. Scans have no searchable text without OCR.
-Binary files show byte offsets, hex bytes and printable ASCII side by side.
-HTML opens as source only. Scripts never run; remote images are not fetched automatically.
-Quick Open: arrows or C-p/C-n select, Tab completes, Enter opens; Esc clears then closes.
-PI_VIEW_SHORTCUT overrides Quick Open (for example: ctrl+alt+p).
-Ghostty forwarding if needed: keybind = super+p=csi:112;9u
-PI_VIEW_IMAGES=off forces text/path fallbacks.`;
 
 type InputMode = "search" | "filter" | "page" | "rename" | "new file" | "new directory";
 
+export interface ViewerOptions {
+  initial?: "help" | "diagnostics";
+  /** 1-based source line, or PDF page, to show first. */
+  line?: number;
+  /** References are shown relative to this directory. */
+  cwd?: string;
+  /** Records a regular file opened by the user. */
+  onOpen?: (path: string) => void;
+  isFocused?: () => boolean;
+  onMindmap?: (path: string) => void;
+  /** Inserts text into the composer without sending it; absent when the session has none. */
+  onInsert?: (text: string) => void;
+}
+
+interface OpenOptions {
+  /** Read the current path again, keeping the view until the new content is ready. */
+  reload?: boolean;
+  /** Entry to select in a directory listing. */
+  select?: string;
+  filter?: string;
+  /** List only changed files. */
+  changes?: boolean;
+  /** Show a file's changes instead of its content. */
+  diff?: boolean;
+  line?: number;
+}
+
 export class PreviewViewer {
   private document?: PreviewDocument;
-  private abort = new AbortController();
+  private loader = new AbortController();
+  // The open whose content has not arrived yet; a refresh repeats it.
+  private pending?: OpenOptions;
+  // Reading changes for `c`. Separate from the loader: a reload must not cancel the key.
+  private toggling = new AbortController();
   private closed = false;
   private loading = false;
   private message = "";
   private path: string;
-  private watcher?: { path: string; listener: (current: Stats, previous: Stats) => void };
-  private reloadTimer?: NodeJS.Timeout;
+  private stopWatch?: () => void;
   private offset = 0;
   private binaryRowBytes = 0;
-  private matchRow?: number;
-  private matchHit?: { list: SearchMatch[]; index: number };
+  private matchIndex?: number;
   private horizontal = 0;
   private width = 80;
   private bodyHeight = 20;
@@ -168,27 +180,30 @@ export class PreviewViewer {
   private actualSize = false;
   private panX = 0.5;
   private panY = 0.5;
-  private remoteAllowed = false;
   private remotePrompt = false;
   private confirmDelete?: FileEntry;
   private panel?: string;
   private layout?: { key: string; blocks: LayoutBlock[]; search?: SearchState };
-  private frames = new Map<string, Frame>();
-  private images = new Map<string, LoadedImage>();
-  // Retain geometry after pixel-cache eviction so scrolling keeps block heights stable.
-  private imageDimensions = new Map<string, { width: number; height: number }>();
-  private imageJobs: Promise<unknown> = Promise.resolve();
-  private requestedImages = new Set<string>();
+  private highlighting?: Highlighting;
+  private readonly images: PreviewImages;
   private visibleImages: string[] = [];
+  // Changes against HEAD, shown instead of the document; the document is absent for deleted files.
+  private diff?: string;
+  // 0-based source lines; the cursor end moves.
+  private selection?: { anchor: number; cursor: number };
+  // The line an open asked for, marked until the next key.
+  private target?: number;
+  // The layout in which the selection or target was last brought into view.
+  private anchored?: object;
   private input = new LineInput();
   private inputMode?: InputMode;
   private query = "";
   private filter = "";
-  private picker?: { directory: string; entries: FileEntry[]; selected: number };
+  private picker?: { directory: string; entries: ListEntry[]; selected: number; changes: boolean };
   private readonly fileDetails = new WeakMap<FileEntry, FileDetails>();
   private readingDetails = false;
   private gallery?: { entries: FileEntry[]; index: number };
-  private readonly parents: { directory: string; filter: string }[] = [];
+  private readonly parents: { directory: string; filter: string; changes: boolean }[] = [];
   private editorRunning = false;
   private shellPane?: ShellPane;
   private shellFocused = false;
@@ -196,15 +211,26 @@ export class PreviewViewer {
   private openingShellPane = false;
   private _focused = true;
 
-  constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, initial?: "help" | "diagnostics", private onOpen?: (path: string) => void, private isFocused?: () => boolean, private onMindmap?: (path: string) => void) {
+  constructor(private ui: UiHost, private theme: Theme, private done: () => void, path: string, private options: ViewerOptions = {}) {
     this.path = path;
+    this.images = new PreviewImages({
+      load: (target, signal, retain) => {
+        const page = this.document?.kind === "pdf" && /^pdf:(\d+)$/.exec(target);
+        return page ? loadPdfPage(this.path, Number(page[1]), signal)
+          : loadImage(target, dirname(this.path), this.images.remoteAllowed, signal, retain);
+      },
+      redraw: () => this.redraw(),
+      resized: () => { this.layout = undefined; },
+      failed: error => { this.message = error; },
+      retrying: error => { if (this.message === error) this.message = ""; },
+    }, theme);
     this.input.onSubmit = value => this.submitInput(value);
-    if (initial === "help") this.panel = HELP;
-    else if (initial === "diagnostics") void this.showDiagnostics();
-    else void this.open(path);
+    if (options.initial === "help") this.panel = HELP;
+    else if (options.initial === "diagnostics") void this.showDiagnostics();
+    else void this.open(path, { line: options.line });
   }
 
-  get focused(): boolean { return this.isFocused?.() ?? this._focused; }
+  get focused(): boolean { return this.options.isFocused?.() ?? this._focused; }
   set focused(value: boolean) {
     this._focused = value; this.input.focused = value && !!this.inputMode;
   }
@@ -213,13 +239,14 @@ export class PreviewViewer {
   get terminalBusy(): boolean { return this.editorRunning; }
 
   private redraw(clearLayout = false): void {
-    if (clearLayout) { this.layout = undefined; this.matchRow = undefined; }
+    if (clearLayout) { this.layout = undefined; this.matchIndex = undefined; }
     if (!this.closed) this.ui.requestRender();
   }
 
   invalidate(): void {
     this.layout = undefined;
-    for (const frame of this.frames.values()) frame.component?.invalidate();
+    this.stopHighlighting(); // its colours belong to the previous theme
+    this.images.invalidate();
   }
 
   dispose(): void {
@@ -227,18 +254,45 @@ export class PreviewViewer {
     this.closed = true;
     this.shellPane?.dispose();
     this.shellPane = undefined;
-    this.abort.abort();
+    this.loader.abort();
+    this.toggling.abort();
     this.stopWatching();
-    clearTimeout(this.reloadTimer);
+    this.stopHighlighting();
     flushLineNumbersSave();
-    this.clearFrames();
     this.images.clear();
-    this.imageDimensions.clear();
   }
 
-  private clearFrames(): void {
-    for (const frame of this.frames.values()) { frame.abort.abort(); frame.component?.dispose(); frame.retired?.dispose(); }
-    this.frames.clear();
+  private stopHighlighting(): void {
+    this.highlighting?.run.dispose();
+    this.highlighting = undefined;
+  }
+
+  /** Replace the content, keeping the current search match on the same text where it survives. */
+  private swap(change: () => void): void {
+    const match = this.matchIndex === undefined ? undefined : this.searchState().matches[this.matchIndex];
+    change();
+    this.pending = undefined;
+    this.stopHighlighting();
+    this.layout = undefined;
+    this.matchIndex = undefined;
+    if (this.selection) {
+      const last = this.editable() && this.diff === undefined ? lastLine(this.sourceUnits()) : -1;
+      this.selection = last < 0 ? undefined : { anchor: Math.min(last, this.selection.anchor), cursor: Math.min(last, this.selection.cursor) };
+    }
+    if (!match) return;
+    const { matches } = this.searchState();
+    let nearest: SearchMatch | undefined;
+    let survives = false;
+    let best = Infinity;
+    for (const item of matches) {
+      const same = item.at === match.at && item.content === match.content;
+      if (survives && !same) continue;
+      const distance = Math.abs(item.row - match.row) + Math.abs(item.start - match.start) / 1e6;
+      if (same !== survives || distance < best) { best = distance; nearest = item; survives = same; }
+    }
+    if (!nearest) return;
+    this.matchIndex = nearest.matchIndex;
+    if (survives) this.offset = Math.max(0, this.offset + nearest.row - match.row);
   }
 
   /**
@@ -246,84 +300,133 @@ export class PreviewViewer {
    * before a reload, else the previously open path (the file or child directory
    * just left).
    */
-  private async open(path: string, reload = false, select?: string, filter = ""): Promise<"missing" | void> {
-    const previous = select ?? (reload ? this.filteredEntries()[this.picker?.selected ?? -1]?.path : this.path);
-    clearTimeout(this.reloadTimer);
-    this.abort.abort();
-    const controller = this.abort = new AbortController();
+  private async open(path: string, request: OpenOptions = {}): Promise<"missing" | void> {
+    if (request.reload && path === this.path && this.pending) request = this.pending;
+    const { reload = false, select, filter = "", changes = false, diff = false, line } = request;
+    if (!reload) { this.pending = request; this.toggling.abort(); }
+    this.loader.abort();
+    const controller = this.loader = new AbortController();
+    const { signal } = controller;
+    const keep = reload && (!!this.document || !!this.picker || this.diff !== undefined);
+    const wantDiff = reload ? this.diff !== undefined : diff;
+    const wantChanges = reload ? !!this.picker?.changes : changes;
+    const previous = select ?? (reload ? undefined : this.path);
     if (path !== this.path) this.stopWatching();
-    this.clearFrames();
-    this.images.clear();
-    this.imageDimensions.clear();
-    this.loading = true;
-    this.message = "";
-    if (!this.watcher) this.watchPath(path);
+    this.stopWatch ??= watchPath(path, () => { if (!this.closed) void this.open(path, { reload: true }); });
+    if (!keep) {
+      this.loading = true;
+      this.pdfSource = undefined;
+      this.images.clear();
+    }
     if (!reload) {
-      this.document = undefined; this.picker = undefined; this.panel = undefined;
+      this.document = undefined; this.picker = undefined; this.panel = undefined; this.diff = undefined;
+      this.selection = undefined; this.target = undefined;
       this.binaryRowBytes = 0;
       this.offset = 0; this.horizontal = 0; this.source = false; this.page = 1;
-      this.query = ""; this.filter = filter; this.focusImage = undefined; this.remoteAllowed = false;
+      this.query = ""; this.filter = filter; this.focusImage = undefined; this.images.remoteAllowed = false;
       this.resetZoom();
     }
-    this.pdfSource = undefined;
+    this.message = "";
     this.path = path;
-    this.redraw(true);
+    this.redraw(!keep);
     try {
-      const info = await stat(path);
-      if (controller.signal.aborted) return;
-      if (info.isDirectory()) {
+      const info = await stat(path).catch((error: NodeJS.ErrnoException) => {
+        // A deleted file still has changes to show.
+        if (!wantDiff || error.code !== "ENOENT") throw error;
+        return undefined;
+      });
+      if (signal.aborted) return;
+      // A changed submodule is a directory with a patch of its own.
+      const submodule = wantDiff && !!info?.isDirectory() && !!await fileDiff(path, signal).catch(() => "");
+      if (signal.aborted) return;
+      if (info?.isDirectory() && !submodule) {
         this.stopWatching();
-        const entries = await listDirectory(path);
-        if (controller.signal.aborted) return;
-        this.gallery = undefined;
-        this.picker = { directory: path, entries, selected: 0 };
-        if (select && !this.filteredEntries().some(entry => entry.path === select)) this.filter = "";
-        this.picker.selected = Math.max(0, this.filteredEntries().findIndex(entry => entry.path === previous));
-        if (entries.length >= MAX_LIST_ENTRIES) this.message = `Listing capped at ${MAX_LIST_ENTRIES} entries; open a specific path directly`;
-        this.document = undefined;
+        const changeSet = wantChanges ? await listChanges(path, signal) : undefined;
+        const entries = changeSet ? changedEntries(changeSet, path).slice(0, MAX_LIST_ENTRIES) : await listDirectory(path);
+        if (signal.aborted) return;
+        const selected = previous ?? this.filteredEntries()[this.picker?.selected ?? -1]?.path;
+        this.toggling.abort();
+        this.swap(() => {
+          this.gallery = undefined; this.document = undefined; this.diff = undefined;
+          this.picker = { directory: path, entries, selected: 0, changes: !!changeSet };
+          if (reload && select && !this.filteredEntries().some(entry => entry.path === select)) this.filter = "";
+          this.picker.selected = Math.max(0, this.filteredEntries().findIndex(entry => entry.path === selected));
+        });
+        if (wantChanges && !changeSet) this.message = "Not inside a Git or Jujutsu repository";
+        else if (entries.length >= MAX_LIST_ENTRIES) this.message = `Listing capped at ${MAX_LIST_ENTRIES} entries; open a specific path directly`;
       } else {
-        const document = await loadDocument(path, controller.signal);
-        if (controller.signal.aborted) return;
-        this.document = document;
-        this.picker = undefined;
-        if (!reload) this.onOpen?.(path);
-        if (document.kind === "pdf") {
-          this.page = Math.min(this.page, document.pages);
-          if (!capabilities().protocol) this.source = true;
-        }
-        if (document.kind === "image") this.images.set(path, { image: document.image });
-        if (this.source && document.kind === "pdf") void this.loadPdfText();
+        // Either one is worth showing without the other.
+        const [loaded, compared] = await Promise.allSettled([loadDocument(path, signal), wantDiff ? fileDiff(path, signal) : ""]);
+        if (signal.aborted) return;
+        const document = loaded.status === "fulfilled" ? loaded.value : undefined;
+        const patch = compared.status === "fulfilled" ? compared.value : "";
+        if (loaded.status === "rejected" && !patch) throw loaded.reason;
+        this.swap(() => {
+          this.document = document;
+          // `c` may have opened or closed the changes since this reload began.
+          if (!reload || !document || (wantDiff && this.diff !== undefined)) this.diff = patch || undefined;
+          this.picker = undefined;
+          this.images.refresh(document?.kind === "markdown" ? imageTargets(document.blocks) : undefined);
+          if (document?.kind !== "markdown") this.focusImage = undefined;
+          if (document?.kind === "image") this.images.put(path, document.image);
+          if (document?.kind === "pdf") {
+            this.page = Math.min(line ?? this.page, document.pages);
+            if (!capabilities().protocol) this.source = true;
+            if (this.source) void this.loadPdfText(); else this.pdfSource = undefined;
+          } else if (line !== undefined && (document?.kind === "text" || document?.kind === "markdown")) {
+            this.source = document.kind === "markdown";
+            this.target = line - 1;
+          }
+        });
+        if (wantDiff && !patch) this.message = compared.status === "rejected" ? safeText((compared.reason as Error).message) : "No changed lines to show; this is the file";
+        if (document && !reload) this.options.onOpen?.(path);
       }
     } catch (error) {
-      if (!controller.signal.aborted) {
+      if (!signal.aborted) {
         this.message = safeText((error as Error).message);
         const cause = error as NodeJS.ErrnoException;
         if (cause.code === "ENOENT" && cause.path === path) return "missing";
       }
     } finally {
-      if (!controller.signal.aborted) { this.loading = false; this.redraw(true); }
+      if (!signal.aborted) { this.loading = false; this.redraw(); }
     }
   }
 
-  private openParent(restoreFilter = false): void {
+  private openParent(restore = false): void {
     this.gallery = undefined;
     const parent = this.parents.pop();
-    void this.open(parent?.directory ?? dirname(this.path), false, this.path, restoreFilter ? parent?.filter : "");
-  }
-
-  private watchPath(path: string): void {
-    const listener = (): void => {
-      clearTimeout(this.reloadTimer);
-      this.reloadTimer = setTimeout(() => { if (!this.closed) void this.open(path, true); }, 200);
-    };
-    this.watcher = { path, listener };
-    watchFile(path, { interval: 250 }, listener);
+    void this.open(restore && parent ? parent.directory : dirname(this.path), { select: this.path, ...(restore ? { filter: parent?.filter, changes: parent?.changes } : {}) });
   }
 
   private stopWatching(): void {
-    if (!this.watcher) return;
-    unwatchFile(this.watcher.path, this.watcher.listener);
-    this.watcher = undefined;
+    this.stopWatch?.();
+    this.stopWatch = undefined;
+  }
+
+  /** Switch between a file and its changes against HEAD. */
+  private async toggleDiff(): Promise<void> {
+    if (this.diff !== undefined) {
+      if (this.document) { this.diff = undefined; this.offset = 0; this.redraw(true); }
+      else { this.message = "Only the changes can be shown for this file"; this.redraw(); }
+      return;
+    }
+    this.toggling.abort();
+    const { signal } = this.toggling = new AbortController();
+    try {
+      const patch = await fileDiff(this.path, signal);
+      if (signal.aborted) return;
+      this.message = patch ? "" : "No uncommitted text changes in this file";
+      if (patch) {
+        this.diff = patch;
+        this.focusImage = undefined; this.offset = 0; this.horizontal = 0;
+        this.redraw(true);
+        return;
+      }
+    } catch (error) {
+      if (signal.aborted) return;
+      this.message = safeText((error as Error).message);
+    }
+    this.redraw();
   }
 
   private resetZoom(): void { this.zoom = 1; this.actualSize = false; this.panX = 0.5; this.panY = 0.5; }
@@ -331,7 +434,7 @@ export class PreviewViewer {
   private async showDiagnostics(): Promise<void> {
     const cap = capabilities();
     this.panel = ["omp-view diagnostics", "", ...cap.details, "", "Checking PDF tools…"].join("\n");
-    this.offset = 0; this.clearFrames(); this.redraw(true);
+    this.offset = 0; this.images.clearFrames(); this.redraw(true);
     const panel = this.panel;
     const media = await mediaDiagnostics();
     if (!this.closed && this.panel === panel) {
@@ -341,11 +444,12 @@ export class PreviewViewer {
   }
 
   private imageMode(): boolean {
-    return !this.panel && !this.picker && (!!this.focusImage || this.document?.kind === "image" || (this.document?.kind === "pdf" && !this.source));
+    return !this.panel && !this.picker && this.diff === undefined
+      && (!!this.focusImage || this.document?.kind === "image" || (this.document?.kind === "pdf" && !this.source));
   }
 
   private editable(): boolean { return !this.loading && !this.panel && !this.picker && !this.imageMode() && (this.document?.kind === "text" || this.document?.kind === "markdown"); }
-  private mindmappable(): boolean { return this.onMindmap !== undefined && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown"; }
+  private mindmappable(): boolean { return this.options.onMindmap !== undefined && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown"; }
 
   /** Runs the editor on the handed-over terminal; resolves with an error message, if any. */
   protected runEditor(path: string): Promise<string | undefined> { return runEmacs(path); }
@@ -377,10 +481,10 @@ export class PreviewViewer {
     this.redraw();
     // The left pane may have navigated while the shell was running.
     if (!this.editorRunning && !this.loading) {
-      const result = await this.open(this.path, true);
+      const result = await this.open(this.path, { reload: true });
       if (result === "missing" && !this.closed) {
         const parent = this.parents.pop();
-        await this.open(parent?.directory ?? dirname(this.path), false, undefined, parent?.filter);
+        await this.open(parent?.directory ?? dirname(this.path), { filter: parent?.filter, changes: parent?.changes });
       }
     }
     if (message && !this.closed) { this.message = safeText(message); this.redraw(); }
@@ -424,15 +528,14 @@ export class PreviewViewer {
 
   private async startEditing(): Promise<void> {
     this.editorRunning = true;
-    this.stopWatching(); this.clearFrames();
-    clearTimeout(this.reloadTimer);
-    this.matchRow = undefined; this.matchHit = undefined;
+    this.loader.abort();
+    this.stopWatching(); this.images.clearFrames();
     try {
       let message: string | undefined;
       try { message = await this.ui.suspend(() => this.runEditor(this.path)); }
       catch (error) { message = `Emacs failed: ${(error as Error).message}`; }
       if (this.closed) return;
-      await this.open(this.path, true);
+      await this.open(this.path, { reload: true });
       if (message && !this.closed) { this.message = safeText(message); this.redraw(); }
     } finally { this.editorRunning = false; }
   }
@@ -461,7 +564,7 @@ export class PreviewViewer {
   // display (the imageMode guard also absorbs a stale focused image from
   // batched input arriving between a source toggle and its repaint).
   private get numbersEligible(): boolean {
-    return !this.panel && !this.picker && !this.imageMode()
+    return !this.panel && !this.picker && !this.imageMode() && this.diff === undefined
       && (this.document?.kind === "text" || (this.document?.kind === "markdown" && this.source));
   }
 
@@ -472,13 +575,105 @@ export class PreviewViewer {
     this.redraw(true);
   }
 
+  /** The laid-out source lines; only meaningful while the source is what is shown. */
+  private sourceUnits(): TextUnit[] {
+    const block = this.getLayout(this.width).blocks[0];
+    return block?.kind === "text" ? block.units ?? [] : [];
+  }
+
+  private startSelection(): void {
+    this.toggling.abort(); // selecting needs the source to stay on screen
+    let line: number;
+    if (this.document?.kind === "markdown" && !this.source) {
+      line = this.sourceLineAtTop(this.document.source.split("\n"));
+      this.source = true; this.visibleImages = []; this.horizontal = 0;
+      this.redraw(true);
+    } else {
+      const match = this.matchIndex === undefined ? undefined : this.searchState().matches[this.matchIndex].row;
+      const visible = match !== undefined && match >= this.offset && match < this.offset + this.bodyHeight;
+      line = lineAtRow(this.sourceUnits(), visible ? match : this.offset);
+    }
+    this.selection = { anchor: line, cursor: line };
+    this.moveSelection(line);
+  }
+
+  /** Rendered Markdown keeps no line numbers: take the likeliest source line for the text on top. */
+  private sourceLineAtTop(source: string[]): number {
+    let row = 0;
+    let text = "";
+    for (const block of this.getLayout(this.width).blocks) {
+      if (block.kind === "text") text ||= block.units?.find(unit => row + unit.spans.at(-1)!.row >= this.offset)?.content.slice(0, 24) ?? "";
+      row += block.kind === "text" ? block.lines.length : block.rows;
+    }
+    const estimate = Math.floor(this.offset / Math.max(1, row) * source.length);
+    let nearest = estimate;
+    let best = Infinity;
+    if (text) for (const [line, content] of source.entries()) {
+      const distance = Math.abs(line - estimate);
+      if (distance < best && content.includes(text)) { best = distance; nearest = line; }
+    }
+    return nearest;
+  }
+
+  private moveSelection(line: number): void {
+    const units = this.sourceUnits();
+    const cursor = this.selection!.cursor = Math.max(0, Math.min(lastLine(units), line));
+    this.reveal(units[cursor]);
+    this.redraw();
+  }
+
+  /** Scroll just far enough to show a source line. */
+  private reveal({ spans }: TextUnit): void {
+    const first = spans[0].row, end = spans[spans.length - 1].row;
+    if (first < this.offset) this.offset = first;
+    else if (end >= this.offset + this.bodyHeight) this.offset = Math.min(first, end - this.bodyHeight + 1);
+  }
+
+  private selectedLines(): LineRange | undefined {
+    if (!this.selection) return undefined;
+    const { anchor, cursor } = this.selection;
+    return { from: Math.min(anchor, cursor), to: Math.max(anchor, cursor) };
+  }
+
+  private selectionInput(is: (binding: Binding) => boolean): void {
+    const { cursor } = this.selection!;
+    if (is(VIEW.up)) this.moveSelection(cursor - 1);
+    else if (is(VIEW.down)) this.moveSelection(cursor + 1);
+    else if (is(VIEW.pageUp)) this.moveSelection(cursor - this.bodyHeight);
+    else if (is(VIEW.pageDown)) this.moveSelection(cursor + this.bodyHeight);
+    else if (is(VIEW.home)) this.moveSelection(0);
+    else if (is(VIEW.end)) this.moveSelection(Infinity);
+    else if (is(VIEW.reference)) { const lines = this.selectedLines(); this.selection = undefined; this.insertReference(this.path, lines); }
+    else if (is(VIEW.select) || is(VIEW.back)) { this.selection = undefined; this.redraw(); }
+  }
+
+  /** Put `path:from-to` in the composer; `/view` accepts the same text. */
+  private insertReference(path: string, lines?: LineRange): void {
+    const { cwd = dirname(path), onInsert } = this.options;
+    const local = relative(cwd, path);
+    // `./` keeps a file named like `~` from being read as the home directory.
+    const shown = !local || local === ".." || local.startsWith(`..${sep}`) || isAbsolute(local) ? path : local.startsWith("~") ? `./${local}` : local;
+    if (!onInsert) this.message = "This session has no input box to insert into";
+    else if (/[\x00-\x1f\x7f-\x9f]/.test(shown)) this.message = "This name has control characters and cannot be inserted";
+    else {
+      const reference = lines ? serializeLocation(shown, lines.from + 1, lines.to + 1) : serializeValue(shown);
+      onInsert(`${reference} `);
+      this.message = `Added ${reference} to the input box (not sent)`;
+    }
+    this.redraw();
+  }
+
   handleInput(data: string): void {
     if (this.closed || this.terminalBusy || this.handleShellInput(data) || isKeyRelease(data)) return;
     const raw = data;
     const key = keyOf(data);
     if (key?.text) data = key.text;
     const id = motionId(key?.id ?? "");
-    if (id === "ctrl+c") { this.closeViewer(); return; }
+    const is = (binding: Binding): boolean => pressed(binding, id, data);
+    this.target = undefined;
+    // A notice has been read once keys follow it; without content it is all there is to see.
+    if (this.document || this.picker || this.diff !== undefined) this.message = "";
+    if (is(VIEW.close)) { this.closeViewer(); return; }
     if (id === "escape" || id === "ctrl+g") {
       if (this.inputMode || this.confirmDelete || this.remotePrompt) {
         this.inputMode = undefined; this.input.focused = false; this.confirmDelete = undefined; this.remotePrompt = false;
@@ -496,14 +691,18 @@ export class PreviewViewer {
     if (this.remotePrompt) {
       this.remotePrompt = false;
       if (data.toLowerCase() === "y") {
-        this.remoteAllowed = true; this.message = "";
-        this.images.clear(); this.clearFrames(); this.redraw(true);
+        this.images.remoteAllowed = true; this.message = "";
+        this.images.clearFrames(); this.images.refresh(); this.redraw(true);
       } else this.redraw();
       return;
     }
-    if (this.inputMode === "search" && (id === "ctrl+s" || id === "ctrl+r")) { this.isearch(id === "ctrl+s" ? 1 : -1); return; }
+    if (this.inputMode === "search" && (id === "tab" || id === "ctrl+s" || id === "ctrl+r")) {
+      this.isearch(id === "ctrl+r" ? -1 : 1);
+      return;
+    }
     if (this.inputMode) { this.input.handleInput(raw); this.redraw(); return; }
-    if (data === "!" && !this.panel && !this.loading && (this.picker || this.document)) {
+    if (this.selection) { this.selectionInput(is); return; }
+    if (is(VIEW.shell) && !this.panel && !this.loading && (this.picker || this.document)) {
       const cwd = this.picker?.directory ?? dirname(this.path);
       const selected = this.picker ? this.filteredEntries()[this.picker.selected]?.path : this.path;
       const pane = process.env.TMUX_PANE;
@@ -512,71 +711,83 @@ export class PreviewViewer {
       else this.startEmbeddedShell(cwd, selected);
       return;
     }
-    const back = data === "q" || id === "escape";
-    if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.parents.length || this.loading))) {
-      if (this.parents.length) this.openParent(true);
+    const back = is(VIEW.back);
+    if (back && !this.focusImage && !(this.panel && (this.document || this.picker || this.diff !== undefined || this.parents.length || this.loading))) {
+      if (this.diff !== undefined && this.document && !this.parents.at(-1)?.changes) void this.toggleDiff();
+      else if (this.picker?.changes) void this.open(this.picker.directory, { select: this.filteredEntries()[this.picker.selected]?.path });
+      else if (this.parents.length) this.openParent(true);
       else this.closeViewer();
       return;
     }
-    if (data === "?") { this.panel = HELP; this.offset = 0; this.clearFrames(); this.redraw(true); return; }
-    if (data === "d") { void this.showDiagnostics(); return; }
-    if (data === "b" || back) {
+    if (is(VIEW.help)) { this.panel = HELP; this.offset = 0; this.images.clearFrames(); this.redraw(true); return; }
+    if (is(VIEW.diagnostics)) { void this.showDiagnostics(); return; }
+    if (is(VIEW.leave) || back) {
       if (this.panel) this.panel = undefined;
       else { this.focusImage = undefined; this.resetZoom(); }
       this.offset = 0;
-      if (!this.document && !this.picker) void this.open(this.path);
+      if (!this.document && !this.picker && this.diff === undefined) void this.open(this.path);
       this.redraw(true); return;
     }
-    if (data === "r") { void this.open(this.path, true); return; }
-    if (data === "o") {
+    if (is(VIEW.reload)) { void this.open(this.path, { reload: true }); return; }
+    if (is(VIEW.browse)) {
       if (this.picker) void this.open(this.picker.directory);
       else this.openParent();
       return;
     }
-    if (!this.panel && this.document?.kind === "binary") {
-      this.scroll(id, data, false);
+    if (!this.panel && !this.picker && !this.loading && (this.document || this.diff !== undefined)) {
+      if (is(VIEW.reference)) { this.insertReference(this.path); return; }
+      if (is(VIEW.changes)) { void this.toggleDiff(); return; }
+    }
+    if (!this.panel && this.diff === undefined && this.document?.kind === "binary") {
+      this.scroll(is, false);
       return;
     }
-    if (data === "f" && this.document?.kind === "markdown") { this.remotePrompt = true; this.redraw(); return; }
-    if (data === "/" || id === "ctrl+s" || id === "ctrl+r") { this.startInput(this.picker && !this.panel ? "filter" : "search"); return; }
+    if (is(VIEW.remote) && this.document?.kind === "markdown") { this.remotePrompt = true; this.redraw(); return; }
+    if (is(VIEW.search)) { this.startInput(this.picker && !this.panel ? "filter" : "search"); return; }
     if (this.picker && !this.panel) {
+      const { picker } = this;
       const entries = this.filteredEntries();
-      const entry = entries[this.picker.selected];
+      const entry = entries[picker.selected];
       const last = Math.max(0, entries.length - 1);
-      if ((id === "enter" || id === "right" || data === "l") && entry) {
-        this.parents.push({ directory: this.picker.directory, filter: this.filter });
-        if (isGalleryEntry(entry)) {
+      if (is(LIST.open) && entry) {
+        this.parents.push({ directory: picker.directory, filter: this.filter, changes: picker.changes });
+        if (isGalleryEntry(entry) && !picker.changes) {
           const images = entries.filter(isGalleryEntry);
           this.gallery = { entries: images, index: images.indexOf(entry) };
         }
-        void this.open(entry.path);
-      } else if (id === "backspace" || id === "left" || data === "h" || data === "^") this.openParent();
-      else if (data === "g") void this.open(this.path, true);
-      else if (data === "a") this.startInput("new file");
-      else if (data === "A" || data === "+") this.startInput("new directory");
-      else if (data === "R" && entry) this.startInput("rename", entry.name);
-      else if ((data === "D" || id === "delete") && entry) this.confirmDelete = entry;
-      else if (id === "up" || data === "k" || data === "p") this.picker.selected = Math.max(0, this.picker.selected - 1);
-      else if (id === "down" || data === "j" || data === "n") this.picker.selected = Math.min(last, this.picker.selected + 1);
-      else if (id === "pageUp") this.picker.selected = Math.max(0, this.picker.selected - this.directoryPageSize);
-      else if (id === "pageDown") this.picker.selected = Math.min(last, this.picker.selected + this.directoryPageSize);
-      else if (id === "home") this.picker.selected = 0;
-      else if (id === "end") this.picker.selected = last;
+        void this.open(entry.path, { diff: picker.changes });
+      } else if (is(LIST.parent)) this.openParent();
+      else if (is(LIST.refresh)) void this.open(this.path, { reload: true });
+      else if (is(LIST.changes)) void this.open(picker.directory, { changes: !picker.changes, select: entry?.path, filter: this.filter });
+      else if (is(LIST.reference) && entry) this.insertReference(entry.path);
+      else if (is(LIST.previous)) picker.selected = Math.max(0, picker.selected - 1);
+      else if (is(LIST.next)) picker.selected = Math.min(last, picker.selected + 1);
+      else if (is(VIEW.pageUp)) picker.selected = Math.max(0, picker.selected - this.directoryPageSize);
+      else if (is(VIEW.pageDown)) picker.selected = Math.min(last, picker.selected + this.directoryPageSize);
+      else if (is(VIEW.home)) picker.selected = 0;
+      else if (is(VIEW.end)) picker.selected = last;
+      // Entries of the change list are repository paths, not names in one directory.
+      else if (picker.changes) return;
+      else if (is(LIST.newFile)) this.startInput("new file");
+      else if (is(LIST.newDirectory)) this.startInput("new directory");
+      else if (is(LIST.rename) && entry) this.startInput("rename", entry.name);
+      else if (is(LIST.remove) && entry) this.confirmDelete = entry;
       this.redraw(); return;
     }
-    if (data === "e" && this.editable()) { void this.startEditing(); return; }
-    if (data === "x" && this.mindmappable()) { this.onMindmap!(this.path); return; }
-    if (data === "s" && !this.panel && (this.document?.kind === "markdown" || this.document?.kind === "pdf")) {
-      this.source = !this.source; this.focusImage = undefined; this.visibleImages = []; this.offset = 0; this.clearFrames();
+    if (is(VIEW.edit) && this.editable()) { void this.startEditing(); return; }
+    if (is(VIEW.mindmap) && this.mindmappable()) { this.options.onMindmap!(this.path); return; }
+    if (is(VIEW.select) && this.editable() && this.diff === undefined) { this.startSelection(); return; }
+    if (is(VIEW.source) && !this.panel && this.diff === undefined && (this.document?.kind === "markdown" || this.document?.kind === "pdf")) {
+      this.source = !this.source; this.focusImage = undefined; this.visibleImages = []; this.offset = 0; this.images.clearFrames();
       if (this.source && this.document.kind === "pdf" && this.pdfSource === undefined) void this.loadPdfText();
       this.redraw(true); return;
     }
     // The cursor belongs to the directory snapshot, not the decoded document:
     // a second key can skip a pending or unreadable image.
     const gallery = this.gallery;
-    if (gallery && !this.panel) {
-      const previous = data === "[" || id === "pageUp";
-      if (previous || data === "]" || id === "pageDown") {
+    if (gallery && !this.panel && this.diff === undefined) {
+      const previous = is(IMAGE.previous);
+      if (previous || is(IMAGE.next)) {
         const count = gallery.entries.length;
         if (count > 1) {
           gallery.index = (gallery.index + (previous ? count - 1 : 1)) % count;
@@ -585,54 +796,51 @@ export class PreviewViewer {
         return;
       }
     }
-    if (this.document?.kind === "pdf" && !this.panel) {
-      if (data === "g") { this.startInput("page"); return; }
-      if (data === "[" || data === "]" || (this.imageMode() && (id === "pageUp" || id === "pageDown"))) {
-        this.setPage(this.page + (data === "[" || id === "pageUp" ? -1 : 1));
+    if (this.document?.kind === "pdf" && !this.panel && this.diff === undefined) {
+      if (is(IMAGE.page)) { this.startInput("page"); return; }
+      // PgUp and PgDn scroll extracted text; they turn pages only on page images.
+      if ((this.imageMode() || !is(VIEW.pageUp) && !is(VIEW.pageDown)) && (is(IMAGE.previous) || is(IMAGE.next))) {
+        this.setPage(this.page + (is(IMAGE.previous) ? -1 : 1));
         return;
       }
     }
     if (this.imageMode()) {
-      if (data === "+" || data === "=") this.zoom = Math.min(32, this.zoom * 1.2);
-      else if (data === "-") this.zoom = Math.max(0.05, this.zoom / 1.2);
-      else if (data === "0") this.resetZoom();
-      else if (data === "1") { this.zoom = 1; this.actualSize = true; }
-      else if (id === "left" || data === "h") this.panX = Math.max(0, this.panX - 0.1);
-      else if (id === "right" || data === "l") this.panX = Math.min(1, this.panX + 0.1);
-      else if (id === "up" || data === "k") this.panY = Math.max(0, this.panY - 0.1);
-      else if (id === "down" || data === "j") this.panY = Math.min(1, this.panY + 0.1);
+      if (is(IMAGE.zoomIn)) this.zoom = Math.min(32, this.zoom * 1.2);
+      else if (is(IMAGE.zoomOut)) this.zoom = Math.max(0.05, this.zoom / 1.2);
+      else if (is(IMAGE.fit)) this.resetZoom();
+      else if (is(IMAGE.actual)) { this.zoom = 1; this.actualSize = true; }
+      else if (is(VIEW.left)) this.panX = Math.max(0, this.panX - 0.1);
+      else if (is(VIEW.right)) this.panX = Math.min(1, this.panX + 0.1);
+      else if (is(VIEW.up)) this.panY = Math.max(0, this.panY - 0.1);
+      else if (is(VIEW.down)) this.panY = Math.min(1, this.panY + 0.1);
       this.redraw(); return;
     }
-    if ((id === "enter" || data === "i") && this.visibleImages.length) {
+    if (is(VIEW.image) && this.visibleImages.length) {
       this.focusImage = this.visibleImages[0]; this.resetZoom(); this.redraw(); return;
     }
-    if (data === "w") { this.wrap = !this.wrap; this.horizontal = 0; this.redraw(true); return; }
-    if (data === "#") { this.toggleNumbers(); return; }
-    if (data === "n" || data === "N") { this.findMatch(data === "N" ? -1 : 1); return; }
-    this.scroll(id, data, true);
+    if (is(VIEW.wrap)) { this.wrap = !this.wrap; this.horizontal = 0; this.redraw(true); return; }
+    if (is(VIEW.numbers)) { this.toggleNumbers(); return; }
+    if (is(VIEW.next) || is(VIEW.previous)) { this.findMatch(is(VIEW.previous) ? -1 : 1); return; }
+    this.scroll(is, true);
   }
 
-  private scroll(id: string, data: string, horizontal: boolean): void {
-    if (id === "up" || data === "k") this.offset--;
-    else if (id === "down" || data === "j") this.offset++;
-    else if (id === "pageUp") this.offset -= this.bodyHeight;
-    else if (id === "pageDown" || data === " ") this.offset += this.bodyHeight;
-    else if (id === "home") this.offset = 0;
-    else if (id === "end") this.offset = Math.max(0, this.totalRows - this.bodyHeight);
-    else if (horizontal && (id === "left" || data === "h")) this.horizontal = Math.max(0, this.horizontal - 8);
-    else if (horizontal && (id === "right" || data === "l")) this.horizontal = Math.min(100_000, this.horizontal + 8);
+  private scroll(is: (binding: Binding) => boolean, horizontal: boolean): void {
+    if (is(VIEW.up)) this.offset--;
+    else if (is(VIEW.down)) this.offset++;
+    else if (is(VIEW.pageUp)) this.offset -= this.bodyHeight;
+    else if (is(VIEW.pageDown)) this.offset += this.bodyHeight;
+    else if (is(VIEW.home)) this.offset = 0;
+    else if (is(VIEW.end)) this.offset = Math.max(0, this.totalRows - this.bodyHeight);
+    else if (horizontal && is(VIEW.left)) this.horizontal = Math.max(0, this.horizontal - 8);
+    else if (horizontal && is(VIEW.right)) this.horizontal = Math.min(100_000, this.horizontal + 8);
     else return;
     this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
     this.redraw();
   }
 
-  /** C-s / C-r in the search prompt: search what is typed so far and keep the prompt open, like Emacs isearch. */
+  /** Search the current input without closing or modifying the prompt. */
   private isearch(direction: 1 | -1): void {
-    const value = safeText(this.input.getValue()).replace(/\n/g, "");
-    const fresh = value !== this.query;
-    this.query = value;
-    this.findMatch(direction, fresh);
-    this.redraw();
+    this.findMatch(direction, safeText(this.input.getValue()).replace(/\n/g, ""));
   }
 
   private startInput(mode: InputMode, initial?: string): void {
@@ -646,7 +854,7 @@ export class PreviewViewer {
     this.inputMode = undefined; this.input.focused = false;
     value = safeText(value).replace(/\n/g, "");
     if (mode === "filter") { this.filter = value; if (this.picker) this.picker.selected = 0; }
-    if (mode === "search") { this.query = value; this.findMatch(1, true); }
+    if (mode === "search" && (value !== this.query || this.matchIndex === undefined)) this.findMatch(1, value);
     if (mode === "page" && this.document?.kind === "pdf") {
       const page = Number(value);
       if (Number.isInteger(page) && page >= 1 && page <= this.document.pages) this.setPage(page);
@@ -679,7 +887,7 @@ export class PreviewViewer {
       this.redraw(); return;
     }
     if (this.picker !== picker) return;
-    await this.open(picker.directory, true, target);
+    await this.open(picker.directory, { reload: true, select: target });
     this.message = mode === "rename" ? `Renamed to ${name}` : `Created ${name}${mode === "new directory" ? "/" : ""}`;
     this.redraw();
   }
@@ -694,26 +902,31 @@ export class PreviewViewer {
     try { await rm(entry.path, { recursive: entry.directory }); }
     catch (error) { this.message = safeText((error as Error).message); this.redraw(); return; }
     if (this.picker !== picker) return;
-    await this.open(picker.directory, true, neighbour?.path);
+    await this.open(picker.directory, { reload: true, select: neighbour?.path });
     this.message = `Deleted ${entry.name}${entry.directory ? "/" : ""}`;
     this.redraw();
   }
 
   private async loadPdfText(): Promise<void> {
-    const controller = this.abort;
+    const controller = this.loader;
     if (this.pdfTextLoading === controller) return;
     this.pdfTextLoading = controller;
     this.message = "Extracting PDF text…"; this.redraw();
     try {
       const source = await pdfText(this.path, controller.signal);
       if (controller.signal.aborted) return;
-      this.pdfSource = source || "No text layer found. Scanned PDFs require OCR (not included).";
-      this.message = ""; this.redraw(true);
-    } catch (error) { if (!controller.signal.aborted) { this.message = safeText((error as Error).message); this.redraw(); } }
+      this.swap(() => { this.pdfSource = source || "No text layer found. Scanned PDFs require OCR (not included)."; });
+      this.message = ""; this.redraw();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      this.message = safeText((error as Error).message);
+      this.swap(() => { this.pdfSource = `Text unavailable: ${this.message}`; });
+      this.redraw();
+    }
     finally { if (this.pdfTextLoading === controller) this.pdfTextLoading = undefined; }
   }
 
-  private filteredEntries(): FileEntry[] {
+  private filteredEntries(): ListEntry[] {
     const entries = this.picker?.entries ?? [];
     const filter = this.filter.toLowerCase();
     return filter ? entries.filter(entry => entry.name.toLowerCase().includes(filter)) : entries;
@@ -733,20 +946,41 @@ export class PreviewViewer {
     void Promise.all(batch).finally(() => { this.readingDetails = false; this.redraw(); });
   }
 
-  private textLines(text: string, width: number, code = false): { lines: string[]; units: TextUnit[] } {
-    const language = this.document && languageFromPath(this.document.path);
-    const lines = code && text.length <= 100_000 ? highlightCode(text, language, this.theme) : text.split("\n");
+  private wrapLine(line: string, width: number): string[] {
+    const expanded = line.replace(/\t/g, "    ");
+    return this.wrap ? wrapTextWithAnsi(expanded, width) : [expanded];
+  }
+
+  private lineNumber(index: number, digits: number): string {
+    return this.theme.fg("dim", `${String(index + 1).padStart(digits)} │ `);
+  }
+
+  /** `code` asks for syntax colours; large text gets them in slices after the first paint. */
+  private textLines(text: string, width: number, code?: { language?: string }): Omit<TextBlock, "kind"> {
+    const large = code && text.length > SYNC_HIGHLIGHT_LIMIT;
+    if (large && this.highlighting?.text !== text) {
+      this.stopHighlighting();
+      this.highlighting = { text, run: new ProgressiveHighlight(text, code.language, this.theme, (start, end) => this.paintHighlight(start, end)) };
+    }
+    const highlighting = large ? this.highlighting : undefined;
+    const lines = code && !large ? highlightCode(text, code.language, this.theme) : text.split("\n");
     const digits = String(lines.length).length;
     const numbered = this.numbersEligible && this.numbers;
+    const indent = numbered ? digits + 3 : 0;
+    const contentWidth = Math.max(1, width - indent);
     const rows: string[] = [];
     const units: TextUnit[] = [];
-    for (const [index, line] of lines.entries()) {
-      const prefix = numbered ? this.theme.fg("dim", `${String(index + 1).padStart(digits)} │ `) : "";
-      const indent = numbered ? digits + 3 : 0;
-      const contentWidth = Math.max(1, width - indent);
-      const expanded = line.replace(/\t/g, "    ");
-      const plain = stripVTControlCharacters(expanded);
-      const wrapped = this.wrap ? wrapTextWithAnsi(expanded, contentWidth) : [expanded];
+    for (const [index, source] of lines.entries()) {
+      const line = highlighting?.run.line(index) ?? source;
+      const prefix = numbered ? this.lineNumber(index, digits) : "";
+      // Most code: one cell per character and nothing to wrap, expand or strip.
+      if (source.length <= contentWidth && /^[ -~]*$/.test(source)) {
+        units.push({ content: source, spans: [{ row: rows.length, start: 0, end: source.length, offset: indent }] });
+        rows.push(prefix + line);
+        continue;
+      }
+      const plain = stripVTControlCharacters(line.replace(/\t/g, "    "));
+      const wrapped = this.wrapLine(line, contentWidth);
       const unit: TextUnit = { content: plain, spans: [] };
       let position = 0;
       for (const [partIndex, part] of wrapped.entries()) {
@@ -760,28 +994,53 @@ export class PreviewViewer {
       }
       units.push(unit);
     }
-    return { lines: rows, units };
+    return { lines: rows, units, highlighting };
   }
+
+  /** Colour finished lines in place: wrapping, search ranges and scrolling do not move. */
+  private paintHighlight(start: number, end: number): void {
+    const block = this.layout?.blocks[0];
+    if (block?.kind !== "text" || !block.units || !block.highlighting || block.highlighting !== this.highlighting) return;
+    const { units, lines, highlighting: { run } } = block;
+    const digits = String(units.length).length;
+    for (let index = start; index < end; index++) {
+      const { spans } = units[index];
+      const indent = spans[0].offset;
+      const parts = this.wrapLine(run.line(index)!, Math.max(1, this.width - indent));
+      if (parts.length !== spans.length) continue;
+      for (const [part, { row }] of spans.entries()) {
+        lines[row] = (!indent ? "" : part ? " ".repeat(indent) : this.lineNumber(index, digits)) + parts[part];
+      }
+    }
+    if (units[start].spans[0].row < this.offset + this.bodyHeight && units[end - 1].spans.at(-1)!.row >= this.offset) this.redraw();
+  }
+
+  private inlineSize(target: string, width: number): { widthPx: number; rows: number } {
+    return this.images.inlineSize(target, width, this.inlineRows, capabilities());
+  }
+
+  private get inlineRows(): number { return Math.max(1, Math.min(12, this.bodyHeight - 1)); }
 
   private getLayout(width: number): { key: string; blocks: LayoutBlock[]; search?: SearchState } {
     const cap = capabilities();
-    const key = `${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}|${markdownLook().mermaid}`;
+    const key = `${this.diff !== undefined}|${width}|${this.bodyHeight}|${this.source}|${this.wrap}|${this.numbers}|${this.panel ?? ""}|${this.pdfSource ?? ""}|${cap.protocol}|${cap.cellWidth}|${cap.cellHeight}|${markdownLook().mermaid}`;
     if (this.layout?.key === key) return this.layout;
     let blocks: LayoutBlock[] = [];
     if (this.panel) blocks = [{ kind: "text", ...this.textLines(this.panel, width) }];
+    else if (this.diff !== undefined) blocks = [{ kind: "text", ...this.textLines(safeText(this.diff), width, { language: "diff" }) }];
     else if (this.document?.kind === "markdown" && !this.source) {
       const renderWidth = this.wrap ? width : Math.min(4096, this.document.source.split("\n").reduce((max, line) => Math.max(max, visibleWidth(line)), width));
       blocks = this.document.blocks.flatMap<LayoutBlock>(block => {
-        if (block.kind === "image") return [{ kind: "image" as const, target: block.target, alt: block.alt, rows: this.inlineImageSize(block.target, width, cap).rows }];
-        if (block.kind === "text") return [this.markdownBlock(markdownLines(block.text, renderWidth, this.theme), block.text)];
+        if (block.kind === "image") return [{ kind: "image" as const, target: block.target, alt: block.alt, rows: this.inlineSize(block.target, width).rows }];
+        if (block.kind === "text") return [this.markdownBlock(markdownLines(block.text, renderWidth, this.theme), block)];
         if (!block.pie || !markdownLook().mermaid) return [{ kind: "text" as const, ...this.textLines(block.source, width) }];
         const legend: LayoutBlock = { kind: "text", ...this.textLines(pieLegend(block.pie), width) };
         if (!cap.protocol || width < 5) return [legend];
         const target = pieImageTarget(block.pie);
-        return [{ kind: "image" as const, target, alt: "Pie chart", rows: this.inlineImageSize(target, width, cap).rows }, legend];
+        return [{ kind: "image" as const, target, alt: "Pie chart", rows: this.inlineSize(target, width).rows }, legend];
       });
     } else if (this.document?.kind === "text" || this.document?.kind === "markdown") {
-      blocks = [{ kind: "text", ...this.textLines(this.document.source, width, true) }];
+      blocks = [{ kind: "text", ...this.textLines(this.document.source, width, { language: languageFromPath(this.document.path) }) }];
     } else if (this.document?.kind === "pdf" && this.source) {
       blocks = [{ kind: "text", ...this.textLines(this.pdfSource ?? "Extracting text…", width) }];
     }
@@ -789,28 +1048,12 @@ export class PreviewViewer {
     return this.layout;
   }
 
-  private inlineImageSize(target: string, width: number, cap: HostCapabilities): { widthPx: number; rows: number } {
-    const image = this.imageDimensions.get(target);
-    if (!image || !cap.protocol || width < 5 || (!this.remoteAllowed && /^https?:\/\//i.test(target))) {
-      return { widthPx: 1, rows: 1 };
-    }
-    const maxWidthPx = Math.min(4096, Math.max(1, Math.floor((width - 2) * cap.cellWidth)));
-    const maxRows = Math.max(1, Math.min(12, this.bodyHeight - 1));
-    const scale = Math.min(1, maxWidthPx / image.width, maxRows * cap.cellHeight / image.height);
-    const pixelWidth = Math.max(1, Math.round(image.width * scale));
-    const pixelHeight = Math.max(1, Math.round(image.height * scale));
-    return {
-      widthPx: Math.min(maxWidthPx, Math.floor(Math.ceil(pixelWidth / cap.cellWidth) * cap.cellWidth)),
-      rows: Math.max(1, Math.min(maxRows, Math.ceil(pixelHeight / cap.cellHeight))),
-    };
-  }
-
   // Match source-derived text forward, preserving hard boundaries and the spaces
   // dropped by wrapping.
   // Unaligned decorations stay row-local; native span metadata would
   // allow cross-row search there without guessing or rescanning the source.
-  private markdownBlock(rows: string[], source: string): LayoutBlock {
-    const sourceUnits = markdownSourceUnits(source);
+  private markdownBlock(rows: string[], block: Extract<DocumentBlock, { kind: "text" }>): LayoutBlock {
+    const sourceUnits = markdownSourceUnits(block);
     const units: TextUnit[] = [];
     let unit = 0, position = 0;
     let open: TextUnit | undefined;
@@ -844,11 +1087,10 @@ export class PreviewViewer {
     return { kind: "text", lines: rows, units };
   }
 
-  private searchState(): SearchState {
-    const layout = this.getLayout(this.width);
+  private searchState(layout = this.getLayout(this.width)): SearchState {
     if (!layout.search || layout.search.query !== this.query) {
       const matches: SearchMatch[] = [];
-      const highlights = new Map<number, SearchRange[]>();
+      const highlights: SearchState["highlights"] = [];
       if (this.query.trim()) {
         const pattern = new RegExp(this.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
         let cursor = 0;
@@ -862,23 +1104,22 @@ export class PreviewViewer {
               const end = hit.index + hit[0].length;
               while (first < unit.spans.length && unit.spans[first].end <= hit.index) first++;
               if (first === unit.spans.length || unit.spans[first].start >= end) continue;
-              let last = first;
-              while (last + 1 < unit.spans.length && unit.spans[last + 1].start < end) last++;
-              const row = cursor + unit.spans[first].row;
-              const endRow = cursor + unit.spans[last].row;
-              for (let index = first; index <= last; index++) {
+              const matchIndex = matches.length;
+              for (let index = first; index < unit.spans.length && unit.spans[index].start < end; index++) {
                 const span = unit.spans[index];
-                const ranges = highlights.get(cursor + span.row) ?? [];
-                ranges.push({
-                  start: span.offset + Math.max(hit.index, span.start) - span.start,
-                  end: span.offset + Math.min(end, span.end) - span.start,
-                });
-                highlights.set(cursor + span.row, ranges);
+                const row = cursor + span.row;
+                const start = span.offset + Math.max(hit.index, span.start) - span.start;
+                const stop = span.offset + Math.min(end, span.end) - span.start;
+                let range: SearchRange;
+                if (index === first) {
+                  const match: SearchMatch = { start, end: stop, matchIndex, row, content: unit.content, at: hit.index, line: block.kind === "text" ? block.lines[span.row] : undefined };
+                  matches.push(match);
+                  range = match;
+                } else {
+                  range = { start, end: stop, matchIndex };
+                }
+                (highlights[row] ??= []).push(range);
               }
-
-              // Keep navigation row-based, but retain every occurrence for highlighting.
-              const previous = matches.at(-1);
-              if (!previous || previous.row !== row || previous.endRow !== endRow) matches.push({ row, endRow });
             }
           }
           cursor += block.kind === "text" ? block.lines.length : block.rows;
@@ -895,7 +1136,6 @@ export class PreviewViewer {
     }
 
     const plain = stripVTControlCharacters(line);
-    const highlight = "\x1b[0;30;103m";
     let result = "";
     let column = 0;
     let position = 0;
@@ -914,9 +1154,10 @@ export class PreviewViewer {
         continue;
       }
 
+      const highlight = range.matchIndex === this.matchIndex ? "\x1b[0;1;4;30;106m" : "\x1b[0;30;103m";
       result += sliceByColumn(line, column, start - column) + "\x1b[0m";
       const match = sliceByColumn(line, start, end - start);
-      // Keep black-on-bright-yellow contrast even across syntax and Markdown resets.
+      // Restore the match style across syntax and Markdown resets.
       result += highlight + match.replace(/\x1b\[[0-9;:]*m/g, code => code + highlight) + "\x1b[0m";
       column = end;
     }
@@ -924,127 +1165,57 @@ export class PreviewViewer {
     return result + sliceByColumn(line, column, Math.max(0, visibleWidth(line) - column));
   }
 
-  private findMatch(direction: number, includeCurrent = false): void {
-    if (!this.query) return;
+  private findMatch(direction: 1 | -1, input?: string): void {
+    const changed = input !== undefined && input !== this.query;
+    const previous = changed && this.matchIndex !== undefined ? this.searchState().matches[this.matchIndex] : undefined;
+    if (changed) {
+      this.query = input;
+      this.matchIndex = undefined;
+    }
+    if (!this.query.trim()) {
+      if (changed) { this.message = ""; this.redraw(); }
+      return;
+    }
+
     const { matches } = this.searchState();
-    if (!matches.length) { this.message = `No match: ${this.query}`; this.redraw(); return; }
+    if (!matches.length) {
+      this.matchIndex = undefined;
+      this.message = `No match: ${this.query}`;
+      this.redraw();
+      return;
+    }
     let index: number;
-    if (!includeCurrent && this.matchHit?.list === matches) {
-      index = (this.matchHit.index + direction + matches.length) % matches.length;
+    if (this.matchIndex !== undefined && matches[this.matchIndex]) {
+      index = (this.matchIndex + direction + matches.length) % matches.length;
     } else {
-      const row = this.matchRow ?? this.offset;
+      const row = previous?.row ?? this.offset;
       index = direction > 0
-        ? matches.findIndex(match => includeCurrent ? match.row >= row : match.row > row)
-        : matches.findLastIndex(match => match.row < row);
+        ? matches.findIndex(match => match.row > row || (input !== undefined && match.row === row && match.start >= (previous?.start ?? 0)))
+        : matches.findLastIndex(match => match.row < row || (previous !== undefined && match.row === row && match.start < previous.start));
       if (index === -1) index = direction > 0 ? 0 : matches.length - 1;
     }
     const match = matches[index];
-    this.matchHit = { list: matches, index };
-    this.matchRow = match.row; this.offset = match.row; this.message = ""; this.redraw();
+    if (!this.wrap && match.line !== undefined) {
+      const plain = stripVTControlCharacters(match.line);
+      const start = visibleWidth(plain.slice(0, match.start));
+      const end = start + visibleWidth(plain.slice(match.start, match.end));
+      if (start < this.horizontal || end > this.horizontal + this.width) this.horizontal = start;
+    }
+    this.matchIndex = index; this.offset = match.row; this.message = ""; this.redraw();
   }
 
-  private getImage(target: string): Promise<ImageSource> {
-    let entry = this.images.get(target);
-    if (entry?.image) return Promise.resolve(entry.image);
-    if (entry?.error) return Promise.reject(new Error(entry.error));
-    if (entry?.promise) return entry.promise;
-    entry = { abort: new AbortController() };
-    this.images.set(target, entry);
-    const source = entry;
-    const signal = AbortSignal.any([this.abort.signal, entry.abort!.signal]);
-    const path = this.path;
-    const page = this.document?.kind === "pdf" ? this.page : undefined;
-    const allowRemote = this.remoteAllowed;
-    const promise = this.imageJobs.then(() => {
-      signal.throwIfAborted();
-      return page !== undefined && target === `pdf:${page}`
-        ? loadPdfPage(path, page, signal)
-        : loadImage(target, dirname(path), allowRemote, signal);
-    });
-    source.promise = promise.then(image => {
-      source.image = image; source.promise = undefined;
-      if (this.document?.kind === "markdown" && this.images.get(target) === source) {
-        const previous = this.imageDimensions.get(target);
-        if (previous?.width !== image.width || previous?.height !== image.height) {
-          this.imageDimensions.set(target, { width: image.width, height: image.height });
-          this.layout = undefined;
-        }
-      }
-      // At most one source decoder runs, and only four decoded images are retained.
-      const completed = [...this.images].filter(([, entry]) => entry.image);
-      for (const [key] of completed.slice(0, Math.max(0, completed.length - 4))) this.images.delete(key);
-      return image;
-    }, error => { source.error = safeText((error as Error).message); source.promise = undefined; throw error; });
-    this.imageJobs = source.promise.catch(() => {});
-    return source.promise;
-  }
-
-  private imageLines(target: string, width: number, fullRows: number, top: number, rows: number, focused: boolean, used: Set<string>): string[] {
-    this.requestedImages.add(target);
-    const cap = capabilities();
-    const label = safeText(target.startsWith("data:") ? "embedded image" : target).replace(/[\n\t]/g, " ");
-    if (!cap.protocol || width < 5) return [truncateToWidth(this.theme.fg("muted", `[${safeText(label)}] — terminal images unavailable; d: diagnostics`), width), ...Array(rows - 1).fill("")];
-    const key = [target, width, fullRows, top, rows, cap.protocol, cap.cellWidth, cap.cellHeight, focused].join("|");
-    const transform = focused ? `${this.zoom}|${this.actualSize}|${this.panX}|${this.panY}` : "fit";
-    used.add(key);
-    let frame = this.frames.get(key);
-    if (!frame) {
-      frame = { abort: new AbortController() };
-      this.frames.set(key, frame);
+  /** The images a page turn would show next, as the targets that turn requests. */
+  private neighbours(): string[] {
+    if (this.gallery) {
+      const { entries, index } = this.gallery;
+      const count = entries.length;
+      const near = new Set([entries[(index + 1) % count], entries[(index + count - 1) % count]]);
+      near.delete(entries[index]);
+      return [...near].map(entry => pathToFileURL(entry.path).href);
     }
-    // One active render per slot. Keep its last pixels visible and pick up the
-    // latest transform on completion instead of killing/restarting the worker.
-    if (frame.rendered !== transform && !frame.pending) {
-      const current = frame;
-      if (this.message === current.error) this.message = "";
-      current.error = undefined;
-      current.pending = transform;
-      const signal = AbortSignal.any([this.abort.signal, current.abort.signal]);
-      const options = {
-        widthPx: Math.max(1, Math.floor((width - 2) * cap.cellWidth)), heightPx: Math.max(1, Math.floor(fullRows * cap.cellHeight)),
-        zoom: focused ? this.zoom : 1, actualSize: focused && this.actualSize,
-        withoutEnlargement: !focused,
-        panX: focused ? this.panX : 0.5, panY: focused ? this.panY : 0.5,
-        cropTopPx: Math.floor(top * cap.cellHeight), cropHeightPx: Math.max(1, Math.floor(rows * cap.cellHeight)),
-      };
-      void this.getImage(target).then(image => {
-        if (!focused) {
-          const size = this.inlineImageSize(target, width, cap);
-          // Let the next layout reserve the measured height before rasterising.
-          if (size.rows !== fullRows) return;
-          options.widthPx = size.widthPx;
-        }
-        return renderRaster(image, options, signal);
-      }).then(png => {
-        if (!png || signal.aborted || this.closed) return;
-        const component = createTerminalImage(png, width - 2, rows, label);
-        current.retired = current.component;
-        current.component = component;
-        current.rendered = transform;
-      }).catch(error => {
-        if (!signal.aborted && !this.closed) {
-          current.error = safeText((error as Error).message);
-          current.rendered = transform;
-          this.message = current.error;
-        }
-      }).finally(() => {
-        current.pending = undefined;
-        if (!signal.aborted) this.redraw();
-      });
-    }
-    if (frame.component) {
-      const lines = frame.component.render(width);
-      if (frame.retired) {
-        const retired = frame.retired;
-        frame.retired = undefined;
-        // The host writes this synchronous render's replacement before the
-        // microtask removes the old, independently owned image placement.
-        queueMicrotask(() => retired.dispose());
-      }
-      return [...lines.slice(0, rows), ...Array(Math.max(0, rows - lines.length)).fill("")];
-    }
-    const status = frame.error ? ` — ${frame.error}` : " — loading…";
-    return [truncateToWidth(this.theme.fg("muted", `[${safeText(label)}]${status}`.replace(/[\n\t]/g, " ")), width), ...Array(rows - 1).fill("")];
+    if (this.document?.kind !== "pdf") return [];
+    const { pages } = this.document;
+    return [this.page + 1, this.page - 1].filter(page => page >= 1 && page <= pages).map(page => `pdf:${page}`);
   }
 
   private frame(title: string, body: string[], status: string, width: number, header?: string): string[] {
@@ -1074,12 +1245,13 @@ export class PreviewViewer {
 
   private renderPreview(width: number): string[] {
     width = Math.max(1, width);
-    const quit = this.parents.length || this.focusImage || (this.panel && (this.document || this.picker)) ? "back" : "close";
+    const quit = this.parents.length || this.focusImage || this.diff !== undefined || this.picker?.changes
+      || (this.panel && (this.document || this.picker)) ? "back" : "close";
     if (this.ui.size().rows < 6) return [truncateToWidth(`omp-view · enlarge terminal · Esc: ${quit}`, width)];
-    this.requestedImages.clear();
+    this.images.beginRender();
     this.width = Math.max(1, width);
     this.bodyHeight = Math.max(1, this.ui.size().rows - 5);
-    const used = new Set<string>();
+    let page: ImageBand | undefined;
     let body: string[] = [];
     let listHeader: string | undefined;
     this.visibleImages = [];
@@ -1087,22 +1259,30 @@ export class PreviewViewer {
     let title = this.picker ? this.picker.directory : this.path;
     if (this.gallery) title = `Image ${this.gallery.index + 1}/${this.gallery.entries.length} · ${basename(this.path)}`;
     if (this.panel) title = "omp-view";
+    // Ahead of the path, which can be long enough to push anything after it off screen.
+    else if (this.diff !== undefined || this.picker?.changes) title = `changes against HEAD · ${title}`;
+    else if (document && "truncated" in document && document.truncated) {
+      title = `first ${formatBytes(document.truncated.bytesRead)} of ${formatBytes(document.truncated.totalBytes)} · ${title}`;
+    }
     if (this.loading) body = ["Loading…"];
     else if (this.picker && !this.panel) {
       const entries = this.filteredEntries();
       const symbols = this.theme.symbols;
       const defaultIcon = symbols.langIcon(undefined);
       const iconWidth = symbols.preset === "ascii" ? 6 : 2;
-      const nameFor = (entry: FileEntry, selected: boolean): string => {
+      const nameFor = (entry: ListEntry, selected: boolean): string => {
         const glyph = entry.directory ? symbols.icon("folder") : symbols.langIcon(languageFromPath(entry.name));
         const icon = !entry.directory && (!glyph || glyph === defaultIcon) ? symbols.icon("file") : glyph;
         const padding = " ".repeat(Math.max(0, iconWidth - visibleWidth(icon)));
-        return `${selected ? ">" : " "} ${icon}${padding} ${safeText(entry.name).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
+        const { change } = entry;
+        const status = change ? `${CHANGE_LETTERS[change.kind]} ` : "";
+        const notes = change ? [change.previous && `from ${change.previous}`, change.staged && (change.unstaged ? "partly staged" : "staged")].filter(Boolean) : [];
+        return `${selected ? ">" : " "} ${icon}${padding} ${status}${safeText([entry.name, ...notes].join(" · ")).replace(/[\n\t]/g, " ")}${entry.directory ? "/" : ""}`;
       };
       const compact = width < FULL_LIST_WIDTH && (!!this.shellPane || terminalCapabilities().multiplexer === "tmux");
       if (compact && entries.length) {
         const selected = this.picker.selected;
-        const entryLines = (entry: FileEntry, index: number): string[] => {
+        const entryLines = (entry: ListEntry, index: number): string[] => {
           const name = truncateToWidth(nameFor(entry, index === selected), width);
           const details = this.fileDetails.get(entry);
           const fields = [
@@ -1153,14 +1333,16 @@ export class PreviewViewer {
           return selected ? this.theme.fg("accent", line) : line;
         });
       }
-      if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter" : "Empty directory; a/A creates, Backspace goes to parent", width)];
+      if (!entries.length) body = [truncateToWidth(this.filter ? "No matching files; / changes filter"
+        : this.picker.changes ? "No uncommitted changes here; c lists every file" : "Empty directory; a/A creates, Backspace goes to parent", width)];
       title += this.filter ? ` · filter: ${this.filter}` : "";
     } else if (this.imageMode()) {
       const target = this.focusImage ?? (document?.kind === "pdf" ? `pdf:${this.page}` : this.path);
-      body = this.imageLines(target, width, this.bodyHeight, 0, this.bodyHeight, true, used);
+      page = { width, fullRows: this.bodyHeight, top: 0, rows: this.bodyHeight, maxRows: this.bodyHeight };
+      body = this.images.lines(target, page, { zoom: this.zoom, actualSize: this.actualSize, panX: this.panX, panY: this.panY });
       title += ` · ${this.actualSize ? "actual" : "fit"} ×${this.zoom.toFixed(2)}`;
       if (document?.kind === "pdf") title += ` · page ${this.page}/${document.pages}`;
-    } else if (document?.kind === "binary" && !this.panel) {
+    } else if (document?.kind === "binary" && !this.panel && this.diff === undefined) {
       // Eight address digits, two gaps and ASCII delimiters: 13 + 4n cells.
       const rowBytes = Math.max(1, Math.min(16, Math.floor((width - 13) / 4)));
       if (this.binaryRowBytes && this.binaryRowBytes !== rowBytes) {
@@ -1185,10 +1367,29 @@ export class PreviewViewer {
       }
       if (this.totalRows) title += ` · ${this.offset + 1}/${this.totalRows} · binary`;
     } else {
-      const { blocks } = this.getLayout(width);
+      const layout = this.getLayout(width);
+      const { blocks } = layout;
       this.totalRows = blocks.reduce((sum, block) => sum + (block.kind === "text" ? block.lines.length : block.rows), 0);
+      const lines = this.panel || this.diff !== undefined ? undefined
+        : this.selectedLines() ?? (this.target === undefined ? undefined : { from: this.target, to: this.target });
+      // Rows of the selected or requested source lines, in a file that may be shorter than asked for.
+      let marked: LineRange | undefined;
+      const units = lines ? this.sourceUnits() : [];
+      if (lines && units.length) {
+        const last = lastLine(units);
+        marked = { from: units[Math.min(last, lines.from)].spans[0].row, to: units[Math.min(last, lines.to)].spans.at(-1)!.row };
+        // A new width or a reload moves rows; follow the line, not the row.
+        if (this.anchored !== layout) {
+          this.anchored = layout;
+          if (this.selection) this.reveal(units[this.selection.cursor]);
+          else {
+            this.offset = marked.from;
+            if (lines.from > last) this.message = `Only ${last + 1} line${last ? "s" : ""}; showing the last one`;
+          }
+        }
+      }
       this.offset = Math.max(0, Math.min(Math.max(0, this.totalRows - this.bodyHeight), this.offset));
-      const highlights = this.query ? this.searchState().highlights : undefined;
+      const search = this.query ? this.searchState(layout) : undefined;
       let cursor = 0;
       for (const block of blocks) {
         const count = block.kind === "text" ? block.lines.length : block.rows;
@@ -1197,10 +1398,14 @@ export class PreviewViewer {
         if (end > start) {
           if (block.kind === "image") {
             this.visibleImages.push(block.target);
-            body.push(...this.imageLines(block.target, width, count, start, end - start, false, used));
+            body.push(...this.images.lines(block.target, { width, fullRows: count, top: start, rows: end - start, maxRows: this.inlineRows }));
           } else {
             body.push(...block.lines.slice(start, end).map((line, i) => {
-              const highlighted = this.highlightMatches(line, highlights?.get(cursor + start + i));
+              const row = cursor + start + i;
+              if (marked && row >= marked.from && row <= marked.to) {
+                return this.theme.inverse(truncateToWidth(sliceByColumn(stripVTControlCharacters(line), this.wrap ? 0 : this.horizontal, width), width, "", true));
+              }
+              const highlighted = this.highlightMatches(line, search?.highlights[row]);
               return this.wrap ? truncateToWidth(highlighted, width, "") : sliceByColumn(highlighted, this.horizontal, width);
             }));
           }
@@ -1208,24 +1413,49 @@ export class PreviewViewer {
         cursor += count;
         if (cursor >= this.offset + this.bodyHeight) break;
       }
-      if (this.totalRows) title += ` · ${this.offset + 1}/${this.totalRows}${this.source ? " · source" : ""}`;
-      if (this.query && this.matchRow !== undefined) title += ` · match ${this.matchRow + 1}`;
+      if (this.totalRows) title += ` · ${this.offset + 1}/${this.totalRows}${this.source && !this.panel && this.diff === undefined ? " · source" : ""}`;
+      const active = this.matchIndex === undefined ? undefined : search?.matches[this.matchIndex];
+      if (active && search) title = `[${active.matchIndex + 1}/${search.matches.length}] ${title} · match ${active.row + 1}`;
     }
-    for (const [key, frame] of this.frames) if (!used.has(key)) { frame.abort.abort(); frame.component?.dispose(); frame.retired?.dispose(); this.frames.delete(key); }
-    for (const [target, source] of this.images) {
-      if (source.promise && !this.requestedImages.has(target)) { source.abort?.abort(); this.images.delete(target); }
-    }
+    this.images.endRender();
+    this.images.prefetch(page && !this.focusImage ? this.neighbours() : [], page);
     body.push(...Array(Math.max(0, this.bodyHeight - body.length)).fill(""));
     let status = this.remotePrompt ? "Fetch remote Markdown images? Requests may reveal your IP. y: allow · any other key: deny"
       : this.confirmDelete ? `Delete ${safeText(this.confirmDelete.name)}${this.confirmDelete.directory ? "/ and everything in it" : ""} permanently? y: delete · any other key: cancel`
-      : this.message || (this.imageMode() || (this.gallery && !this.panel) ? `${this.gallery ? "[: prev · ]: next · " : ""}+/-: zoom · arrows: pan${document?.kind === "pdf" ? " · PgUp/PgDn: pages" : ""} · 0: fit · 1: actual · q/Esc: ${quit}`
-      : this.picker && !this.panel ? `Enter/→: open · ←/^: parent · a/A: new file/dir · R: rename · D: delete · /: filter · q/Esc: ${quit}`
-      : document?.kind === "binary" && !this.panel ? `↑↓/PgUp/PgDn: scroll · Home/End: start/end · ?: help · q/Esc: ${quit}`
-      : `${this.editable() ? "e: edit · " : ""}${this.mindmappable() ? "x: mindmap · " : ""}↑↓: scroll · /: search · n/N: matches · s: source/text · i: image · ?: help · q/Esc: ${quit}`);
+      : this.message || this.hints(quit);
     if (this.inputMode) {
       this.input.focused = this.focused && !this.shellFocused;
       status = `${this.inputMode}: ${this.input.render(Math.max(1, width - this.inputMode.length - 2))[0] ?? ""}`;
     }
     return this.frame(title, body, status, width, listHeader);
+  }
+
+  /** The footer: what the keys do in the current view, most useful first. */
+  private hints(quit: string): string {
+    const kind = this.document?.kind;
+    const turn = [hint("prev", IMAGE.previous), hint("next", IMAGE.next)];
+    let hints: (string | false)[];
+    if (this.selection) {
+      const { from, to } = this.selectedLines()!;
+      return [`lines ${from + 1}–${to + 1}`, hint("extend", VIEW.up, VIEW.down), hint("insert reference", VIEW.reference), hint("cancel", VIEW.select)].join(" · ");
+    }
+    if (this.imageMode() || (this.gallery && !this.panel && this.diff === undefined)) {
+      hints = [...(this.gallery || kind === "pdf" ? turn : []), hint("zoom", IMAGE.zoomIn, IMAGE.zoomOut), "arrows: pan",
+        kind === "pdf" && hint("page", IMAGE.page), hint("fit", IMAGE.fit), hint("actual", IMAGE.actual)];
+    } else if (this.picker && !this.panel) {
+      hints = this.picker.changes
+        ? [hint("diff", LIST.open), hint("all files", LIST.changes), hint("reference", LIST.reference), hint("filter", LIST.filter)]
+        : [hint("help", VIEW.help), hint("open", LIST.open), hint("parent", LIST.parent), hint("shell", VIEW.shell), hint("changes", LIST.changes), hint("new file/dir", LIST.newFile, LIST.newDirectory),
+          hint("rename", LIST.rename), hint("delete", LIST.remove), hint("filter", LIST.filter)];
+    } else if (kind === "binary" && !this.panel && this.diff === undefined) {
+      hints = [hint("help", VIEW.help), hint("scroll", VIEW.up, VIEW.down, VIEW.pageUp, VIEW.pageDown), hint("start/end", VIEW.home, VIEW.end)];
+    } else {
+      hints = [!this.panel && hint("help", VIEW.help), this.editable() && hint("edit", VIEW.edit), this.diff !== undefined && !!this.document && !this.panel && hint("file", VIEW.changes),
+        this.mindmappable() && this.diff === undefined && hint("mindmap", VIEW.mindmap), hint("search", VIEW.search), hint("next", VIEW.next), hint("prev", VIEW.previous),
+        this.editable() && this.diff === undefined && hint("select", VIEW.select), this.editable() && this.diff === undefined && hint("changes", VIEW.changes),
+        !this.panel && (kind === "markdown" || kind === "pdf") && this.diff === undefined && hint("source/text", VIEW.source),
+        this.visibleImages.length > 0 && hint("image", VIEW.image)];
+    }
+    return [...hints.filter(Boolean), `q/Esc: ${quit}`].join(" · ");
   }
 }

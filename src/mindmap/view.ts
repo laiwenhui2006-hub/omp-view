@@ -9,7 +9,6 @@
  * rasterized at the terminal's cell size; others, or `v`, get a
  * box-drawing text rendering of the same tree (layout.ts).
  */
-import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionContext, ExtensionTheme } from "@oh-my-pi/pi-coding-agent";
 import { rasterizeSvg } from "@oh-my-pi/pi-natives";
@@ -17,7 +16,9 @@ import { computed, effect, jsx, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
 import { activeTerminalDriver } from "@oh-my-pi/pi-tui/driver/session";
 import { registerBlob, releaseBlob } from "@oh-my-pi/pi-tui/native/blobs";
 import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
+import { boundedRead, TEXT_LIMIT } from "../documents.ts";
 import { motionId } from "../tui.ts";
+import { watchPath } from "../watch.ts";
 import { fishboneLayout } from "./fishbone.ts";
 import { flexLayout, flexOptions, followBox, initialView, type PxView } from "./flex.ts";
 import {
@@ -36,7 +37,6 @@ import { initialFolded, MAP_STYLES, type MapStyle, type MindNode, nodeColours, t
 import { structureLayout } from "./structure.ts";
 import { markmapColours, mindmapSvg, type SvgColours } from "./svg.ts";
 
-const RELOAD_DEBOUNCE_MS = 120;
 /** Cell size assumed when an image terminal does not report one. */
 const FALLBACK_CELL = { w: 10, h: 20 };
 /** The rasterizer's surface cap (pixels). */
@@ -135,12 +135,14 @@ export async function showMindmap(
 ): Promise<void> {
 	let source: string;
 	try {
-		source = await fs.promises.readFile(file, "utf8");
+		source = (await boundedRead(file, TEXT_LIMIT)).toString("utf8");
 	} catch (error) {
 		ctx.ui.notify(`无法读取 ${file}：${error instanceof Error ? error.message : String(error)}`, "error");
 		return;
 	}
 	const label = path.relative(ctx.cwd, file) || file;
+	let closed = false;
+	let stopWatching: (() => void) | undefined;
 
 	try {
 		await ctx.ui.custom<void>(
@@ -245,10 +247,13 @@ export async function showMindmap(
 					collapsed.set(next);
 				};
 
-				let reloadTimer: NodeJS.Timeout | undefined;
+				let revision = 0;
 				const reload = async () => {
+					const mine = ++revision;
 					try {
-						const next = parseMarkdown(await fs.promises.readFile(file, "utf8"));
+						const bytes = await boundedRead(file, TEXT_LIMIT);
+						if (closed || mine !== revision) return;
+						const next = parseMarkdown(bytes.toString("utf8"));
 						// Keep the user's folding; nodes new to the map open as the document says.
 						const ids = allIds(next.root);
 						const folded = initialFolded(next.root, next.options);
@@ -264,20 +269,15 @@ export async function showMindmap(
 						doc.set(next);
 						status.set(isEmpty(next) ? EMPTY_NOTE : `已同步 ${new Date().toLocaleTimeString()}`);
 					} catch (error) {
+						if (closed || mine !== revision) return;
 						status.set(`读取失败：${error instanceof Error ? error.message : String(error)}`);
 					}
 				};
-				// Watch the directory, not the file: editors and omp's own writes may replace it by rename.
-				const watcher = fs.watch(path.dirname(file), (_event, name) => {
-					if (name !== path.basename(file)) return;
-					clearTimeout(reloadTimer);
-					reloadTimer = setTimeout(() => void reload(), RELOAD_DEBOUNCE_MS);
-				});
+				stopWatching = watchPath(file, reload);
 				// Image mode: the viewport as SVG, rasterized off the event loop; the newest request wins
 				// and the previous picture stays up meanwhile. Blobs are released one frame late.
 				const raster = signal<Raster | undefined>(undefined);
 				const palette = svgColours(theme);
-				let closed = false;
 				let generation = 0;
 				let lastSvg = "";
 				const held: string[] = [];
@@ -321,8 +321,6 @@ export async function showMindmap(
 				const close = () => {
 					if (closed) return;
 					closed = true;
-					clearTimeout(reloadTimer);
-					watcher.close();
 					for (const blob of held.splice(0)) releaseBlob(blob);
 					done();
 				};
@@ -519,6 +517,8 @@ export async function showMindmap(
 			{ overlay: true, fullscreen: true },
 		);
 	} finally {
+		closed = true;
+		stopWatching?.();
 		register?.(undefined);
 	}
 }

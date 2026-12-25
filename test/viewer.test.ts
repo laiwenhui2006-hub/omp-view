@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { after, test } from "node:test";
 import { lstat, mkdtemp, mkdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -11,9 +12,10 @@ import { claimTerminal, releaseTerminal } from "@oh-my-pi/pi-tui/driver/session"
 import type { ProcessTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
 import { visibleWidth, type UiHost } from "../src/tui.ts";
 import sharp from "sharp";
-import { PreviewViewer } from "../src/viewer.ts";
+import { PreviewViewer, type ViewerOptions } from "../src/viewer.ts";
+import { stopImageWorker } from "../src/image-client.ts";
+import { resolveTarget } from "../src/paths.ts";
 import { resetStateFile, setStateFile } from "../src/settings.ts";
-import { mediaDiagnostics } from "../src/documents.ts";
 
 const theme = currentExtensionTheme();
 const transmissions = new Map<number, string>();
@@ -24,7 +26,7 @@ after(() => {
   if (priorPlaceholders === undefined) delete process.env.PI_NO_KITTY_PLACEHOLDERS;
   else process.env.PI_NO_KITTY_PLACEHOLDERS = priorPlaceholders;
 });
-async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean; multiplexer?: "tmux"; onMindmap?: (path: string) => void }) {
+async function setup(t: { after(fn: () => void | Promise<void>): void }, filename?: string, content?: string | Buffer, options?: { images?: boolean; multiplexer?: "tmux" } & ViewerOptions) {
   const dir = await mkdtemp(join(tmpdir(), "pi-view-ui-test-"));
   setStateFile(join(dir, "settings.json"));
   const previous = process.env.PI_VIEW_IMAGES;
@@ -46,7 +48,7 @@ async function setup(t: { after(fn: () => void | Promise<void>): void }, filenam
   const path = filename ? join(dir, filename) : dir;
   if (filename) await writeFile(path, content ?? "");
   let closes = 0;
-  const viewer = new PreviewViewer(tui, theme, () => { closes++; }, path, undefined, undefined, undefined, options?.onMindmap);
+  const viewer = new PreviewViewer(tui, theme, () => { closes++; }, path, { cwd: dir, ...options });
   viewer.focused = true;
   t.after(async () => {
     viewer.dispose();
@@ -74,13 +76,13 @@ function type(viewer: PreviewViewer, value: string): void {
   viewer.handleInput("\r");
 }
 
-function highlightedText(viewer: PreviewViewer, width = 72): string[] {
+function highlightedText(viewer: PreviewViewer, width = 72, activeOnly = false): string[] {
   return viewer.render(width).slice(2, -2).map(line => {
     let active = false;
     let text = "";
     for (const token of line.match(/\x1b\[[0-9;:]*m|[^\x1b]+/g) ?? []) {
-      if (token === "\x1b[0;30;103m") {
-        active = true;
+      if (token === "\x1b[0;1;4;30;106m" || token === "\x1b[0;30;103m") {
+        active = !activeOnly || token === "\x1b[0;1;4;30;106m";
       } else if (/^\x1b\[(?:0|49)?m$/.test(token)) {
         active = false;
       } else if (!token.startsWith("\x1b") && active) {
@@ -459,6 +461,53 @@ test("Search highlights every literal occurrence, not surrounding text or line n
   assert.deepEqual(highlightedText(viewer), []);
 });
 
+test("Tab cycles individual search hits and keeps the editable query open", async t => {
+  const { viewer } = await setup(t, "matches.txt", "before Needle then NEEDLE after\nlast needle!\n");
+  await screen(viewer, value => value.includes("before"));
+  viewer.handleInput("/");
+  viewer.handleInput("\t");
+  for (const char of "needle") viewer.handleInput(char);
+  for (const expected of ["Needle", "NEEDLE", "needle", "Needle", "NEEDLE"]) {
+    viewer.handleInput("\t");
+    assert.deepEqual(highlightedText(viewer, 72, true), [expected]);
+    assert.match(stripVTControlCharacters(viewer.render(72).at(-1) ?? ""), /^search: needle\s*$/);
+  }
+  viewer.handleInput("\r");
+  assert.deepEqual(highlightedText(viewer, 72, true), ["NEEDLE"]);
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(72).at(-1) ?? ""), /^search:/);
+  for (const [key, position, expected] of [
+    ["\t", 3, "needle"], ["\t", 1, "Needle"], ["p", 3, "needle"],
+    ["p", 2, "NEEDLE"], ["N", 2, "NEEDLE"],
+  ] as const) {
+    viewer.handleInput(key);
+    assert.deepEqual(highlightedText(viewer, 72, true), [expected]);
+    const frame = viewer.render(72);
+    assert.ok(stripVTControlCharacters(frame[0]).startsWith(`[${position}/3]`));
+    assert.doesNotMatch(stripVTControlCharacters(frame.at(-1) ?? ""), /^search:/);
+  }
+  viewer.handleInput("n");
+  assert.deepEqual(highlightedText(viewer, 72, true), ["needle"]);
+  viewer.handleInput("/");
+  viewer.handleInput("!");
+  viewer.handleInput("\t");
+  assert.deepEqual(highlightedText(viewer, 72, true), ["needle!"]);
+  assert.match(stripVTControlCharacters(viewer.render(72).at(-1) ?? ""), /^search: needle!\s*$/);
+});
+
+test("Search Tab reveals hits off both sides of an unwrapped row", async t => {
+  const { viewer } = await setup(t, "matches.txt", `Needle ${"界".repeat(80)} NEEDLE tail\n`);
+  await screen(viewer, value => value.includes("Needle"), 24);
+  viewer.handleInput("#");
+  viewer.handleInput("w");
+  viewer.render(24);
+  viewer.handleInput("/");
+  for (const char of "needle") viewer.handleInput(char);
+  for (const expected of ["Needle", "NEEDLE", "Needle"]) {
+    viewer.handleInput("\t");
+    assert.deepEqual(highlightedText(viewer, 24, true), [expected]);
+  }
+});
+
 test("Search highlight survives syntax colours, wrapping, resizing and horizontal scrolling", async t => {
   const { viewer } = await setup(t, "matches.ts", "const fileName = computeName(file);\n");
   await screen(viewer, value => value.includes("computeName"));
@@ -707,8 +756,9 @@ test("Failed reloads remain watched and large short-line files remain searchable
   await screen(viewer, value => !value.includes("Loading"));
   viewer.handleInput("/"); type(viewer, "needle");
   assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /needle/);
-  await writeFile(path, Buffer.alloc(2 * 1024 * 1024 + 1));
-  await screen(viewer, value => value.includes("preview limit"));
+  await rm(path);
+  const failed = await screen(viewer, value => value.includes("ENOENT"));
+  assert.match(failed, /needle/, "the last readable content stays on screen");
   await writeFile(path, "recovered text");
   await screen(viewer, value => value.includes("recovered text"));
 });
@@ -754,7 +804,7 @@ test("Search reaches tail occurrences inside one long wrapped line", async t => 
   const tail = stripVTControlCharacters(viewer.render(20).join("\n"));
   assert.match(tail, /needle\s+tail/);
   assert.doesNotMatch(tail, /head needle|No match/);
-  viewer.handleInput("N");
+  viewer.handleInput("p");
   assert.match(stripVTControlCharacters(viewer.render(20).join("\n")), /head needle/);
 });
 
@@ -799,7 +849,7 @@ test("Long identifiers wrapped mid-word remain searchable with line numbers", as
   assert.match(frame, /supercalifragili/);
   assert.match(frame, /us = 1;/);
   assert.doesNotMatch(frame, /No match/);
-  assert.match(stripVTControlCharacters(viewer.render(120)[0]), /match 2/);
+  assert.match(stripVTControlCharacters(viewer.render(120)[0]), /match 1/);
 });
 
 test("Raw keyboard input inserts international characters in search and filter", async t => {
@@ -841,6 +891,201 @@ test("Help takes precedence over the hidden picker for keyboard scrolling and sl
   assert.ok(!picker.includes("· filter:"), "filter must stay empty while searching help");
 });
 
+test("A reload keeps the view, the current match and its place while the file grows above it", async t => {
+  const lines = Array.from({ length: 60 }, (_, i) => i % 10 === 5 ? `needle ${i}` : `line ${i}`);
+  const { viewer, path } = await setup(t, "log.txt", lines.join("\n"));
+  await screen(viewer, value => value.includes("line 0"));
+  viewer.handleInput("/"); type(viewer, "needle");
+  viewer.handleInput("n"); viewer.handleInput("n");
+  assert.match(await screen(viewer, value => value.includes("[3/6]")), /needle 25/);
+  await writeFile(path, ["needle new", "line new", ...lines].join("\n"));
+  viewer.handleInput("r");
+  assert.match(stripVTControlCharacters(viewer.render(72).join("\n")), /\[3\/6\][\s\S]*needle 25/, "no loading screen in between");
+  const reloaded = await screen(viewer, value => value.includes("/7]"), 160);
+  assert.match(reloaded, /^\[4\/7\].*28\/62/, "the same text stays current and on the same row");
+  viewer.handleInput("n");
+  await screen(viewer, value => value.startsWith("[5/7]") && value.includes("needle 35"));
+});
+
+test("Opening at a line shows and marks it, also in Markdown and past the end", async t => {
+  const body = Array.from({ length: 80 }, (_, i) => `row ${i + 1}`).join("\n");
+  const marked = (viewer: PreviewViewer): string => stripVTControlCharacters(viewer.render(72).find(line => line.includes("\x1b[7m")) ?? "").trim();
+  const text = await setup(t, "code.txt", body, { line: 42 });
+  await screen(text.viewer, value => value.includes("row 42"));
+  assert.equal(marked(text.viewer), "row 42");
+  text.viewer.handleInput("j");
+  assert.equal(marked(text.viewer), "", "the mark is a cue, not a mode");
+  const markdown = await setup(t, "note.md", `# Title\n\n${body}`, { line: 30 });
+  await screen(markdown.viewer, value => value.includes("· source"), 160);
+  assert.equal(marked(markdown.viewer), "row 28");
+  const short = await setup(t, "short.txt", "one\ntwo", { line: 99 });
+  await screen(short.viewer, value => value.includes("Only 2 lines"));
+  assert.equal(marked(short.viewer), "two");
+});
+
+test("Selected source lines become a reference that opens at the same place", async t => {
+  const inserted: string[] = [];
+  const { viewer, dir } = await setup(t, "my notes.md", `# Title\n\n${Array.from({ length: 30 }, (_, i) => `- item ${i}`).join("\n")}\n`, { onInsert: text => inserted.push(text) });
+  await screen(viewer, value => value.includes("item 0"));
+  viewer.handleInput("v");
+  await screen(viewer, value => value.includes("lines 1–1") && value.includes("# Title"));
+  viewer.handleInput("j"); viewer.handleInput("j");
+  viewer.handleInput("\x1b[B");
+  viewer.handleInput("y");
+  assert.deepEqual(inserted, ['"my notes.md":1-4 ']);
+  assert.deepEqual(resolveTarget(inserted[0].trim(), dir), { path: join(dir, "my notes.md"), line: 1 });
+  viewer.handleInput("v"); viewer.handleInput("\x1b[F");
+  await screen(viewer, value => value.includes("–32"), 72);
+  viewer.handleInput("\x1b");
+  viewer.handleInput("y");
+  assert.equal(inserted.at(-1), '"my notes.md" ', "without a selection the file itself is referenced");
+});
+
+test("Changes: a directory lists them, files show their patch, deleted files stay readable", async t => {
+  const { viewer, dir, closes } = await setup(t);
+  const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir, encoding: "utf8" });
+  git("init", "-qb", "main");
+  await writeFile(join(dir, "kept.txt"), "same\n"); await writeFile(join(dir, "edit.txt"), "old line\n"); await writeFile(join(dir, "gone.txt"), "farewell\n");
+  git("add", "."); git("commit", "-qm", "base");
+  await writeFile(join(dir, "edit.txt"), "new line\n"); await rm(join(dir, "gone.txt")); await writeFile(join(dir, "fresh.txt"), "hello\n");
+  viewer.handleInput("r");
+  await screen(viewer, value => value.includes("kept.txt"));
+  viewer.handleInput("c");
+  const list = await screen(viewer, value => value.includes("changes against HEAD"));
+  assert.match(list, /M edit\.txt/); assert.match(list, /D gone\.txt/); assert.match(list, /\? fresh\.txt/); assert.doesNotMatch(list, /kept\.txt/);
+  viewer.handleInput("D");
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(100).join("\n")), /permanently/, "the change list never deletes files");
+  viewer.handleInput("\r");
+  await screen(viewer, value => value.includes("-old line") && value.includes("+new line"));
+  viewer.handleInput("c");
+  const file = await screen(viewer, value => !value.includes("-old line"));
+  assert.match(file, /new line/);
+  viewer.handleInput("q");
+  await screen(viewer, value => /^> \S+ +M edit\.txt/m.test(value));
+  viewer.handleInput("\x1b[F"); viewer.handleInput("\r");
+  await screen(viewer, value => value.includes("-farewell"));
+  viewer.handleInput("q");
+  await screen(viewer, value => /^> \S+ +D gone\.txt/m.test(value));
+  viewer.handleInput("q");
+  await screen(viewer, value => value.includes("kept.txt"));
+  assert.equal(closes(), 0);
+});
+
+test("Changes outside a repository explain themselves and keep the filtered listing", async t => {
+  const { viewer, dir } = await setup(t);
+  await writeFile(join(dir, "plain.txt"), "x"); await writeFile(join(dir, "other.txt"), "x");
+  viewer.handleInput("r");
+  await screen(viewer, value => value.includes("plain.txt"));
+  viewer.handleInput("/"); type(viewer, "plain");
+  viewer.handleInput("c");
+  const list = await screen(viewer, value => value.includes("Not inside"));
+  assert.match(list, /plain\.txt/); assert.doesNotMatch(list, /other\.txt/);
+});
+
+test("Changes survive an early refresh, an undecodable file and a selection started meanwhile", async t => {
+  const inserted: string[] = [];
+  const { viewer, dir } = await setup(t, undefined, undefined, { onInsert: text => inserted.push(text) });
+  const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir, encoding: "utf8" });
+  git("init", "-qb", "main");
+  await mkdir(join(dir, "sub"));
+  await writeFile(join(dir, "gone.txt"), "farewell\n"); await writeFile(join(dir, "sub", "code.txt"), "one\ntwo\n");
+  git("add", "."); git("commit", "-qm", "base");
+  await rm(join(dir, "gone.txt")); await writeFile(join(dir, "broken.pdf"), "not a pdf\n"); await writeFile(join(dir, "sub", "code.txt"), "one\n2\n");
+  viewer.handleInput("r");
+  await screen(viewer, value => value.includes("broken.pdf"));
+  viewer.handleInput("c");
+  await screen(viewer, value => value.includes("changes against HEAD"));
+  viewer.handleInput("\r");
+  const broken = await screen(viewer, value => value.includes("+not a pdf"));
+  assert.doesNotMatch(broken, /c: file/, "there is no file view to switch to");
+  viewer.handleInput("q");
+  await screen(viewer, value => /^> \S+ +\? broken\.pdf/m.test(value));
+  viewer.handleInput("j"); viewer.handleInput("\r"); viewer.handleInput("r");
+  await screen(viewer, value => value.includes("-farewell"));
+  viewer.handleInput("q");
+  await screen(viewer, value => /^> \S+ +D gone\.txt/m.test(value));
+  viewer.handleInput("j"); viewer.handleInput("\r");
+  await screen(viewer, value => value.includes("-two"));
+  viewer.handleInput("c");
+  await screen(viewer, value => !value.includes("-two"));
+  viewer.handleInput("c"); viewer.handleInput("v");
+  await delay(300);
+  assert.doesNotMatch(stripVTControlCharacters(viewer.render(72).join("\n")), /-two/, "selecting cancels the pending changes");
+  viewer.handleInput("j"); viewer.handleInput("y");
+  assert.deepEqual(inserted, ["sub/code.txt:1-2 "]);
+  viewer.handleInput("o");
+  await screen(viewer, value => /^> \S+ +code\.txt/m.test(value));
+});
+
+test("A selection follows the file through reloads and new widths", async t => {
+  const inserted: string[] = [];
+  const { viewer, path } = await setup(t, "wide.txt", Array.from({ length: 40 }, (_, i) => `${i + 1} ${"word ".repeat(12)}`).join("\n"), { line: 20, onInsert: text => inserted.push(text) });
+  await screen(viewer, value => value.includes("20 word"));
+  assert.match(stripVTControlCharacters(viewer.render(24).join("\n")), /20 word/, "the requested line stays visible when it moves");
+  viewer.render(72);
+  viewer.handleInput("v"); viewer.handleInput("\x1b[F");
+  assert.match(stripVTControlCharacters(viewer.render(24).join("\n")), /40 word/);
+  await writeFile(path, "one\ntwo\n");
+  viewer.handleInput("r");
+  await screen(viewer, value => value.includes("two"));
+  await screen(viewer, value => value.includes("lines 2–2"));
+  await writeFile(path, Buffer.from([0, 1, 2, 255]));
+  await screen(viewer, value => value.includes("00 01 02 ff"));
+  viewer.handleInput("j"); viewer.handleInput("y");
+  assert.deepEqual(inserted, ["wide.txt "], "binary data has no lines to reference");
+});
+
+test("A reload keeps the same occurrence within a wrapped line", async t => {
+  const long = `needle ${"x".repeat(90)} needle tail`;
+  const { viewer, path } = await setup(t, "wrap.txt", long);
+  await screen(viewer, value => value.includes("needle tail"));
+  viewer.handleInput("/"); type(viewer, "needle"); viewer.handleInput("n");
+  await screen(viewer, value => value.startsWith("[2/2]"), 100);
+  await writeFile(path, `a\nb\n${long}`);
+  viewer.handleInput("r");
+  await screen(viewer, value => value.startsWith("[2/2]") && value.includes("a\nb\nneedle"), 100);
+});
+
+test("Large files say what is shown and gain colours without losing search or numbers", async t => {
+  const source = Array.from({ length: 60_000 }, (_, i) => `const value${i} = "text ${i}"; // note`).join("\n");
+  const { viewer } = await setup(t, "big.ts", source);
+  await screen(viewer, value => /first 2\.0MB of 2\.\dMB/.test(value), 100);
+  viewer.handleInput("#");
+  viewer.handleInput("/"); type(viewer, "value40 =");
+  let frame: string[] = [];
+  for (let i = 0; i < 150; i++) {
+    frame = viewer.render(100);
+    if (frame.some(line => line.includes("text 41") && (line.match(/\x1b\[38/g)?.length ?? 0) > 2)) break;
+    await delay(20);
+  }
+  const row = frame.find(line => line.includes("text 41"))!;
+  assert.ok((row.match(/\x1b\[38/g)?.length ?? 0) > 2, "syntax colours arrive after the first paint");
+  assert.match(stripVTControlCharacters(row), /^ *42 │ const value41 = "text 41"; \/\/ note/);
+  assert.match(stripVTControlCharacters(frame[0]), /^\[1\/1\]/);
+});
+
+test("Paging through twenty images shows each one from a single image worker", { timeout: 60_000, skip: process.platform === "win32" }, async t => {
+  const { viewer, dir } = await setup(t, undefined, undefined, { images: true });
+  const starts = join(dir, "starts.log"), wrapper = join(dir, "node.sh");
+  await writeFile(wrapper, `#!/bin/sh\necho start >> "${starts}"\nexec "${process.env.PI_VIEW_NODE ?? "node"}" "$@"\n`, { mode: 0o755 });
+  const previous = process.env.PI_VIEW_NODE;
+  stopImageWorker();
+  process.env.PI_VIEW_NODE = wrapper;
+  t.after(() => { stopImageWorker(); if (previous === undefined) delete process.env.PI_VIEW_NODE; else process.env.PI_VIEW_NODE = previous; });
+  await Promise.all(Array.from({ length: 20 }, async (_, i) => writeFile(join(dir, `p${String(i).padStart(2, "0")}.png`), await rasterPng(60, 40, `rgb(${i * 12},80,80)`))));
+  viewer.handleInput("r");
+  await screen(viewer, text => text.includes("p05.png"));
+  viewer.handleInput("/"); type(viewer, ".png"); viewer.handleInput("\r");
+  await galleryFrame(viewer, "p00.png", [0, 80, 80]);
+  // Bursts abort decodes in flight; pauses let prefetching start and be interrupted.
+  for (let i = 1; i < 20; i++) {
+    viewer.handleInput("]"); rawRender(viewer);
+    if (i % 5 === 0) await galleryFrame(viewer, `p${String(i).padStart(2, "0")}.png`, [i * 12, 80, 80]);
+  }
+  await galleryFrame(viewer, "p19.png", [228, 80, 80]);
+  assert.equal((await readFile(starts, "utf8")).trim(), "start");
+});
+
 test("Editing and retargeting a watched alias reloads its destination", async t => {
   const { viewer, dir, path } = await setup(t, "alias.txt", "placeholder");
   await rm(path);
@@ -863,6 +1108,17 @@ test("Editing and retargeting a watched alias reloads its destination", async t 
   await screen(viewer, value => value.includes("second destination"));
 });
 
+
+test("A reloaded image that no longer decodes gives way to its error", { timeout: 30_000 }, async t => {
+  const { viewer, dir } = await setup(t, "note.md", "# Title\n\n![pic](a.png)\n", { images: true });
+  const image = join(dir, "a.png");
+  await writeFile(image, await sharp({ create: { width: 40, height: 40, channels: 3, background: "red" } }).png().toBuffer());
+  viewer.handleInput("r");
+  await rawScreen(viewer, rendered => frameIds(rendered).length === 1);
+  await writeFile(image, "broken");
+  viewer.handleInput("r");
+  await rawScreen(viewer, rendered => frameIds(rendered).length === 0 && /unsupported|invalid|corrupt/i.test(stripVTControlCharacters(rendered)));
+});
 
 test("Search after Markdown images jumps to the actual later block", async t => {
   const source = `${Array.from({ length: 40 }, (_, i) => `before ${i}\n\n`).join("")}![image](missing.png)\n\nneedle destination\n\n${"after\n\n".repeat(20)}`;
@@ -1202,8 +1458,6 @@ test("Plus zooms a focused Markdown image", { timeout: 30_000 }, async t => {
 });
 
 test("Keyboard pages and clamps a multi-page PDF while zoom and arrows keep working", { timeout: 120_000 }, async t => {
-  const diagnostic = await mediaDiagnostics();
-  if (diagnostic.filter(line => /^(pdfinfo|pdftoppm|pdftotext): available$/.test(line)).length < 3) { t.skip("Poppler is not installed"); return; }
   const { viewer, writes } = await setup(t, "book.pdf", multiPagePdf(["Red", "Green", "Blue"]), { images: true });
   const page = (rendered: string): string => stripVTControlCharacters(rendered).match(/page \d\/3/)?.[0] ?? "";
   const first = await rawScreen(viewer, rendered => page(rendered) === "page 1/3" && frameIds(rendered).length > 0);
