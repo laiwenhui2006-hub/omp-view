@@ -15,7 +15,7 @@ export const MAX_LABEL_CELLS = 36;
 /** Columns from a parent label's end to its children: " ─┬─". */
 export const TEXT_GUTTER = 4;
 
-export type Role = NodeKind | "line" | "more";
+export type Role = NodeKind | "line" | "more" | "tag";
 export type RunStyle = Omit<Run, "text">;
 
 export interface Placed {
@@ -229,17 +229,29 @@ export interface Viewport {
 	height: number;
 }
 
-/** Scroll `view` the least amount that brings `p`'s whole label into sight (with a margin). */
-export function follow(layout: Layout, view: Viewport, p: Placed): Viewport {
-	const margin = Math.min(2, Math.floor(view.height / 4));
+/** Scroll `view` the least amount that brings `p`'s whole label into sight (with a margin); without `p` only keep it on the map. */
+export function follow(layout: Layout, view: Viewport, p?: Placed): Viewport {
 	let { top, left } = view;
-	if (p.y < top + margin) top = p.y - margin;
-	if (p.y >= top + view.height - margin) top = p.y - view.height + margin + 1;
-	if (p.x < left) left = p.x;
-	if (p.x + p.w > left + view.width) left = Math.min(p.x, p.x + p.w - view.width);
+	if (p) {
+		const margin = Math.min(2, Math.floor(view.height / 4));
+		if (p.y < top + margin) top = p.y - margin;
+		if (p.y >= top + view.height - margin) top = p.y - view.height + margin + 1;
+		if (p.x < left) left = p.x;
+		if (p.x + p.w > left + view.width) left = Math.min(p.x, p.x + p.w - view.width);
+	}
 	top = Math.max(0, Math.min(top, layout.height - view.height));
 	left = Math.max(0, Math.min(left, layout.width - view.width));
 	return { ...view, top: Math.max(0, top), left: Math.max(0, left) };
+}
+
+/** The label nearest the view's centre when `p` is out of sight, else undefined. */
+export function strandedPlace(layout: Layout, view: Viewport, p: Placed): Placed | undefined {
+	if (p.y >= view.top && p.y < view.top + view.height && p.x < view.left + view.width && p.x + p.w > view.left) return undefined;
+	const x = view.left + view.width / 2;
+	const y = view.top + view.height / 2;
+	// A row is about two columns tall.
+	const distance = (q: Placed) => Math.hypot(q.x + q.w / 2 - x, (q.y - y) * 2);
+	return layout.order.reduce((a, b) => (distance(b) < distance(a) ? b : a));
 }
 
 function styleKey(s: RunStyle | undefined): string {
@@ -248,7 +260,8 @@ function styleKey(s: RunStyle | undefined): string {
 
 /**
  * The rows of `layout` inside `view`, each exactly `view.width` cells. `paint` styles a
- * run of cells sharing the same attributes (identity in tests).
+ * run of cells sharing the same attributes (identity in tests). `tags` are written over the
+ * start of their nodes' labels.
  */
 export function renderViewport(
 	layout: Layout,
@@ -256,10 +269,23 @@ export function renderViewport(
 	selectedId: string | undefined,
 	matches: ReadonlySet<string>,
 	paint: (text: string, attrs: CellAttrs | undefined) => string,
+	tags?: ReadonlyMap<string, string>,
 ): string[] {
 	const out: string[] = [];
+	const tagged = new Map<number, GridCell[]>();
+	for (const [id, tag] of tags ?? []) {
+		const p = layout.byId.get(id);
+		if (!p) continue;
+		const row = tagged.get(p.y) ?? layout.rows[p.y]!.slice();
+		tagged.set(p.y, row);
+		const from = Math.max(p.x, view.left);
+		// Half of a wide character covered by the tag leaves a blank.
+		if (row[from] === null) row[from - 1] = undefined;
+		if (row[from + tag.length] === null) row[from + tag.length] = undefined;
+		for (let i = 0; i < tag.length; i++) row[from + i] = { ch: tag[i]!, role: "tag", color: p.color };
+	}
 	for (let r = 0; r < view.height; r++) {
-		const row = layout.rows[view.top + r];
+		const row = tagged.get(view.top + r) ?? layout.rows[view.top + r];
 		let line = "";
 		let run = "";
 		let runKey = "";
@@ -312,6 +338,20 @@ export function parentIndex(tree: MindNode): Map<string, MindNode | undefined> {
 	};
 	visit(tree, undefined);
 	return parents;
+}
+
+/** What to collapse so that only the way to `id` and everything under it is open; `parents` lists parents first. */
+export function onlyBranch(id: string, parents: ReadonlyMap<string, MindNode | undefined>): Set<string> {
+	const under = new Set([id]);
+	const above = new Set<string>();
+	for (let p = parents.get(id); p; p = parents.get(p.id)) above.add(p.id);
+	const out = new Set<string>();
+	for (const [child, parent] of parents) {
+		if (!parent) continue;
+		if (under.has(parent.id)) under.add(child);
+		else if (!above.has(parent.id)) out.add(parent.id);
+	}
+	return out;
 }
 
 /** Ids of nodes at `depth` or deeper that have children: collapsing them shows `depth` levels. */

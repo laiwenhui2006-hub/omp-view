@@ -11,6 +11,7 @@ import { drawContent, escapeXml, n, type SvgColours } from "./content.ts";
 import { type FlexLayout, lineWidth, type PxView } from "./flex.ts";
 import { SANS } from "./measure.ts";
 import type { MapStyle } from "./model.ts";
+import { drawTags } from "./tags.ts";
 
 /** markmap-view's dark-theme values (`.markmap-dark`), with the link and highlight colours of its base theme. */
 export function markmapColours(text: string, dark: boolean): Omit<SvgColours, "accent" | "mark" | "muted"> {
@@ -84,6 +85,9 @@ export function mindmapSvg(
 	matches: ReadonlySet<string>,
 	colours: SvgColours,
 	style: MapStyle = "classic",
+	background?: string,
+	/** Jump labels by node id, and the height of a terminal row in layout units. */
+	tags?: { labels: ReadonlyMap<string, string>; row: number },
 ): string {
 	// Palette and node colours may come from user-configured front matter.
 	const c = Object.fromEntries(Object.entries(colours).map(([key, value]) => [key, escapeXml(value)])) as unknown as SvgColours;
@@ -96,7 +100,9 @@ export function mindmapSvg(
 	const emphasis = { selectedId, matches };
 	return [
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n(view.left)} ${n(view.top)} ${n(view.width)} ${n(view.height)}">`,
+		background ? `<rect x="${n(left)}" y="${n(top)}" width="${n(right - left)}" height="${n(bottom - top)}" fill="${escapeXml(background)}"/>` : "",
 		style === "classic" ? drawMarkmap(layout, visible, emphasis, c) : drawCards(layout, visible, emphasis, c, style),
+		tags ? drawTags(layout, view, tags.row, tags.labels, c) : "",
 		"</svg>",
 	].join("");
 }

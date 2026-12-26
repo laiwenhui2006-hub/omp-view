@@ -57,6 +57,26 @@ export function fishboneLayout(layout: FlexLayout): FlexLayout {
 	return layout;
 }
 
+/**
+ * Where an arrow key leads: left and right between neighbouring ribs, up and down within one.
+ * The root is the head, right of the last rib.
+ */
+export function fishboneStep(layout: FlexLayout, from: Box, key: "up" | "down" | "left" | "right"): Box | undefined {
+	const { root } = layout;
+	const dir = key === "up" || key === "left" ? -1 : 1;
+	const sideways = key === "left" || key === "right";
+	if (from === root) {
+		if (sideways) return dir < 0 ? root.children.at(-1) : undefined;
+		return root.children.findLast(rib => Math.sign(rib.mid) === dir);
+	}
+	let rib = from;
+	while (rib.parent && rib.parent !== root) rib = rib.parent;
+	const at = root.children.indexOf(rib);
+	if (sideways) return root.children[at + dir] ?? (dir > 0 ? root : undefined);
+	const boxes = lane(rib).boxes.sort((a, b) => a.mid - b.mid);
+	return boxes[boxes.indexOf(from) + dir];
+}
+
 /** Connector-only SVG. Segment bounding boxes include crossings of the viewport. */
 export function fishboneLinks(layout: FlexLayout, visible: Visible): string {
 	const root = layout.root;

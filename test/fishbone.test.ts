@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fishboneLayout, fishboneLinks } from "../src/mindmap/fishbone.ts";
+import { fishboneLayout, fishboneLinks, fishboneStep } from "../src/mindmap/fishbone.ts";
 import { flexLayout, flexOptions, followBox, type Box } from "../src/mindmap/flex.ts";
 import { parseMarkdown } from "../src/mindmap/markdown.ts";
 import { nodeColours } from "../src/mindmap/model.ts";
@@ -33,6 +33,29 @@ function crossesBox(a: number[], b: number[], box: Box): boolean {
 	}
 	return start < end;
 }
+
+test("fishbone arrows follow the drawing: along the spine sideways, within a rib up and down", () => {
+	const l = makeLayout("# Effect\n## A\n- a1\n  - a2\n## B\n- b1\n## C");
+	const [a, b, c] = l.root.children;
+	const a1 = a!.children[0]!;
+	const step = (from: Box, ...keys: Parameters<typeof fishboneStep>[2][]) => keys.reduce<Box | undefined>((at, key) => at && fishboneStep(l, at, key), from);
+	assert.equal(step(l.root, "left"), c, "the root is the head: its nearest rib is on its left");
+	assert.equal(step(l.root, "right"), undefined);
+	assert.equal(step(l.root, "left", "left", "left"), a);
+	assert.equal(step(a!, "left"), undefined);
+	assert.equal(step(c!, "right"), l.root);
+	assert.equal(step(a!, "up"), a1, "ribs above the spine grow upwards");
+	assert.equal(step(a!, "up", "up"), a1.children[0]);
+	assert.equal(step(a1.children[0]!, "up"), undefined);
+	assert.equal(step(a1, "right"), b);
+	assert.equal(step(b!, "down"), b!.children[0], "ribs below it grow downwards");
+	for (const box of l.order) {
+		for (const [key, ahead] of [["left", (to: Box) => to.x < box.x], ["right", (to: Box) => to.x > box.x], ["up", (to: Box) => to.mid < box.mid], ["down", (to: Box) => to.mid > box.mid]] as const) {
+			const to = fishboneStep(l, box, key);
+			assert.ok(!to || ahead(to), `${key} from ${box.node.id}`);
+		}
+	}
+});
 
 test("fishbone places alternating ribs and deep rich causes without label or connector collisions", () => {
 	const l = makeLayout("# Effect\n## A very long cause label that wraps\n- **bold** and `code`\n  - deep child\n    - deeper child\n- another child\n## Bottom cause\n- [linked](https://example.com) cause\n  - bottom deep\n## Third cause\n- final child");

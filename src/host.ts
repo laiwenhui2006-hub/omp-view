@@ -80,6 +80,11 @@ export function capabilities(env: NodeJS.ProcessEnv = process.env): HostCapabili
   return { protocol, cellWidth: Math.max(1, cell.w), cellHeight: Math.max(1, cell.h), details };
 }
 
+/** Whether kitty images of this size are drawn as cells of text, which other text may share a row with. */
+export function drawnAsCells(columns: number, rows: number): boolean {
+  return kittyPlaceholdersFit(columns, rows) && kittyPlaceholdersSupported(detectTerminalName(process.env), process.env);
+}
+
 /** Create an image owning only its own terminal image id. PNGs come from the raster worker. */
 export function createTerminalImage(png: Buffer, widthCells: number, heightCells: number, label: string): TerminalImage {
   const caps = capabilities();
@@ -94,7 +99,7 @@ export function createTerminalImage(png: Buffer, widthCells: number, heightCells
   const imageId = caps.protocol === "kitty" ? allocateId() : undefined;
   const base64 = png.toString("base64");
   const fallback = `[image/png] ${label.replace(/[\x00-\x1f\x7f]/gu, " ").replace(/\s+/gu, " ").trim()}`;
-  const placeholders = imageId !== undefined && kittyPlaceholdersFit(box.columns, box.rows) && kittyPlaceholdersSupported(detectTerminalName(process.env), process.env);
+  const placeholders = imageId !== undefined && drawnAsCells(box.columns, box.rows);
   let transmitted = false;
   let disposed = false;
   let cached: string[] | undefined;

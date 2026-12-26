@@ -86,6 +86,16 @@ export function serializeLocation(file: string, from: number, to = from): string
 	return serializeValue(file) + range;
 }
 
+/** `file` as `/view` accepts it from `cwd`, with its 1-based lines if any; undefined when the name has control characters. */
+export function referenceTo(file: string, cwd: string, from?: number, to?: number): string | undefined {
+	const local = path.relative(cwd, file);
+	const outside = !local || local === ".." || local.startsWith(`..${path.sep}`) || path.isAbsolute(local);
+	// `./` keeps a file named like `~` from being read as the home directory.
+	const shown = outside ? file : local.startsWith("~") ? `./${local}` : local;
+	if (/[\x00-\x1f\x7f-\x9f]/.test(shown)) return undefined;
+	return from === undefined ? serializeValue(shown) : serializeLocation(shown, from, to);
+}
+
 /** Synchronous so that opening a path has no gap in which the session can end. */
 export function resolveTarget(args: string, cwd: string): PathTarget {
 	const logical = pathArgument(args);

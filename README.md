@@ -139,19 +139,43 @@ Use `/mindmap README.md` directly or press `x` in a rendered or source Markdown 
 
 The default **balanced** picture puts the root in the centre and spreads the main branches over both sides, right side first. Main branches are solid cards, their descendants keep the branch colour unless `colorFreezeLevel` is set, and a folded node shows how many nodes it hides. Press `m` to cycle through **balanced → branch → structure tree → fishbone → classic** without losing the selected node or folds. **Branch** grows to the right only, and **classic** is the plain markmap look. Use the tree for a hierarchy, or the fishbone for cause analysis: the root is the effect, its immediate children are cause categories, and their descendants are causes. Give the document a root heading (or a front-matter `title`) to label the effect.
 
-In the balanced picture `←` / `→` follow the drawing: left of the root, `←` goes to a child and `→` back to the parent, while `↑` / `↓` stay on one side.
+Arrow keys follow the drawing. In the balanced picture, left of the root, `←` goes to a child and `→` back to the parent, while `↑` / `↓` stay on one side. In the fishbone, whose root is at the right end, `←` / `→` go to the neighbouring main branch and `↑` / `↓` move within one. Moving to a node's children returns to the one you were last in.
 
 To choose a file's opening layout, set `markmap.layout` to `balanced`, `branch`, `tree`, `fishbone`, or `classic` in YAML front matter. Every layout but classic wraps labels at 420 pixels; set `markmap.maxWidth` to change that, or to `0` to turn wrapping off. The box-drawing fallback always shows the hierarchy as a text tree.
 
+The map draws only headings, lists, code blocks, tables and images; paragraphs are read in the **reading pane**. `Enter` opens it with the full source of the selected node, and it follows the selection. Keep pressing `Space` to read the whole file: it scrolls down, then goes on to the next node, unfolding branches on the way; `Backspace` reads back. The pane sits to the right of the map in terminals at least 120 columns wide whose pictures can share rows with text (Kitty, Ghostty, or the text view), and below it otherwise.
+
+`H` / `J` / `K` / `L` pan the view without changing the selection, and `C-l` centres the selected node. Once the selected node is out of sight, the next arrow key starts from the node nearest the middle of the screen. `q` / `Esc` go back one level at a time: key list, reading pane, search, then the map itself.
+
+For longer distances, `f` puts one or two letters on every node in sight; type them to select it, or `Esc` to cancel. Where labels would overlap, nodes nearer the root get them first. `[` / `]` go to the previous / next main branch in document order, on either side of the root. `b` steps back to where you were before `f`, `[` / `]`, a search, or `Home` / `End`. `z` fits the whole map into the window, and pressed again restores the zoom with the selected node centred; `z` then `f` reaches any distant part. `.` unfolds only the selected branch and folds the others.
+
+`y` puts the selected node's `path:line` in the input box; it is never sent.
+
+Press `P` to save the whole map as `<name>.mindmap.png` beside the Markdown file, in the current layout and folding, on the terminal's background colour. Existing files are never overwritten; later exports get `-2`, `-3` and so on. This also works from the text view, which exports the picture layout. Maps are drawn at twice their natural size, or smaller when they would exceed 16.7 million pixels; the title says when text falls below natural size.
+
 | Action | Keys |
 | --- | --- |
+| Read on / read back | `Space` / `Backspace` |
+| Open / close the reading pane | `Enter` |
+| Page the reading pane; pan one screen while it is closed | `PgUp` / `PgDn` |
 | Select nodes / parent / child | `↑` / `↓` / `←` / `→` or `h` / `j` / `k` / `l` |
-| Fold / unfold selected node | `Space` or `Enter` |
+| Previous / next main branch | `[` / `]` |
+| Root / last node | `Home` or `g` / `End` |
+| Jump to a node in sight by its letters | `f` |
+| Back to where the last jump started | `b` |
+| Pan the view | `H` / `J` / `K` / `L` or `Shift` + arrow keys |
+| Centre the selected node | `C-l` |
+| Fold / unfold selected node | `Tab` |
+| Unfold only the selected branch | `.` |
 | Expand to depth / expand all | `1`–`9` / `0` |
 | Zoom image view | `+` / `-` |
+| Whole map / previous zoom | `z` |
 | Search; next / previous | `/`, `C-s` / `C-r`; `n` / `N` |
 | Cycle picture layouts | `m` |
 | Toggle image / text view | `v` |
+| Put `path:line` in the input box | `y` |
+| Export the map as PNG | `P` |
+| All keys | `?` |
 | Reload / return one level | `r` / `q` or `Esc` |
 
 Emacs motion chords work across viewer screens: `C-p` / `C-n` are `↑` / `↓`, `C-b` / `C-f` are `←` / `→`, `M-v` / `C-v` are `PgUp` / `PgDn`, and `M-<` / `M->` are `Home` / `End`. `M-` means Alt; on macOS configure the terminal to send Option as Alt.

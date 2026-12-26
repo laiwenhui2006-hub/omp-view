@@ -1,5 +1,5 @@
 import { lstat, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
+import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { formatBytes } from "@oh-my-pi/pi-utils/format";
@@ -9,7 +9,7 @@ import { highlightCode, isKeyRelease, keyOf, markdownLines, motionId, sliceByCol
 import { LineInput } from "./line-input.ts";
 import { HELP, hint, IMAGE, LIST, pressed, VIEW, type Binding } from "./keys.ts";
 import { fileDiff, listChanges, type ChangedFile, type ChangeKind, type ChangeSet } from "./changes.ts";
-import { listDirectory, MAX_LIST_ENTRIES, serializeLocation, serializeValue, type FileEntry } from "./paths.ts";
+import { listDirectory, MAX_LIST_ENTRIES, referenceTo, type FileEntry } from "./paths.ts";
 import { readFileDetails, type FileDetails } from "./file-details.ts";
 import { fileColumns, FULL_LIST_WIDTH, shellWidth } from "./file-columns.ts";
 import { isImagePath, loadDocument, loadImage, loadPdfPage, mediaDiagnostics, pdfText, safeText, type DocumentBlock, type PreviewDocument } from "./documents.ts";
@@ -650,13 +650,10 @@ export class PreviewViewer {
   /** Put `path:from-to` in the composer; `/view` accepts the same text. */
   private insertReference(path: string, lines?: LineRange): void {
     const { cwd = dirname(path), onInsert } = this.options;
-    const local = relative(cwd, path);
-    // `./` keeps a file named like `~` from being read as the home directory.
-    const shown = !local || local === ".." || local.startsWith(`..${sep}`) || isAbsolute(local) ? path : local.startsWith("~") ? `./${local}` : local;
+    const reference = lines ? referenceTo(path, cwd, lines.from + 1, lines.to + 1) : referenceTo(path, cwd);
     if (!onInsert) this.message = "This session has no input box to insert into";
-    else if (/[\x00-\x1f\x7f-\x9f]/.test(shown)) this.message = "This name has control characters and cannot be inserted";
+    else if (!reference) this.message = "This name has control characters and cannot be inserted";
     else {
-      const reference = lines ? serializeLocation(shown, lines.from + 1, lines.to + 1) : serializeValue(shown);
       onInsert(`${reference} `);
       this.message = `Added ${reference} to the input box (not sent)`;
     }

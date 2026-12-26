@@ -287,24 +287,45 @@ export interface PxView {
 /** Margin kept around the map's bounds and the selected node when scrolling. */
 const MARGIN = 24;
 
-/** Scroll `view` the least amount that brings `box` into sight, never past the map's bounds; a map that fits is centred. */
-export function followBox(layout: FlexLayout, view: PxView, box: Box): PxView {
-	const m = Math.min(MARGIN, view.height / 4, view.width / 4);
+/**
+ * Scroll `view` the least amount that brings `box` into sight, never past the map's bounds; a
+ * map that fits is centred. A box larger than the view shows its top left; without a box the
+ * view stays where it was panned.
+ */
+export function followBox(layout: FlexLayout, view: PxView, box?: Box): PxView {
 	let { left, top } = view;
-	const right = box.x + Math.max(box.width, 12);
-	const bottom = box.y + box.height + 4;
-	if (box.y - m < top) top = box.y - m;
-	if (bottom + m > top + view.height) top = bottom + m - view.height;
-	if (right + m > left + view.width) left = right + m - view.width;
-	if (box.x - m < left) left = box.x - m;
+	if (box) {
+		const m = Math.min(MARGIN, view.height / 4, view.width / 4);
+		const right = box.x + Math.max(box.width, 12);
+		const bottom = box.y + box.height + 4;
+		if (bottom + m > top + view.height) top = bottom + m - view.height;
+		if (box.y - m < top) top = box.y - m;
+		if (right + m > left + view.width) left = right + m - view.width;
+		if (box.x - m < left) left = box.x - m;
+	}
 	const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(v, hi)));
 	left = clamp(left, layout.x1 - MARGIN, layout.x2 + MARGIN - view.width);
 	top = clamp(top, layout.y1 - MARGIN, layout.y2 + MARGIN - view.height);
 	return { ...view, left, top };
 }
 
-/** The opening view: centred on the root as far as the map's bounds allow. */
-export function initialView(layout: FlexLayout, width: number, height: number): PxView {
-	const { root } = layout;
-	return followBox(layout, { left: root.x + root.width / 2 - width / 2, top: root.mid - height / 2, width, height }, root);
+/** A view centred on `box` (at opening, the root) as far as the map's bounds allow. */
+export function initialView(layout: FlexLayout, width: number, height: number, box = layout.root): PxView {
+	return followBox(layout, { left: box.x + box.width / 2 - width / 2, top: box.mid - height / 2, width, height }, box);
+}
+
+/** Pixels per layout unit at which the whole map fits `width` by `height` pixels. */
+export function fitScale(layout: FlexLayout, width: number, height: number): number {
+	return Math.min(width / (layout.x2 - layout.x1 + 2 * MARGIN), height / (layout.y2 - layout.y1 + 2 * MARGIN));
+}
+
+/** The node whose centre is nearest the view's when `box` is out of sight, else undefined. */
+export function strandedPick(layout: FlexLayout, view: PxView, box: Box): Box | undefined {
+	const inSight =
+		box.x < view.left + view.width && box.x + box.width > view.left && box.y < view.top + view.height && box.y + box.height > view.top;
+	if (inSight) return undefined;
+	const x = view.left + view.width / 2;
+	const y = view.top + view.height / 2;
+	const distance = (b: Box) => Math.hypot(b.x + b.width / 2 - x, b.mid - y);
+	return layout.order.reduce((a, b) => (distance(b) < distance(a) ? b : a));
 }

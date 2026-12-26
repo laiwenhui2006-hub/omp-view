@@ -346,5 +346,5 @@ export function parseMarkdown(source: string): ParsedDoc {
 	const fm = frontMatter(source);
 	const root = clean(buildTree(md.parse(fm.body, {}), fm.offset), fm.title);
 	assignIds(root, "root");
-	return { root, options: fm.options, ...(fm.title ? { title: fm.title } : {}) };
+	return { root, options: fm.options, bodyLine: fm.offset, ...(fm.title ? { title: fm.title } : {}) };
 }

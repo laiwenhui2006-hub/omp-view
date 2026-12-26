@@ -75,6 +75,8 @@ export interface ParsedDoc {
 	options: MarkmapOptions;
 	/** Front-matter `title`, if any. */
 	title?: string;
+	/** 0-based source line after the front matter. */
+	bodyLine: number;
 }
 
 /** The runs as plain text (line breaks kept). */

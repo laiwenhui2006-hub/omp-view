@@ -334,7 +334,7 @@ var require_d3_flextree = __commonJS({
           };
         }
         function layout(tree) {
-          var wtree = wrap2(getWrapper(), tree, function(node) {
+          var wtree = wrap3(getWrapper(), tree, function(node) {
             return node.children;
           });
           wtree.update();
@@ -352,7 +352,7 @@ var require_d3_flextree = __commonJS({
             createClass(FlexNode, [{
               key: "copy",
               value: function copy() {
-                var c = wrap2(this.constructor, this, function(node) {
+                var c = wrap3(this.constructor, this, function(node) {
                   return node.children;
                 });
                 c.each(function(node) {
@@ -529,7 +529,7 @@ var require_d3_flextree = __commonJS({
             return _class3;
           })(FlexNode);
         }
-        function wrap2(FlexClass, treeData, children) {
+        function wrap3(FlexClass, treeData, children) {
           var _wrap = function _wrap2(data, parent) {
             var node = new FlexClass(data);
             Object.assign(node, {
@@ -566,7 +566,7 @@ var require_d3_flextree = __commonJS({
           },
           hierarchy: function hierarchy2(treeData, children) {
             var kids = typeof children === "undefined" ? opts.children : children;
-            return wrap2(getFlexNode(), treeData, kids);
+            return wrap3(getFlexNode(), treeData, kids);
           },
           dump: function dump(tree) {
             var nodeSize = accessor("nodeSize");
@@ -974,21 +974,21 @@ var require_identity = __commonJS({
     "use strict";
     var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
     var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
-    var MAP = /* @__PURE__ */ Symbol.for("yaml.map");
+    var MAP2 = /* @__PURE__ */ Symbol.for("yaml.map");
     var PAIR = /* @__PURE__ */ Symbol.for("yaml.pair");
     var SCALAR = /* @__PURE__ */ Symbol.for("yaml.scalar");
     var SEQ = /* @__PURE__ */ Symbol.for("yaml.seq");
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
     var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
-    var isMap = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
+    var isMap = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP2;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
     var isScalar = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
     var isSeq = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
-          case MAP:
+          case MAP2:
           case SEQ:
             return true;
         }
@@ -998,7 +998,7 @@ var require_identity = __commonJS({
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
           case ALIAS:
-          case MAP:
+          case MAP2:
           case SCALAR:
           case SEQ:
             return true;
@@ -1008,7 +1008,7 @@ var require_identity = __commonJS({
     var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
     exports.ALIAS = ALIAS;
     exports.DOC = DOC;
-    exports.MAP = MAP;
+    exports.MAP = MAP2;
     exports.NODE_TYPE = NODE_TYPE;
     exports.PAIR = PAIR;
     exports.SCALAR = SCALAR;
@@ -1045,17 +1045,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path4) {
-      const ctrl = callVisitor(key, node, visitor, path4);
+    function visit_(key, node, visitor, path5) {
+      const ctrl = callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visit_(key, ctrl, visitor, path4);
+        replaceNode(key, path5, ctrl);
+        return visit_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path4);
+            const ci = visit_(i, node.items[i], visitor, path5);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -1066,13 +1066,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = visit_("key", node.key, visitor, path4);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = visit_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path4);
+          const cv = visit_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -1093,17 +1093,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path4) {
-      const ctrl = await callVisitor(key, node, visitor, path4);
+    async function visitAsync_(key, node, visitor, path5) {
+      const ctrl = await callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visitAsync_(key, ctrl, visitor, path4);
+        replaceNode(key, path5, ctrl);
+        return visitAsync_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path4);
+            const ci = await visitAsync_(i, node.items[i], visitor, path5);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -1114,13 +1114,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path4);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path4);
+          const cv = await visitAsync_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -1147,23 +1147,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path4) {
+    function callVisitor(key, node, visitor, path5) {
       if (typeof visitor === "function")
-        return visitor(key, node, path4);
+        return visitor(key, node, path5);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path4);
+        return visitor.Map?.(key, node, path5);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path4);
+        return visitor.Seq?.(key, node, path5);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path4);
+        return visitor.Pair?.(key, node, path5);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path4);
+        return visitor.Scalar?.(key, node, path5);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path4);
+        return visitor.Alias?.(key, node, path5);
       return void 0;
     }
-    function replaceNode(key, path4, node) {
-      const parent = path4[path4.length - 1];
+    function replaceNode(key, path5, node) {
+      const parent = path5[path5.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -1775,10 +1775,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path4, value) {
+    function collectionFromPath(schema, path5, value) {
       let v = value;
-      for (let i = path4.length - 1; i >= 0; --i) {
-        const k2 = path4[i];
+      for (let i = path5.length - 1; i >= 0; --i) {
+        const k2 = path5[i];
         if (typeof k2 === "number" && Number.isInteger(k2) && k2 >= 0) {
           const a = [];
           a[k2] = v;
@@ -1797,7 +1797,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path4) => path4 == null || typeof path4 === "object" && !!path4[Symbol.iterator]().next().done;
+    var isEmptyPath = (path5) => path5 == null || typeof path5 === "object" && !!path5[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -1827,11 +1827,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path4, value) {
-        if (isEmptyPath(path4))
+      addIn(path5, value) {
+        if (isEmptyPath(path5))
           this.add(value);
         else {
-          const [key, ...rest] = path4;
+          const [key, ...rest] = path5;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -1845,8 +1845,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        const [key, ...rest] = path4;
+      deleteIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -1860,8 +1860,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        const [key, ...rest] = path4;
+      getIn(path5, keepScalar) {
+        const [key, ...rest] = path5;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -1879,8 +1879,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path4) {
-        const [key, ...rest] = path4;
+      hasIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -1890,8 +1890,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        const [key, ...rest] = path4;
+      setIn(path5, value) {
+        const [key, ...rest] = path5;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -4406,9 +4406,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path4, value) {
+      addIn(path5, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path4, value);
+          this.contents.addIn(path5, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -4483,14 +4483,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        if (Collection.isEmptyPath(path4)) {
+      deleteIn(path5) {
+        if (Collection.isEmptyPath(path5)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path4) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path5) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -4505,10 +4505,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        if (Collection.isEmptyPath(path4))
+      getIn(path5, keepScalar) {
+        if (Collection.isEmptyPath(path5))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path4, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path5, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -4519,10 +4519,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path4) {
-        if (Collection.isEmptyPath(path4))
+      hasIn(path5) {
+        if (Collection.isEmptyPath(path5))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path4) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path5) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -4539,13 +4539,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        if (Collection.isEmptyPath(path4)) {
+      setIn(path5, value) {
+        if (Collection.isEmptyPath(path5)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path4), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path5), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path4, value);
+          this.contents.setIn(path5, value);
         }
       }
       /**
@@ -6506,9 +6506,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path4) => {
+    visit.itemAtPath = (cst, path5) => {
       let item = cst;
-      for (const [field2, index] of path4) {
+      for (const [field2, index] of path5) {
         const tok = item?.[field2];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -6517,23 +6517,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path4) => {
-      const parent = visit.itemAtPath(cst, path4.slice(0, -1));
-      const field2 = path4[path4.length - 1][0];
+    visit.parentCollection = (cst, path5) => {
+      const parent = visit.itemAtPath(cst, path5.slice(0, -1));
+      const field2 = path5[path5.length - 1][0];
       const coll = parent?.[field2];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path4, item, visitor) {
-      let ctrl = visitor(item, path4);
+    function _visit(path5, item, visitor) {
+      let ctrl = visitor(item, path5);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field2 of ["key", "value"]) {
         const token = item[field2];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path4.concat([[field2, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path5.concat([[field2, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -6544,10 +6544,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field2 === "key")
-            ctrl = ctrl(item, path4);
+            ctrl = ctrl(item, path5);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path4) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path5) : ctrl;
     }
     exports.visit = visit;
   }
@@ -8198,7 +8198,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse(src, reviver, options) {
+    function parse2(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -8239,7 +8239,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse;
+    exports.parse = parse2;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument;
     exports.stringify = stringify;
@@ -8401,6 +8401,13 @@ function splitLocation(value) {
 function serializeLocation(file, from, to = from) {
   const range = splitLocation(file).line === void 0 ? `:${from}${to > from ? `-${to}` : ""}` : `#L${from}${to > from ? `-L${to}` : ""}`;
   return serializeValue(file) + range;
+}
+function referenceTo(file, cwd, from, to) {
+  const local = path.relative(cwd, file);
+  const outside = !local || local === ".." || local.startsWith(`..${path.sep}`) || path.isAbsolute(local);
+  const shown = outside ? file : local.startsWith("~") ? `./${local}` : local;
+  if (/[\x00-\x1f\x7f-\x9f]/.test(shown)) return void 0;
+  return from === void 0 ? serializeValue(shown) : serializeLocation(shown, from, to);
 }
 function resolveTarget(args, cwd) {
   const logical = pathArgument(args);
@@ -10102,8 +10109,8 @@ var IMAGE_LIMIT = 32 * 1024 * 1024;
 var PDF_LIMIT = 128 * 1024 * 1024;
 var REFERENCE_BUDGET = 1024 * 1024;
 var imageExtensions = { ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".svg": true };
-function isImagePath(path4) {
-  return Object.hasOwn(imageExtensions, extname(path4).toLowerCase());
+function isImagePath(path5) {
+  return Object.hasOwn(imageExtensions, extname(path5).toLowerCase());
 }
 function stripTerminalEscapes(text2) {
   return stripVTControlCharacters(text2.replace(/\x1b[P_^][\s\S]*?(?:\x1b\\|$)/g, ""));
@@ -10111,12 +10118,12 @@ function stripTerminalEscapes(text2) {
 function safeText(text2) {
   return stripTerminalEscapes(text2).replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
 }
-async function boundedRead(path4, limit, signal2) {
-  return (await readWindow(path4, limit, false, signal2)).bytes;
+async function boundedRead(path5, limit, signal2) {
+  return (await readWindow(path5, limit, false, signal2)).bytes;
 }
-async function readWindow(path4, limit, partial, signal2) {
+async function readWindow(path5, limit, partial, signal2) {
   signal2?.throwIfAborted();
-  const file = await open(path4, constants.O_RDONLY | constants.O_NONBLOCK);
+  const file = await open(path5, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat5 = await file.stat();
     if (!stat5.isFile()) throw new Error("Only regular files can be previewed");
@@ -10314,23 +10321,23 @@ ${lines.join("\n")}
   }
   return blocks;
 }
-async function loadDocument(path4, signal2) {
-  if (isImagePath(path4)) return { kind: "image", path: path4, image: await loadImage(pathToFileURL(path4).href, dirname(path4), false, signal2) };
-  const extension = extname(path4).toLowerCase();
+async function loadDocument(path5, signal2) {
+  if (isImagePath(path5)) return { kind: "image", path: path5, image: await loadImage(pathToFileURL(path5).href, dirname(path5), false, signal2) };
+  const extension = extname(path5).toLowerCase();
   if (extension === ".pdf") {
-    const { pageCount } = await renderPage(path4, 1, 16, signal2);
-    return { kind: "pdf", path: path4, pages: pageCount };
+    const { pageCount } = await renderPage(path5, 1, 16, signal2);
+    return { kind: "pdf", path: path5, pages: pageCount };
   }
-  const { bytes, truncated } = await readWindow(path4, TEXT_LIMIT, true, signal2);
-  if (bytes.includes(0)) return { kind: "binary", path: path4, bytes, truncated };
+  const { bytes, truncated } = await readWindow(path5, TEXT_LIMIT, true, signal2);
+  if (bytes.includes(0)) return { kind: "binary", path: path5, bytes, truncated };
   let decoded;
   try {
     decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: !!truncated });
   } catch {
-    return { kind: "binary", path: path4, bytes, truncated };
+    return { kind: "binary", path: path5, bytes, truncated };
   }
   const plain = stripTerminalEscapes(decoded);
-  if (/[\x01-\x08\x0e-\x1f\x7f-\x9f]/.test(plain)) return { kind: "binary", path: path4, bytes, truncated };
+  if (/[\x01-\x08\x0e-\x1f\x7f-\x9f]/.test(plain)) return { kind: "binary", path: path5, bytes, truncated };
   let source = plain.replace(/\r\n?/g, "\n").replace(/[\x0b\x0c]/g, "");
   if (truncated) {
     const newline2 = source.lastIndexOf("\n");
@@ -10339,7 +10346,7 @@ async function loadDocument(path4, signal2) {
   const markdown = [".md", ".markdown", ".mdown", ".mkd"].includes(extension);
   return {
     kind: markdown ? "markdown" : "text",
-    path: path4,
+    path: path5,
     source,
     truncated,
     language: extension.slice(1),
@@ -10380,16 +10387,16 @@ async function loadImage(target, baseDir, allowRemote, signal2, retain = false) 
     bytes = Buffer.from(match2[1], "base64");
   } else {
     if (/^[a-z][a-z\d+.-]*:/i.test(target) && !target.startsWith("file:") && !/^[a-z]:[\\/]/i.test(target)) throw new Error("Unsupported image scheme");
-    let path4 = target.startsWith("file:") ? fileURLToPath2(target) : target;
+    let path5 = target.startsWith("file:") ? fileURLToPath2(target) : target;
     if (!target.startsWith("file:")) {
-      const suffix = path4.search(/[?#]/);
-      if (suffix >= 0) path4 = path4.slice(0, suffix);
+      const suffix = path5.search(/[?#]/);
+      if (suffix >= 0) path5 = path5.slice(0, suffix);
       try {
-        path4 = decodeURIComponent(path4);
+        path5 = decodeURIComponent(path5);
       } catch {
       }
     }
-    bytes = await boundedRead(resolve2(baseDir, path4), IMAGE_LIMIT, signal2);
+    bytes = await boundedRead(resolve2(baseDir, path5), IMAGE_LIMIT, signal2);
   }
   return decodeImage(bytes, target.startsWith("data:") ? "embedded image" : target, signal2, retain);
 }
@@ -10417,9 +10424,9 @@ function run(command, args, signal2) {
   });
   return promise;
 }
-async function checkPdf(path4, signal2) {
+async function checkPdf(path5, signal2) {
   signal2?.throwIfAborted();
-  const file = await open(path4, constants.O_RDONLY | constants.O_NONBLOCK);
+  const file = await open(path5, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat5 = await file.stat();
     if (!stat5.isFile() || stat5.size > PDF_LIMIT) throw new Error("PDF must be a regular file no larger than 128 MiB");
@@ -10431,8 +10438,8 @@ async function checkPdf(path4, signal2) {
   }
 }
 var rendering = Promise.resolve();
-async function renderPage(path4, page, longSide, signal2) {
-  await checkPdf(path4, signal2);
+async function renderPage(path5, page, longSide, signal2) {
+  await checkPdf(path5, signal2);
   signal2?.throwIfAborted();
   const { promise, reject } = Promise.withResolvers();
   let abandoned = false;
@@ -10443,7 +10450,7 @@ async function renderPage(path4, page, longSide, signal2) {
   const abort = () => stop2(signal2?.reason);
   signal2?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(() => stop2(new Error("PDF render timed out after 20 seconds")), 2e4);
-  const render = rendering.then(() => abandoned ? promise : renderPdfPage(path4, page, longSide));
+  const render = rendering.then(() => abandoned ? promise : renderPdfPage(path5, page, longSide));
   rendering = render.catch(() => {
   });
   try {
@@ -10458,14 +10465,14 @@ async function renderPage(path4, page, longSide, signal2) {
     signal2?.removeEventListener("abort", abort);
   }
 }
-async function loadPdfPage(path4, page, signal2) {
+async function loadPdfPage(path5, page, signal2) {
   if (!Number.isSafeInteger(page) || page < 1) throw new Error("Invalid PDF page number");
-  const { png, width, height } = await renderPage(path4, page, 2400, signal2);
-  return { data: Buffer.from(png.buffer, png.byteOffset, png.byteLength), width, height, label: `${path4} \xB7 page ${page}` };
+  const { png, width, height } = await renderPage(path5, page, 2400, signal2);
+  return { data: Buffer.from(png.buffer, png.byteOffset, png.byteLength), width, height, label: `${path5} \xB7 page ${page}` };
 }
-async function pdfText(path4, signal2) {
-  await checkPdf(path4, signal2);
-  return safeText(await run("pdftotext", ["-layout", path4, "-"], signal2));
+async function pdfText(path5, signal2) {
+  await checkPdf(path5, signal2);
+  return safeText(await run("pdftotext", ["-layout", path5, "-"], signal2));
 }
 async function mediaDiagnostics() {
   const node = process.env.PI_VIEW_NODE || (process.versions.bun ? "node" : process.execPath);
@@ -10481,7 +10488,7 @@ async function mediaDiagnostics() {
 
 // src/viewer.ts
 import { lstat as lstat2, mkdir, rename, rm, stat as stat2, writeFile } from "node:fs/promises";
-import { basename as basename3, dirname as dirname4, extname as extname3, isAbsolute as isAbsolute2, join as join4, relative as relative2, sep as sep3 } from "node:path";
+import { basename as basename3, dirname as dirname4, extname as extname3, join as join4, relative as relative3, sep as sep3 } from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 import { stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
 
@@ -10634,7 +10641,7 @@ var VIEW = {
   source: bind("s", "Markdown source / PDF extracted text"),
   edit: bind("e", "Edit in Emacs (C-x C-s saves, C-x C-c returns)"),
   shell: bind("!", "Shell in the right pane, focused immediately"),
-  mindmap: bind("x", "Mind map of a Markdown file (q / Esc returns)"),
+  mindmap: bind("x", "Mind map of a Markdown file (? there lists its keys)"),
   image: bind("enter i", "Focus the first visible Markdown image"),
   leave: bind("b", "Return from an image, help or diagnostics"),
   remote: bind("f", "Ask to fetch remote Markdown images"),
@@ -10666,6 +10673,47 @@ var LIST = {
   refresh: bind("g r", "Re-read the directory"),
   filter: bind("/ ctrl+s ctrl+r", "Filter by name")
 };
+var MAP = {
+  read: bind("space", "\u5F80\u4E0B\u8BFB\uFF1A\u5148\u6253\u5F00\u9605\u8BFB\u680F\uFF0C\u8BFB\u5B8C\u4E00\u4E2A\u8282\u70B9\u63A5\u7740\u4E0B\u4E00\u4E2A"),
+  readBack: bind("backspace", "\u5F80\u56DE\u8BFB"),
+  pane: bind("enter", "\u6253\u5F00 / \u5173\u95ED\u9605\u8BFB\u680F\uFF08\u9009\u4E2D\u8282\u70B9\u7684\u5B8C\u6574\u539F\u6587\uFF09"),
+  pageDown: bind("pageDown", "\u9605\u8BFB\u680F\u4E0B\u7FFB\u4E00\u5C4F\uFF1B\u672A\u6253\u5F00\u65F6\u753B\u9762\u4E0B\u79FB\u4E00\u5C4F"),
+  pageUp: bind("pageUp", "\u9605\u8BFB\u680F\u4E0A\u7FFB\u4E00\u5C4F\uFF1B\u672A\u6253\u5F00\u65F6\u753B\u9762\u4E0A\u79FB\u4E00\u5C4F"),
+  up: bind("up k", "\u4E0A\u4E00\u4E2A\u8282\u70B9"),
+  down: bind("down j", "\u4E0B\u4E00\u4E2A\u8282\u70B9"),
+  left: bind("left h", "\u5411\u5DE6\uFF1A\u7236\u8282\u70B9\uFF0C\u6216\u5DE6\u4FA7\u7684\u5B50\u8282\u70B9\uFF1B\u9C7C\u9AA8\u56FE\u4E2D\u4E3A\u5DE6\u8FB9\u7684\u5206\u652F"),
+  right: bind("right l", "\u5411\u53F3\uFF1A\u4E0A\u6B21\u505C\u7559\u7684\u5B50\u8282\u70B9\uFF0C\u6216\u7236\u8282\u70B9\uFF1B\u9C7C\u9AA8\u56FE\u4E2D\u4E3A\u53F3\u8FB9\u7684\u5206\u652F"),
+  branchPrevious: bind("[", "\u4E0A\u4E00\u4E2A\u4E3B\u5206\u652F"),
+  branchNext: bind("]", "\u4E0B\u4E00\u4E2A\u4E3B\u5206\u652F"),
+  home: bind("home g", "\u6839\u8282\u70B9"),
+  end: bind("end", "\u6700\u540E\u4E00\u4E2A\u8282\u70B9"),
+  tags: bind("f", "\u7ED9\u753B\u9762\u5185\u7684\u8282\u70B9\u6807\u4E0A\u5B57\u6BCD\uFF0C\u6309\u5B57\u6BCD\u76F4\u63A5\u9009\u4E2D"),
+  retreat: bind("b", "\u56DE\u5230\u8DF3\u8F6C\u524D\u7684\u8282\u70B9\uFF08f\u3001\u641C\u7D22\u3001[ ]\u3001Home / End \u4E4B\u540E\uFF09"),
+  panUp: bind("K shift+up", "\u753B\u9762\u4E0A\u79FB\uFF0C\u9009\u4E2D\u8282\u70B9\u4E0D\u53D8"),
+  panDown: bind("J shift+down", "\u753B\u9762\u4E0B\u79FB"),
+  panLeft: bind("H shift+left", "\u753B\u9762\u5DE6\u79FB"),
+  panRight: bind("L shift+right", "\u753B\u9762\u53F3\u79FB"),
+  centre: bind("ctrl+l", "\u9009\u4E2D\u8282\u70B9\u5C45\u4E2D"),
+  zoomIn: bind("+ =", "\u653E\u5927"),
+  zoomOut: bind("-", "\u7F29\u5C0F"),
+  overview: bind("z", "\u6574\u5F20\u56FE / \u539F\u6765\u7684\u7F29\u653E\uFF0C\u6765\u56DE\u5207\u6362"),
+  fold: bind("tab", "\u6298\u53E0 / \u5C55\u5F00\u9009\u4E2D\u8282\u70B9"),
+  only: bind(".", "\u53EA\u5C55\u5F00\u5F53\u524D\u5206\u652F\uFF0C\u6536\u8D77\u5176\u4F59\u5206\u652F"),
+  levels: bind("1 2 3 4 5 6 7 8 9", "\u5C55\u5F00\u5230\u7B2C\u51E0\u7EA7"),
+  expandAll: bind("0", "\u5168\u90E8\u5C55\u5F00"),
+  search: bind("/", "\u641C\u7D22\uFF1B\u8F93\u5165\u65F6 C-s / C-r \u8DF3\u5230\u4E0B / \u4E0A\u4E00\u5904"),
+  searchAgain: bind("ctrl+s ctrl+r", "\u7EE7\u7EED\u7F16\u8F91\u4E0A\u6B21\u7684\u641C\u7D22"),
+  next: bind("n", "\u4E0B\u4E00\u5904\u5339\u914D"),
+  previous: bind("N", "\u4E0A\u4E00\u5904\u5339\u914D"),
+  clear: bind("ctrl+g", "\u6E05\u9664\u641C\u7D22"),
+  layout: bind("m", "\u5207\u6362\u56FE\u5F62\u5E03\u5C40"),
+  mode: bind("v", "\u5207\u6362\u56FE\u5F62 / \u6587\u5B57\u89C6\u56FE"),
+  reference: bind("y", "\u628A \u8DEF\u5F84:\u884C\u53F7 \u653E\u8FDB\u8F93\u5165\u6846"),
+  export: bind("P", "\u6574\u5F20\u5BFC\u56FE\u5B58\u4E3A PNG"),
+  reload: bind("r", "\u91CD\u65B0\u8BFB\u53D6\u6587\u4EF6"),
+  help: bind("?", "\u6253\u5F00 / \u5173\u95ED\u8FD9\u4EFD\u6309\u952E\u8868"),
+  back: bind("q escape", "\u9010\u7EA7\u9000\u56DE\uFF1A\u6309\u952E\u8868\u3001\u9605\u8BFB\u680F\u3001\u641C\u7D22\u3001\u5BFC\u56FE\uFF1BEsc \u4E5F\u53D6\u6D88\u8DF3\u8F6C\u5B57\u6BCD")
+};
 function pressed(binding, id, text2) {
   return binding.keys.some((key) => key === (key.length === 1 ? text2 : id));
 }
@@ -10685,11 +10733,12 @@ var NAMES = {
   backspace: "Backspace",
   delete: "Delete"
 };
-var keyLabel = (key) => NAMES[key] ?? key.replace(/^ctrl\+/, "C-");
+var keyLabel = (key) => NAMES[key] ?? (key.startsWith("shift+") ? `S-${keyLabel(key.slice(6))}` : key.replace(/^ctrl\+/, "C-"));
 function hint(text2, ...bindings) {
   return `${bindings.map((binding) => keyLabel(binding.keys[0])).join("/")}: ${text2}`;
 }
 var section = (bindings) => Object.values(bindings).map(({ keys, help }) => `${keys.map(keyLabel).join("  ").padEnd(26)} ${help}`).join("\n");
+var MAP_HELP = section(MAP);
 var HELP = `omp-view \u2014 local previews; nothing is sent to the model
 
 /view <path> or /v <path>    Tab completes files and directories
@@ -10728,7 +10777,7 @@ PI_VIEW_IMAGES=off forces text/path fallbacks.`;
 // src/changes.ts
 import { execFile as execFile2 } from "node:child_process";
 import { realpath } from "node:fs/promises";
-import { basename, dirname as dirname2, isAbsolute, join as join2, relative, resolve as resolve3, sep as sep2 } from "node:path";
+import { basename, dirname as dirname2, isAbsolute as isAbsolute2, join as join2, relative as relative2, resolve as resolve3, sep as sep2 } from "node:path";
 import { vcsDiscover } from "@oh-my-pi/pi-natives";
 var MAX_BYTES = 2 * 1024 * 1024;
 var CONFLICTS = ["DD", "AU", "UD", "UA", "DU", "AA", "UU"];
@@ -10745,18 +10794,18 @@ function parseStatus(status) {
   const entries = [];
   for (let i = 0; i < records.length - 1; i++) {
     const xy = records[i].slice(0, 2);
-    const relative5 = records[i].slice(3);
-    entries.push(/[RC]/.test(xy) ? { xy, relative: relative5, previous: records[++i] } : { xy, relative: relative5 });
+    const relative6 = records[i].slice(3);
+    entries.push(/[RC]/.test(xy) ? { xy, relative: relative6, previous: records[++i] } : { xy, relative: relative6 });
   }
   return entries;
 }
 async function below(root, directory) {
-  const local = relative(root, directory);
-  return local === ".." || local.startsWith(`..${sep2}`) || isAbsolute(local) ? relative(root, await realpath(directory)) : local;
+  const local = relative2(root, directory);
+  return local === ".." || local.startsWith(`..${sep2}`) || isAbsolute2(local) ? relative2(root, await realpath(directory)) : local;
 }
-async function listChanges(path4, signal2) {
+async function listChanges(path5, signal2) {
   signal2?.throwIfAborted();
-  const directory = resolve3(path4);
+  const directory = resolve3(path5);
   const repo = vcsDiscover(directory);
   if (!repo) return void 0;
   const root = repo.root();
@@ -10768,7 +10817,7 @@ async function listChanges(path4, signal2) {
     const kind = changeKind(xy);
     const staged = !jj && kind !== "conflicted" && xy[0] !== " " && xy[0] !== "?";
     return {
-      path: join2(directory, relative(base, name)),
+      path: join2(directory, relative2(base, name)),
       relative: name,
       kind,
       staged,
@@ -10986,6 +11035,9 @@ function capabilities(env = process.env) {
   details.push(imagesDisabled(env) ? `images: disabled (PI_VIEW_IMAGES=${env.PI_VIEW_IMAGES})` : `protocol: ${protocol ?? "none"}`);
   return { protocol, cellWidth: Math.max(1, cell.w), cellHeight: Math.max(1, cell.h), details };
 }
+function drawnAsCells(columns, rows) {
+  return kittyPlaceholdersFit(columns, rows) && kittyPlaceholdersSupported(detectTerminalName(process.env), process.env);
+}
 function createTerminalImage(png, widthCells, heightCells, label) {
   const caps = capabilities();
   const host = terminalCapabilities();
@@ -10998,7 +11050,7 @@ function createTerminalImage(png, widthCells, heightCells, label) {
   const imageId = caps.protocol === "kitty" ? allocateId() : void 0;
   const base64 = png.toString("base64");
   const fallback = `[image/png] ${label.replace(/[\x00-\x1f\x7f]/gu, " ").replace(/\s+/gu, " ").trim()}`;
-  const placeholders = imageId !== void 0 && kittyPlaceholdersFit(box.columns, box.rows) && kittyPlaceholdersSupported(detectTerminalName(process.env), process.env);
+  const placeholders = imageId !== void 0 && drawnAsCells(box.columns, box.rows);
   let transmitted = false;
   let disposed = false;
   let cached;
@@ -11332,24 +11384,24 @@ var ProgressiveHighlight = class {
 
 // src/watch.ts
 import { unwatchFile, watchFile } from "node:fs";
-function watchPath(path4, onChange) {
+function watchPath(path5, onChange) {
   let timer;
   const listener = () => {
     clearTimeout(timer);
     timer = setTimeout(onChange, 200);
   };
-  watchFile(path4, { interval: 250 }, listener);
+  watchFile(path5, { interval: 250 }, listener);
   return () => {
-    unwatchFile(path4, listener);
+    unwatchFile(path5, listener);
     clearTimeout(timer);
   };
 }
 
 // src/emacs.ts
 import { spawn as spawn2 } from "node:child_process";
-function runEmacs(path4, command = "emacs") {
+function runEmacs(path5, command = "emacs") {
   const { promise, resolve: resolve6 } = Promise.withResolvers();
-  const child = spawn2(command, ["-nw", path4], { stdio: "inherit" });
+  const child = spawn2(command, ["-nw", path5], { stdio: "inherit" });
   child.once("error", (error) => resolve6(error.code === "ENOENT" ? "Emacs not found on PATH \u2014 install it (e.g. brew install emacs), then press e again" : `Emacs failed to start: ${error.message}`));
   child.once("exit", (code2, signal2) => resolve6(code2 === 0 ? void 0 : `Emacs exited with ${signal2 ?? `code ${code2}`}`));
   return promise;
@@ -12463,7 +12515,7 @@ function startShellPane(cwd, selected, cols, rows, redraw, onExit) {
     }
   };
   terminal.onData(send);
-  const parse = (chunk) => {
+  const parse2 = (chunk) => {
     let text2 = "";
     const flush = () => {
       if (text2) {
@@ -12567,7 +12619,7 @@ function startShellPane(cwd, selected, cols, rows, redraw, onExit) {
         finish(`Shell output failed: ${error.message}`);
         return;
       }
-      parse(chunk);
+      parse2(chunk);
       scheduleRedraw();
     }, (error) => {
       if (disposed) {
@@ -12726,8 +12778,8 @@ var LANGUAGE_ALIASES = {
   mk: "make",
   patch: "diff"
 };
-function languageFromPath(path4) {
-  const name = basename3(path4).toLowerCase();
+function languageFromPath(path5) {
+  const name = basename3(path5).toLowerCase();
   if (name === ".env" || name.startsWith(".env.")) return "env";
   if (name === "dockerfile" || name.startsWith("dockerfile.") || name === "containerfile") return "dockerfile";
   if (name === "cmakelists.txt") return "cmake";
@@ -12740,7 +12792,7 @@ function isGalleryEntry(entry) {
 }
 function changedEntries({ files }, directory) {
   return files.flatMap((change) => {
-    const name = relative2(directory, change.path);
+    const name = relative3(directory, change.path);
     return name.startsWith(`..${sep3}`) ? [] : [{ name, path: change.path, directory: false, change }];
   });
 }
@@ -12802,12 +12854,12 @@ function markdownSourceUnits(block2) {
   return units;
 }
 var PreviewViewer = class {
-  constructor(ui, theme, done, path4, options = {}) {
+  constructor(ui, theme, done, path5, options = {}) {
     this.ui = ui;
     this.theme = theme;
     this.done = done;
     this.options = options;
-    this.path = path4;
+    this.path = path5;
     this.images = new PreviewImages({
       load: (target, signal2, retain) => {
         const page = this.document?.kind === "pdf" && /^pdf:(\d+)$/.exec(target);
@@ -12827,7 +12879,7 @@ var PreviewViewer = class {
     this.input.onSubmit = (value) => this.submitInput(value);
     if (options.initial === "help") this.panel = HELP;
     else if (options.initial === "diagnostics") void this.showDiagnostics();
-    else void this.open(path4, { line: options.line });
+    else void this.open(path5, { line: options.line });
   }
   ui;
   theme;
@@ -12968,8 +13020,8 @@ var PreviewViewer = class {
    * before a reload, else the previously open path (the file or child directory
    * just left).
    */
-  async open(path4, request2 = {}) {
-    if (request2.reload && path4 === this.path && this.pending) request2 = this.pending;
+  async open(path5, request2 = {}) {
+    if (request2.reload && path5 === this.path && this.pending) request2 = this.pending;
     const { reload = false, select, filter = "", changes = false, diff = false, line } = request2;
     if (!reload) {
       this.pending = request2;
@@ -12982,9 +13034,9 @@ var PreviewViewer = class {
     const wantDiff = reload ? this.diff !== void 0 : diff;
     const wantChanges = reload ? !!this.picker?.changes : changes;
     const previous = select ?? (reload ? void 0 : this.path);
-    if (path4 !== this.path) this.stopWatching();
-    this.stopWatch ??= watchPath(path4, () => {
-      if (!this.closed) void this.open(path4, { reload: true });
+    if (path5 !== this.path) this.stopWatching();
+    this.stopWatch ??= watchPath(path5, () => {
+      if (!this.closed) void this.open(path5, { reload: true });
     });
     if (!keep) {
       this.loading = true;
@@ -13010,20 +13062,20 @@ var PreviewViewer = class {
       this.resetZoom();
     }
     this.message = "";
-    this.path = path4;
+    this.path = path5;
     this.redraw(!keep);
     try {
-      const info = await stat2(path4).catch((error) => {
+      const info = await stat2(path5).catch((error) => {
         if (!wantDiff || error.code !== "ENOENT") throw error;
         return void 0;
       });
       if (signal2.aborted) return;
-      const submodule = wantDiff && !!info?.isDirectory() && !!await fileDiff(path4, signal2).catch(() => "");
+      const submodule = wantDiff && !!info?.isDirectory() && !!await fileDiff(path5, signal2).catch(() => "");
       if (signal2.aborted) return;
       if (info?.isDirectory() && !submodule) {
         this.stopWatching();
-        const changeSet = wantChanges ? await listChanges(path4, signal2) : void 0;
-        const entries = changeSet ? changedEntries(changeSet, path4).slice(0, MAX_LIST_ENTRIES) : await listDirectory(path4);
+        const changeSet = wantChanges ? await listChanges(path5, signal2) : void 0;
+        const entries = changeSet ? changedEntries(changeSet, path5).slice(0, MAX_LIST_ENTRIES) : await listDirectory(path5);
         if (signal2.aborted) return;
         const selected = previous ?? this.filteredEntries()[this.picker?.selected ?? -1]?.path;
         this.toggling.abort();
@@ -13031,14 +13083,14 @@ var PreviewViewer = class {
           this.gallery = void 0;
           this.document = void 0;
           this.diff = void 0;
-          this.picker = { directory: path4, entries, selected: 0, changes: !!changeSet };
+          this.picker = { directory: path5, entries, selected: 0, changes: !!changeSet };
           if (reload && select && !this.filteredEntries().some((entry) => entry.path === select)) this.filter = "";
           this.picker.selected = Math.max(0, this.filteredEntries().findIndex((entry) => entry.path === selected));
         });
         if (wantChanges && !changeSet) this.message = "Not inside a Git or Jujutsu repository";
         else if (entries.length >= MAX_LIST_ENTRIES) this.message = `Listing capped at ${MAX_LIST_ENTRIES} entries; open a specific path directly`;
       } else {
-        const [loaded, compared] = await Promise.allSettled([loadDocument(path4, signal2), wantDiff ? fileDiff(path4, signal2) : ""]);
+        const [loaded, compared] = await Promise.allSettled([loadDocument(path5, signal2), wantDiff ? fileDiff(path5, signal2) : ""]);
         if (signal2.aborted) return;
         const document = loaded.status === "fulfilled" ? loaded.value : void 0;
         const patch = compared.status === "fulfilled" ? compared.value : "";
@@ -13049,7 +13101,7 @@ var PreviewViewer = class {
           this.picker = void 0;
           this.images.refresh(document?.kind === "markdown" ? imageTargets(document.blocks) : void 0);
           if (document?.kind !== "markdown") this.focusImage = void 0;
-          if (document?.kind === "image") this.images.put(path4, document.image);
+          if (document?.kind === "image") this.images.put(path5, document.image);
           if (document?.kind === "pdf") {
             this.page = Math.min(line ?? this.page, document.pages);
             if (!capabilities().protocol) this.source = true;
@@ -13061,13 +13113,13 @@ var PreviewViewer = class {
           }
         });
         if (wantDiff && !patch) this.message = compared.status === "rejected" ? safeText(compared.reason.message) : "No changed lines to show; this is the file";
-        if (document && !reload) this.options.onOpen?.(path4);
+        if (document && !reload) this.options.onOpen?.(path5);
       }
     } catch (error) {
       if (!signal2.aborted) {
         this.message = safeText(error.message);
         const cause = error;
-        if (cause.code === "ENOENT" && cause.path === path4) return "missing";
+        if (cause.code === "ENOENT" && cause.path === path5) return "missing";
       }
     } finally {
       if (!signal2.aborted) {
@@ -13147,8 +13199,8 @@ var PreviewViewer = class {
     return this.options.onMindmap !== void 0 && !this.loading && !this.panel && !this.picker && !this.imageMode() && this.document?.kind === "markdown";
   }
   /** Runs the editor on the handed-over terminal; resolves with an error message, if any. */
-  runEditor(path4) {
-    return runEmacs(path4);
+  runEditor(path5) {
+    return runEmacs(path5);
   }
   startShellPane = startShellPane;
   startEmbeddedShell(cwd, selected) {
@@ -13366,14 +13418,12 @@ var PreviewViewer = class {
     }
   }
   /** Put `path:from-to` in the composer; `/view` accepts the same text. */
-  insertReference(path4, lines) {
-    const { cwd = dirname4(path4), onInsert } = this.options;
-    const local = relative2(cwd, path4);
-    const shown = !local || local === ".." || local.startsWith(`..${sep3}`) || isAbsolute2(local) ? path4 : local.startsWith("~") ? `./${local}` : local;
+  insertReference(path5, lines) {
+    const { cwd = dirname4(path5), onInsert } = this.options;
+    const reference2 = lines ? referenceTo(path5, cwd, lines.from + 1, lines.to + 1) : referenceTo(path5, cwd);
     if (!onInsert) this.message = "This session has no input box to insert into";
-    else if (/[\x00-\x1f\x7f-\x9f]/.test(shown)) this.message = "This name has control characters and cannot be inserted";
+    else if (!reference2) this.message = "This name has control characters and cannot be inserted";
     else {
-      const reference2 = lines ? serializeLocation(shown, lines.from + 1, lines.to + 1) : serializeValue(shown);
       onInsert(`${reference2} `);
       this.message = `Added ${reference2} to the input box (not sent)`;
     }
@@ -14281,7 +14331,7 @@ var PreviewViewer = class {
 // src/quick-open.ts
 import { stat as stat3 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
-import { relative as relative3, resolve as resolve4, sep as sep4 } from "node:path";
+import { relative as relative4, resolve as resolve4, sep as sep4 } from "node:path";
 import { fuzzyFind } from "@oh-my-pi/pi-natives";
 var controls = /[\x00-\x1f\x7f-\x9f]/;
 var QuickOpen = class {
@@ -14295,7 +14345,7 @@ var QuickOpen = class {
     };
     void recent2.then((paths) => {
       if (this.closed) return;
-      this.recent = paths.filter((path4) => !controls.test(path4)).slice(0, 20);
+      this.recent = paths.filter((path5) => !controls.test(path5)).slice(0, 20);
       this.loading = false;
       if (!this.input.getValue()) this.refresh();
       else this.ui.requestRender();
@@ -14336,18 +14386,18 @@ var QuickOpen = class {
     this.version++;
     this.search?.abort();
   }
-  displayPath(path4) {
-    const local = relative3(this.cwd, path4);
+  displayPath(path5) {
+    const local = relative4(this.cwd, path5);
     if (local && local !== ".." && !local.startsWith(`..${sep4}`) && !local.startsWith(sep4)) return local;
     const home = homedir3();
-    if (path4.startsWith(`${home}${sep4}`)) return `~/${path4.slice(home.length + 1)}`;
-    return path4;
+    if (path5.startsWith(`${home}${sep4}`)) return `~/${path5.slice(home.length + 1)}`;
+    return path5;
   }
   refresh() {
     const value = this.input.getValue();
     this.version++;
     this.search?.abort();
-    const candidates = value.length === 0 ? this.recent.map((path4) => ({ path: path4, value: serializeValue(path4), directory: false })) : (completePath(value, this.cwd) ?? []).flatMap((item) => {
+    const candidates = value.length === 0 ? this.recent.map((path5) => ({ path: path5, value: serializeValue(path5), directory: false })) : (completePath(value, this.cwd) ?? []).flatMap((item) => {
       try {
         return [{ path: resolvePath(item.value, this.cwd), value: item.value, directory: item.label.endsWith("/") }];
       } catch {
@@ -14381,14 +14431,14 @@ var QuickOpen = class {
       const seen = new Set(this.candidates.map((item) => item.path));
       for (const match2 of result.matches) {
         if (controls.test(match2.path)) continue;
-        const path4 = resolve4(this.cwd, match2.path);
-        if (seen.has(path4)) continue;
-        seen.add(path4);
+        const path5 = resolve4(this.cwd, match2.path);
+        if (seen.has(path5)) continue;
+        seen.add(path5);
         const directory = match2.isDirectory;
-        const candidate = { path: path4, directory, value: serializeValue(path4, directory) };
+        const candidate = { path: path5, directory, value: serializeValue(path5, directory) };
         if (!directory && line !== void 0) {
           candidate.line = line;
-          candidate.value = serializeLocation(path4, line);
+          candidate.value = serializeLocation(path5, line);
         }
         this.candidates.push(candidate);
       }
@@ -14408,17 +14458,17 @@ var QuickOpen = class {
     const typed = this.input.getValue();
     if (!candidate && !typed) return;
     try {
-      const { path: path4, line } = candidate ?? resolveTarget(typed, this.cwd);
-      const info = await stat3(path4);
+      const { path: path5, line } = candidate ?? resolveTarget(typed, this.cwd);
+      const info = await stat3(path5);
       if (this.closed || version !== this.version) return;
       if (info.isDirectory()) {
         if (candidate?.directory) this.setValue(candidate.value);
-        else this.setValue(serializeValue(path4, true));
+        else this.setValue(serializeValue(path5, true));
         return;
       }
       if (!info.isFile()) throw new Error("Choose a regular file");
       this.dispose();
-      this.done(line === void 0 ? { path: path4 } : { path: path4, line });
+      this.done(line === void 0 ? { path: path5 } : { path: path5, line });
     } catch (error) {
       if (!this.closed && version === this.version) {
         this.message = safeText(error.message);
@@ -14675,12 +14725,12 @@ async function recentFiles(entries, cwd) {
 }
 
 // src/mindmap/view.ts
-import * as path3 from "node:path";
-import { rasterizeSvg } from "@oh-my-pi/pi-natives";
+import * as path4 from "node:path";
+import { rasterizeSvg as rasterizeSvg2 } from "@oh-my-pi/pi-natives";
 import { computed, effect, jsx, signal } from "@oh-my-pi/pi-tui";
 import { activeTerminalDriver } from "@oh-my-pi/pi-tui/driver/session";
 import { registerBlob, releaseBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { padTo, truncate as truncate2 } from "@oh-my-pi/pi-tui/text/width";
+import { padTo, truncate as truncate2, visibleWidth as visibleWidth2, wrap as wrap2 } from "@oh-my-pi/pi-tui/text/width";
 
 // src/mindmap/flex.ts
 var import_d3_flextree = __toESM(require_d3_flextree(), 1);
@@ -15038,22 +15088,34 @@ function flexLayout(tree, collapsed, colours, options) {
 }
 var MARGIN = 24;
 function followBox(layout, view, box) {
-  const m = Math.min(MARGIN, view.height / 4, view.width / 4);
   let { left, top } = view;
-  const right = box.x + Math.max(box.width, 12);
-  const bottom = box.y + box.height + 4;
-  if (box.y - m < top) top = box.y - m;
-  if (bottom + m > top + view.height) top = bottom + m - view.height;
-  if (right + m > left + view.width) left = right + m - view.width;
-  if (box.x - m < left) left = box.x - m;
+  if (box) {
+    const m = Math.min(MARGIN, view.height / 4, view.width / 4);
+    const right = box.x + Math.max(box.width, 12);
+    const bottom = box.y + box.height + 4;
+    if (bottom + m > top + view.height) top = bottom + m - view.height;
+    if (box.y - m < top) top = box.y - m;
+    if (right + m > left + view.width) left = right + m - view.width;
+    if (box.x - m < left) left = box.x - m;
+  }
   const clamp = (v, lo, hi) => hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(v, hi));
   left = clamp(left, layout.x1 - MARGIN, layout.x2 + MARGIN - view.width);
   top = clamp(top, layout.y1 - MARGIN, layout.y2 + MARGIN - view.height);
   return { ...view, left, top };
 }
-function initialView(layout, width, height) {
-  const { root } = layout;
-  return followBox(layout, { left: root.x + root.width / 2 - width / 2, top: root.mid - height / 2, width, height }, root);
+function initialView(layout, width, height, box = layout.root) {
+  return followBox(layout, { left: box.x + box.width / 2 - width / 2, top: box.mid - height / 2, width, height }, box);
+}
+function fitScale(layout, width, height) {
+  return Math.min(width / (layout.x2 - layout.x1 + 2 * MARGIN), height / (layout.y2 - layout.y1 + 2 * MARGIN));
+}
+function strandedPick(layout, view, box) {
+  const inSight = box.x < view.left + view.width && box.x + box.width > view.left && box.y < view.top + view.height && box.y + box.height > view.top;
+  if (inSight) return void 0;
+  const x2 = view.left + view.width / 2;
+  const y2 = view.top + view.height / 2;
+  const distance = (b) => Math.hypot(b.x + b.width / 2 - x2, b.mid - y2);
+  return layout.order.reduce((a, b) => distance(b) < distance(a) ? b : a);
 }
 
 // src/mindmap/balanced.ts
@@ -15237,11 +15299,26 @@ function fishboneLayout(layout) {
   layout.x1 = Math.min(layout.x1, 0);
   return layout;
 }
+function fishboneStep(layout, from, key) {
+  const { root } = layout;
+  const dir = key === "up" || key === "left" ? -1 : 1;
+  const sideways = key === "left" || key === "right";
+  if (from === root) {
+    if (sideways) return dir < 0 ? root.children.at(-1) : void 0;
+    return root.children.findLast((rib2) => Math.sign(rib2.mid) === dir);
+  }
+  let rib = from;
+  while (rib.parent && rib.parent !== root) rib = rib.parent;
+  const at2 = root.children.indexOf(rib);
+  if (sideways) return root.children[at2 + dir] ?? (dir > 0 ? root : void 0);
+  const boxes = lane(rib).boxes.sort((a, b) => a.mid - b.mid);
+  return boxes[boxes.indexOf(from) + dir];
+}
 function fishboneLinks(layout, visible) {
   const root = layout.root;
   if (!root.children.length) return "";
   const paths = [];
-  const path4 = (points, color, width) => {
+  const path5 = (points, color, width) => {
     const xs = points.map((p) => p[0]);
     const ys = points.map((p) => p[1]);
     if (!visible(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))) return;
@@ -15253,18 +15330,18 @@ function fishboneLinks(layout, visible) {
     const endX = child.x + child.width;
     const ribX = endX + RIB;
     spineStart = Math.min(spineStart, ribX);
-    path4([[ribX, root.mid], [endX, child.mid]], child.color, RIB_PX);
+    path5([[ribX, root.mid], [endX, child.mid]], child.color, RIB_PX);
     const descend = (parent) => {
       if (parent.children.length === 0) return;
       const gutterX = parent.x - (parent.depth - child.depth + 2) * GUTTER_STEP;
       if (parent.children.length === 1) {
         const item = parent.children[0];
-        path4([[parent.x, parent.mid], [gutterX, parent.mid], [gutterX, item.mid], [item.x, item.mid]], item.color, TWIG_PX);
+        path5([[parent.x, parent.mid], [gutterX, parent.mid], [gutterX, item.mid], [item.x, item.mid]], item.color, TWIG_PX);
       } else {
         const last = parent.children[parent.children.length - 1];
-        path4([[parent.x, parent.mid], [gutterX, parent.mid], [gutterX, last.mid]], parent.color, TWIG_PX);
+        path5([[parent.x, parent.mid], [gutterX, parent.mid], [gutterX, last.mid]], parent.color, TWIG_PX);
         for (const item of parent.children) {
-          path4([[gutterX, item.mid], [item.x, item.mid]], item.color, TWIG_PX);
+          path5([[gutterX, item.mid], [item.x, item.mid]], item.color, TWIG_PX);
         }
       }
       for (const item of parent.children) descend(item);
@@ -15272,7 +15349,7 @@ function fishboneLinks(layout, visible) {
     descend(child);
   }
   const ribs = paths.splice(0);
-  path4([[spineStart, root.mid], [root.x, root.mid]], root.color, SPINE_PX);
+  path5([[spineStart, root.mid], [root.x, root.mid]], root.color, SPINE_PX);
   return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.join("")}${ribs.join("")}</g>`;
 }
 
@@ -15302,12 +15379,12 @@ function nodeColours(root, options, builtin = CATEGORY10) {
   const freeze = options.colorFreezeLevel && options.colorFreezeLevel > 0 ? options.colorFreezeLevel : Infinity;
   const scale = /* @__PURE__ */ new Map();
   const out = /* @__PURE__ */ new Map();
-  const visit = (node, path4) => {
-    const key = path4.slice(0, freeze).join("/");
+  const visit = (node, path5) => {
+    const key = path5.slice(0, freeze).join("/");
     let index = scale.get(key);
     if (index === void 0) scale.set(key, index = scale.size);
     out.set(node.id, palette[index % palette.length]);
-    for (const child of node.children) visit(child, [...path4, child.id]);
+    for (const child of node.children) visit(child, [...path5, child.id]);
   };
   visit(root, [root.id]);
   return out;
@@ -15466,6 +15543,163 @@ function drawCards(layout, visible, { selectedId, matches }, c, style) {
   ].join("");
 }
 
+// src/mindmap/export.ts
+import { writeFile as writeFile2 } from "node:fs/promises";
+import * as path3 from "node:path";
+import { rasterizeSvg } from "@oh-my-pi/pi-natives";
+
+// src/mindmap/tags.ts
+var KEYS = "asdfghjklqwertyuiopzxcvbnm";
+var MAX_TAGS = KEYS.length ** 2;
+function tagLabels(count) {
+  const pairs = Math.max(0, Math.ceil((count - KEYS.length) / (KEYS.length - 1)));
+  const singles = [...KEYS.slice(0, KEYS.length - pairs)];
+  return [...singles, ...[...KEYS.slice(KEYS.length - pairs)].flatMap((a) => [...KEYS].map((b) => a + b))].slice(0, count);
+}
+function assign(nodes) {
+  const labels = tagLabels(Math.min(nodes.length, MAX_TAGS));
+  return new Map(labels.map((label, i) => [nodes[i].node.id, label]));
+}
+function spot(box, view, row, letters) {
+  const width = (0.4 + 0.42 * letters) * row;
+  const height = 0.95 * row;
+  const within = (v, from, size, own) => Math.max(from + own / 2, Math.min(v, from + size - own / 2));
+  return {
+    x: within(box.x, view.left, view.width, width),
+    y: within(box.y + Math.min(box.height / 2, 0.6 * row), view.top, view.height, height),
+    width,
+    height
+  };
+}
+function pictureTags(layout, view, row, selectedId) {
+  const placed = [];
+  const inSight = layout.order.filter(
+    (b) => b.node.id !== selectedId && b.x < view.left + view.width && b.x + b.width > view.left && b.y < view.top + view.height && b.y + b.height > view.top
+  );
+  return assign(
+    inSight.sort((a, b) => a.depth - b.depth).filter((box) => {
+      const { x: x2, y: y2, width, height } = spot(box, view, row, 2);
+      if (placed.some((p) => Math.abs(p.x - x2) < width && Math.abs(p.y - y2) < height)) return false;
+      placed.push({ x: x2, y: y2 });
+      return true;
+    })
+  );
+}
+function textTags(layout, view, selectedId) {
+  return assign(
+    layout.order.filter((p) => p.node.id !== selectedId && p.y >= view.top && p.y < view.top + view.height && p.x < view.left + view.width - 1 && p.x + p.w > view.left).sort((a, b) => a.depth - b.depth)
+  );
+}
+function drawTags(layout, view, row, labels, c) {
+  const out = [];
+  for (const [id, label] of labels) {
+    const box = layout.byId.get(id);
+    if (!box) continue;
+    const { x: x2, y: y2, width, height } = spot(box, view, row, label.length);
+    out.push(
+      `<rect x="${n(x2 - width / 2)}" y="${n(y2 - height / 2)}" width="${n(width)}" height="${n(height)}" rx="${n(0.2 * row)}" fill="${c.mark}"/>`,
+      `<text x="${n(x2)}" y="${n(y2 + 0.24 * row)}">${label}</text>`
+    );
+  }
+  return `<g font-family="${MONO}" font-size="${n(0.7 * row)}" font-weight="bold" text-anchor="middle" fill="${textOn(c.mark)}">${out.join("")}</g>`;
+}
+
+// src/mindmap/svg.ts
+function markmapColours(text2, dark) {
+  return dark ? { text: text2, open: "#444444", link: "#0097e6", codeBg: "#1a1b26", codeText: "#dddddd", highlightBg: "#ffeaa7", highlightText: "#333333", tick: "#ffffff" } : { text: text2, open: "#ffffff", link: "#0097e6", codeBg: "#f0f0f0", codeText: "#555555", highlightBg: "#ffeaa7", highlightText: "#333333", tick: "#ffffff" };
+}
+function drawMarkmap(layout, visible, { selectedId, matches }, c) {
+  const links = [];
+  const lines = [];
+  const circles = [];
+  const marks = [];
+  const labels = [];
+  for (const b of layout.order) {
+    const lw = lineWidth(b.depth);
+    const sx = b.x + b.width;
+    const sy = b.y + b.height + lw / 2;
+    for (const child of b.children) {
+      const tx = child.x;
+      const ty = child.y + child.height + lineWidth(child.depth) / 2;
+      if (!visible(sx, sy, tx, ty)) continue;
+      const mx = (sx + tx) / 2;
+      links.push(`<path d="M${n(sx)},${n(sy)}C${n(mx)},${n(sy)} ${n(mx)},${n(ty)} ${n(tx)},${n(ty)}" stroke="${escapeXml(child.color)}" stroke-width="${n(lineWidth(child.depth))}"/>`);
+    }
+    if (!visible(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8)) continue;
+    const color = escapeXml(b.color);
+    if (b.width > 0) lines.push(`<line x1="${n(b.x - 1)}" y1="${n(sy)}" x2="${n(sx + 2)}" y2="${n(sy)}" stroke="${color}" stroke-width="${n(lw)}"/>`);
+    if (b.node.children.length > 0) {
+      const fill = b.hidden > 0 ? color : c.open;
+      circles.push(`<circle cx="${n(sx)}" cy="${n(sy)}" r="6" fill="${fill}" stroke="${color}" stroke-width="1.5"/>`);
+    }
+    const selected = b.node.id === selectedId;
+    if (selected || matches.has(b.node.id)) {
+      const fill = selected ? c.accent : c.mark;
+      const pad = 4;
+      const w = Math.max(b.width, 12);
+      const outline = selected ? ` stroke="${fill}" stroke-width="1.5"` : "";
+      marks.push(
+        `<rect x="${n(b.x - pad)}" y="${n(b.y - pad)}" width="${n(w + 2 * pad)}" height="${n(b.height + lw + 2 * pad)}" rx="4" fill="${fill}" fill-opacity="${selected ? 0.22 : 0.3}"${outline}/>`
+      );
+    }
+    drawContent(b.content, b.x + b.padX, b.y, { width: b.width - 2 * b.padX, height: b.height }, c, labels);
+  }
+  return [
+    marks.join(""),
+    `<g fill="none">${links.join("")}${lines.join("")}</g>`,
+    circles.join(""),
+    `<g font-family="${SANS}" font-size="16" fill="${c.text}" xml:space="preserve">${labels.join("")}</g>`
+  ].join("");
+}
+var SLACK = 40;
+function mindmapSvg(layout, view, pixels, selectedId, matches, colours, style = "classic", background, tags) {
+  const c = Object.fromEntries(Object.entries(colours).map(([key, value]) => [key, escapeXml(value)]));
+  const left = view.left - SLACK;
+  const top = view.top - SLACK;
+  const right = view.left + view.width + SLACK;
+  const bottom = view.top + view.height + SLACK;
+  const visible = (x1, y1, x2, y2) => Math.max(x1, x2) >= left && Math.min(x1, x2) <= right && Math.max(y1, y2) >= top && Math.min(y1, y2) <= bottom;
+  const emphasis = { selectedId, matches };
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n(view.left)} ${n(view.top)} ${n(view.width)} ${n(view.height)}">`,
+    background ? `<rect x="${n(left)}" y="${n(top)}" width="${n(right - left)}" height="${n(bottom - top)}" fill="${escapeXml(background)}"/>` : "",
+    style === "classic" ? drawMarkmap(layout, visible, emphasis, c) : drawCards(layout, visible, emphasis, c, style),
+    tags ? drawTags(layout, view, tags.row, tags.labels, c) : "",
+    "</svg>"
+  ].join("");
+}
+
+// src/mindmap/export.ts
+var MAX_RASTER_PIXELS = 16777216;
+var EXPORT_SCALE = 2;
+var EXPORT_MARGIN = 32;
+function exportFrame(layout) {
+  const width = layout.x2 - layout.x1 + 2 * EXPORT_MARGIN;
+  const height = layout.y2 - layout.y1 + 2 * EXPORT_MARGIN;
+  const scale = Math.min(EXPORT_SCALE, Math.sqrt(MAX_RASTER_PIXELS / (width * height)));
+  const pixels = { w: Math.floor(width * scale), h: Math.floor(height * scale) };
+  const view = { left: layout.x1 - EXPORT_MARGIN, top: layout.y1 - EXPORT_MARGIN, width, height };
+  return { view, pixels, scale };
+}
+async function writeBeside(source, data) {
+  const base = path3.join(path3.dirname(source), `${path3.parse(source).name}.mindmap`);
+  for (let i = 1; ; i++) {
+    const target = `${base}${i === 1 ? "" : `-${i}`}.png`;
+    try {
+      await writeFile2(target, data, { flag: "wx" });
+      return target;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+}
+async function exportPng(source, layout, colours, style, background) {
+  const { view, pixels, scale } = exportFrame(layout);
+  const svg = mindmapSvg(layout, view, pixels, void 0, /* @__PURE__ */ new Set(), colours, style, background);
+  const png = await rasterizeSvg(new TextEncoder().encode(svg), pixels.w, pixels.h);
+  return { file: await writeBeside(source, png), scale };
+}
+
 // src/mindmap/layout.ts
 import { singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
 import { pieces as pieces2 } from "@oh-my-pi/pi-tui/text/width";
@@ -15604,23 +15838,43 @@ function layoutTree(tree, collapsed, colours) {
   return { root, order, byId, width, height, rows };
 }
 function follow(layout, view, p) {
-  const margin = Math.min(2, Math.floor(view.height / 4));
   let { top, left } = view;
-  if (p.y < top + margin) top = p.y - margin;
-  if (p.y >= top + view.height - margin) top = p.y - view.height + margin + 1;
-  if (p.x < left) left = p.x;
-  if (p.x + p.w > left + view.width) left = Math.min(p.x, p.x + p.w - view.width);
+  if (p) {
+    const margin = Math.min(2, Math.floor(view.height / 4));
+    if (p.y < top + margin) top = p.y - margin;
+    if (p.y >= top + view.height - margin) top = p.y - view.height + margin + 1;
+    if (p.x < left) left = p.x;
+    if (p.x + p.w > left + view.width) left = Math.min(p.x, p.x + p.w - view.width);
+  }
   top = Math.max(0, Math.min(top, layout.height - view.height));
   left = Math.max(0, Math.min(left, layout.width - view.width));
   return { ...view, top: Math.max(0, top), left: Math.max(0, left) };
 }
+function strandedPlace(layout, view, p) {
+  if (p.y >= view.top && p.y < view.top + view.height && p.x < view.left + view.width && p.x + p.w > view.left) return void 0;
+  const x2 = view.left + view.width / 2;
+  const y2 = view.top + view.height / 2;
+  const distance = (q2) => Math.hypot(q2.x + q2.w / 2 - x2, (q2.y - y2) * 2);
+  return layout.order.reduce((a, b) => distance(b) < distance(a) ? b : a);
+}
 function styleKey2(s) {
   return s ? `${s.bold}${s.italic}${s.code}${s.strike}${s.mark}${s.math}${!!s.link}` : "";
 }
-function renderViewport(layout, view, selectedId, matches, paint) {
+function renderViewport(layout, view, selectedId, matches, paint, tags) {
   const out = [];
+  const tagged = /* @__PURE__ */ new Map();
+  for (const [id, tag] of tags ?? []) {
+    const p = layout.byId.get(id);
+    if (!p) continue;
+    const row = tagged.get(p.y) ?? layout.rows[p.y].slice();
+    tagged.set(p.y, row);
+    const from = Math.max(p.x, view.left);
+    if (row[from] === null) row[from - 1] = void 0;
+    if (row[from + tag.length] === null) row[from + tag.length] = void 0;
+    for (let i = 0; i < tag.length; i++) row[from + i] = { ch: tag[i], role: "tag", color: p.color };
+  }
   for (let r = 0; r < view.height; r++) {
-    const row = layout.rows[view.top + r];
+    const row = tagged.get(view.top + r) ?? layout.rows[view.top + r];
     let line = "";
     let run2 = "";
     let runKey = "";
@@ -15671,6 +15925,18 @@ function parentIndex(tree) {
   visit(tree, void 0);
   return parents;
 }
+function onlyBranch(id, parents) {
+  const under = /* @__PURE__ */ new Set([id]);
+  const above = /* @__PURE__ */ new Set();
+  for (let p = parents.get(id); p; p = parents.get(p.id)) above.add(p.id);
+  const out = /* @__PURE__ */ new Set();
+  for (const [child, parent] of parents) {
+    if (!parent) continue;
+    if (under.has(parent.id)) under.add(child);
+    else if (!above.has(parent.id)) out.add(parent.id);
+  }
+  return out;
+}
 function collapseFromDepth(tree, depth) {
   const out = /* @__PURE__ */ new Set();
   const visit = (node, d) => {
@@ -15689,7 +15955,7 @@ var utils_exports = {};
 __export(utils_exports, {
   arrayReplaceAt: () => arrayReplaceAt,
   asciiTrim: () => asciiTrim,
-  assign: () => assign,
+  assign: () => assign2,
   escapeHtml: () => escapeHtml,
   escapeRE: () => escapeRE,
   fromCodePoint: () => fromCodePoint2,
@@ -16606,7 +16872,7 @@ var _hasOwnProperty = Object.prototype.hasOwnProperty;
 function has(object, key) {
   return _hasOwnProperty.call(object, key);
 }
-function assign(obj) {
+function assign2(obj) {
   const sources = Array.prototype.slice.call(arguments, 1);
   sources.forEach(function(source) {
     if (!source) {
@@ -17061,7 +17327,7 @@ default_rules.html_inline = function(tokens, idx) {
   return tokens[idx].content;
 };
 function Renderer() {
-  this.rules = assign({}, default_rules);
+  this.rules = assign2({}, default_rules);
 }
 Renderer.prototype.renderAttrs = function renderAttrs(token) {
   let i, l3, result;
@@ -20358,7 +20624,7 @@ function re_default(opts) {
 }
 
 // node_modules/linkify-it/index.mjs
-function assign2(obj) {
+function assign3(obj) {
   const sources = Array.prototype.slice.call(arguments, 1);
   sources.forEach(function(source) {
     if (!source) {
@@ -20563,8 +20829,8 @@ function LinkifyIt(schemas, options) {
       schemas = {};
     }
   }
-  this.__opts__ = assign2({}, defaultOptions, options);
-  this.__schemas__ = assign2({}, defaultSchemas, schemas);
+  this.__opts__ = assign3({}, defaultOptions, options);
+  this.__schemas__ = assign3({}, defaultSchemas, schemas);
   this.__compiled__ = {};
   this.__tlds__ = tlds_default;
   this.__tlds_replaced__ = false;
@@ -20577,7 +20843,7 @@ LinkifyIt.prototype.add = function add(schema, definition) {
   return this;
 };
 LinkifyIt.prototype.set = function set(options) {
-  this.__opts__ = assign2(this.__opts__, options);
+  this.__opts__ = assign3(this.__opts__, options);
   return this;
 };
 LinkifyIt.prototype.test = function test(text2) {
@@ -20977,7 +21243,7 @@ function MarkdownIt(presetName, options) {
   this.normalizeLink = normalizeLink;
   this.normalizeLinkText = normalizeLinkText;
   this.utils = utils_exports;
-  this.helpers = assign({}, helpers_exports);
+  this.helpers = assign2({}, helpers_exports);
   this.options = {};
   this.configure(presetName);
   if (options) {
@@ -20985,7 +21251,7 @@ function MarkdownIt(presetName, options) {
   }
 }
 MarkdownIt.prototype.set = function(options) {
-  assign(this.options, options);
+  assign2(this.options, options);
   return this;
 };
 MarkdownIt.prototype.configure = function(presets) {
@@ -21459,7 +21725,50 @@ function parseMarkdown(source) {
   const fm = frontMatter(source);
   const root = clean2(buildTree(md.parse(fm.body, {}), fm.offset), fm.title);
   assignIds(root, "root");
-  return { root, options: fm.options, ...fm.title ? { title: fm.title } : {} };
+  return { root, options: fm.options, bodyLine: fm.offset, ...fm.title ? { title: fm.title } : {} };
+}
+
+// src/mindmap/reading.ts
+import { stripVTControlCharacters as stripVTControlCharacters3 } from "node:util";
+var NEWLINE = /\r\n?|\n/;
+var FENCE = /^\s*(`{3,}|~{3,})/;
+var DEFINITION = /^ {0,3}\[(?!\^)[^\]]+\]:\s*\S+(?:\s+["'(].*)?\s*$/;
+function indentOf(line) {
+  let columns = 0;
+  for (const ch of line) {
+    if (ch === " ") columns++;
+    else if (ch === "	") columns += 4 - columns % 4;
+    else break;
+  }
+  return columns;
+}
+function passages(source, doc) {
+  const lines = source.split(NEWLINE);
+  const definitions = lines.filter((line) => DEFINITION.test(line)).join("\n");
+  const nodes = [];
+  const visit = (node) => {
+    nodes.push(node);
+    node.children.forEach(visit);
+  };
+  doc.root.children.forEach(visit);
+  nodes.sort((a, b) => a.line - b.line);
+  nodes.unshift(doc.root);
+  return nodes.map((node, i) => {
+    const line = i === 0 ? doc.bodyLine : node.line;
+    const own = lines.slice(line, nodes[i + 1]?.line ?? lines.length);
+    const first = own.find((l3) => l3.trim()) ?? "";
+    const indented = node.kind === "code" && !FENCE.test(first);
+    const margin = indentOf(first) - (indented ? 4 : 0);
+    const text2 = own.map((l3) => " ".repeat(Math.max(0, indentOf(l3) - margin)) + l3.replace(/^[ \t]*/, "")).join("\n").trimEnd();
+    return { node, line, text: text2 && definitions && node.kind !== "code" ? `${text2}
+
+${definitions}` : text2 };
+  });
+}
+function passageRows(passage, width, theme) {
+  const rows = markdownLines(safeText(passage.text), width, theme);
+  while (rows.length && !stripVTControlCharacters3(rows[rows.length - 1]).trim()) rows.pop();
+  return rows;
 }
 
 // src/mindmap/structure.ts
@@ -21492,76 +21801,34 @@ function structureLayout(layout) {
   return { root, order, byId, ...bounds(order) };
 }
 
-// src/mindmap/svg.ts
-function markmapColours(text2, dark) {
-  return dark ? { text: text2, open: "#444444", link: "#0097e6", codeBg: "#1a1b26", codeText: "#dddddd", highlightBg: "#ffeaa7", highlightText: "#333333", tick: "#ffffff" } : { text: text2, open: "#ffffff", link: "#0097e6", codeBg: "#f0f0f0", codeText: "#555555", highlightBg: "#ffeaa7", highlightText: "#333333", tick: "#ffffff" };
-}
-function drawMarkmap(layout, visible, { selectedId, matches }, c) {
-  const links = [];
-  const lines = [];
-  const circles = [];
-  const marks = [];
-  const labels = [];
-  for (const b of layout.order) {
-    const lw = lineWidth(b.depth);
-    const sx = b.x + b.width;
-    const sy = b.y + b.height + lw / 2;
-    for (const child of b.children) {
-      const tx = child.x;
-      const ty = child.y + child.height + lineWidth(child.depth) / 2;
-      if (!visible(sx, sy, tx, ty)) continue;
-      const mx = (sx + tx) / 2;
-      links.push(`<path d="M${n(sx)},${n(sy)}C${n(mx)},${n(sy)} ${n(mx)},${n(ty)} ${n(tx)},${n(ty)}" stroke="${escapeXml(child.color)}" stroke-width="${n(lineWidth(child.depth))}"/>`);
-    }
-    if (!visible(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8)) continue;
-    const color = escapeXml(b.color);
-    if (b.width > 0) lines.push(`<line x1="${n(b.x - 1)}" y1="${n(sy)}" x2="${n(sx + 2)}" y2="${n(sy)}" stroke="${color}" stroke-width="${n(lw)}"/>`);
-    if (b.node.children.length > 0) {
-      const fill = b.hidden > 0 ? color : c.open;
-      circles.push(`<circle cx="${n(sx)}" cy="${n(sy)}" r="6" fill="${fill}" stroke="${color}" stroke-width="1.5"/>`);
-    }
-    const selected = b.node.id === selectedId;
-    if (selected || matches.has(b.node.id)) {
-      const fill = selected ? c.accent : c.mark;
-      const pad = 4;
-      const w = Math.max(b.width, 12);
-      const outline = selected ? ` stroke="${fill}" stroke-width="1.5"` : "";
-      marks.push(
-        `<rect x="${n(b.x - pad)}" y="${n(b.y - pad)}" width="${n(w + 2 * pad)}" height="${n(b.height + lw + 2 * pad)}" rx="4" fill="${fill}" fill-opacity="${selected ? 0.22 : 0.3}"${outline}/>`
-      );
-    }
-    drawContent(b.content, b.x + b.padX, b.y, { width: b.width - 2 * b.padX, height: b.height }, c, labels);
-  }
-  return [
-    marks.join(""),
-    `<g fill="none">${links.join("")}${lines.join("")}</g>`,
-    circles.join(""),
-    `<g font-family="${SANS}" font-size="16" fill="${c.text}" xml:space="preserve">${labels.join("")}</g>`
-  ].join("");
-}
-var SLACK = 40;
-function mindmapSvg(layout, view, pixels, selectedId, matches, colours, style = "classic") {
-  const c = Object.fromEntries(Object.entries(colours).map(([key, value]) => [key, escapeXml(value)]));
-  const left = view.left - SLACK;
-  const top = view.top - SLACK;
-  const right = view.left + view.width + SLACK;
-  const bottom = view.top + view.height + SLACK;
-  const visible = (x1, y1, x2, y2) => Math.max(x1, x2) >= left && Math.min(x1, x2) <= right && Math.max(y1, y2) >= top && Math.min(y1, y2) <= bottom;
-  const emphasis = { selectedId, matches };
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels.w}" height="${pixels.h}" viewBox="${n(view.left)} ${n(view.top)} ${n(view.width)} ${n(view.height)}">`,
-    style === "classic" ? drawMarkmap(layout, visible, emphasis, c) : drawCards(layout, visible, emphasis, c, style),
-    "</svg>"
-  ].join("");
-}
-
 // src/mindmap/view.ts
 var FALLBACK_CELL = { w: 10, h: 20 };
-var MAX_RASTER_PIXELS = 16777216;
 var ZOOM_STEP = 1.25;
 var ZOOM_MIN = 0.3;
 var ZOOM_MAX = 3;
-var HINTS = "m \u5E03\u5C40 \xB7 v \u56FE/\u5B57 \xB7 \u2191\u2193\u2190\u2192/hjkl \u79FB\u52A8 \xB7 space \u6298\u53E0 \xB7 1-9 \u5C55\u5F00\u5C42\u7EA7 \xB7 0 \u5168\u5C55\u5F00 \xB7 +/- \u7F29\u653E \xB7 / \u6216 C-s \u641C\u7D22 \xB7 n/N \u4E0B/\u4E0A\u4E00\u4E2A \xB7 r \u91CD\u8F7D \xB7 q \u9000\u51FA";
+var SIDE_PANE_COLUMNS = 120;
+var PAN_STEP = 0.25;
+var MAP_HINTS = [
+  hint("\u5F80\u4E0B\u8BFB", MAP.read),
+  hint("\u9605\u8BFB\u680F", MAP.pane),
+  hint("\u5168\u90E8\u6309\u952E", MAP.help),
+  hint("\u8FD4\u56DE", MAP.back),
+  hint("\u9009\u8282\u70B9", MAP.up, MAP.down, MAP.left, MAP.right),
+  hint("\u8DF3\u8F6C", MAP.tags),
+  hint("\u5168\u56FE", MAP.overview),
+  hint("\u6298\u53E0", MAP.fold),
+  hint("\u5E73\u79FB", MAP.panLeft, MAP.panDown, MAP.panUp, MAP.panRight),
+  hint("\u7F29\u653E", MAP.zoomIn, MAP.zoomOut),
+  hint("\u641C\u7D22", MAP.search)
+].join(" \xB7 ");
+var PANE_HINTS = [
+  hint("\u5F80\u4E0B\u8BFB / \u5F80\u56DE\u8BFB", MAP.read, MAP.readBack),
+  hint("\u5173\u95ED\u9605\u8BFB\u680F", MAP.pane),
+  hint("\u5168\u90E8\u6309\u952E", MAP.help),
+  hint("\u7FFB\u9875", MAP.pageUp, MAP.pageDown),
+  hint("\u9009\u8282\u70B9", MAP.up, MAP.down, MAP.left, MAP.right)
+].join(" \xB7 ");
+var HELP_HINTS = [hint("\u6EDA\u52A8", MAP.up, MAP.down), hint("\u5173\u95ED\u6309\u952E\u8868", MAP.help, MAP.back)].join(" \xB7 ");
 var STYLE_NAMES = { balanced: "\u5747\u8861\u5F0F", branch: "\u679D\u5E72\u5F0F", tree: "\u7ED3\u6784\u6811", fishbone: "\u9C7C\u9AA8\u56FE", classic: "\u7ECF\u5178" };
 var EMPTY_NOTE = "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u8282\u70B9\uFF08\u5BFC\u56FE\u53EA\u53D6\u6807\u9898\u3001\u5217\u8868\u3001\u4EE3\u7801\u5757\u3001\u8868\u683C\u548C\u56FE\u7247\uFF09";
 function allIds(root, out = /* @__PURE__ */ new Set()) {
@@ -21577,6 +21844,7 @@ function paintWith(theme) {
   return (text2, a) => {
     if (!a) return text2;
     if (a.role === "line") return truecolor(a.color, text2);
+    if (a.role === "tag") return theme.style("strong mark", text2);
     const s = a.style;
     const tokens = [
       a.role === "root" || s?.bold ? "strong" : "",
@@ -21606,6 +21874,11 @@ function svgColours(theme, cards) {
     mark: hex("warning", "#f0c040")
   };
 }
+function pageColour(theme) {
+  const rgb = activeTerminalDriver()?.capabilities.background;
+  if (rgb) return `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+  return theme.dark ? "#1a1b26" : "#ffffff";
+}
 async function showMindmap(ctx, file, register) {
   let source;
   try {
@@ -21614,14 +21887,14 @@ async function showMindmap(ctx, file, register) {
     ctx.ui.notify(`\u65E0\u6CD5\u8BFB\u53D6 ${file}\uFF1A${error instanceof Error ? error.message : String(error)}`, "error");
     return;
   }
-  const label = path3.relative(ctx.cwd, file) || file;
+  const label = path4.relative(ctx.cwd, file) || file;
   let closed = false;
   let stopWatching;
   try {
     await ctx.ui.custom(
       (ui, theme, _keybindings, done) => {
         const first = parseMarkdown(source);
-        const doc = signal(first);
+        const doc = signal({ ...first, source });
         const tree = computed(() => doc().root);
         const override = signal(void 0);
         const style = computed(() => override() ?? doc().options.layout ?? "balanced");
@@ -21641,7 +21914,13 @@ async function showMindmap(ctx, file, register) {
         const canDraw = Boolean(caps?.images);
         const mode = signal(canDraw ? "image" : "text");
         const zoom = signal(1);
-        const scale = () => zoom() * cell.h / LINE_PX;
+        const overview = signal(false);
+        const scale = () => {
+          if (!overview()) return zoom() * cell.h / LINE_PX;
+          const { columns, rows } = areas().map;
+          return Math.min(cell.h / LINE_PX, fitScale(pxLayout(), columns * cell.w, rows * cell.h));
+        };
+        const percent = () => `${Math.round(scale() * LINE_PX * 100 / cell.h)}%`;
         const textLayout = computed(() => layoutTree(tree(), collapsed(), colours()));
         const pxLayout = computed(() => {
           const options = flexOptions(doc().options, style());
@@ -21677,27 +21956,157 @@ async function showMindmap(ctx, file, register) {
           return l3.byId.get(id ?? "root") ?? l3.root;
         };
         const selected = () => selectedIn(nav());
+        const reading = signal(false);
+        const areas = computed(() => {
+          const { columns, rows } = ui.size();
+          const body = Math.max(1, rows - 3);
+          if (!reading()) return { map: { columns, rows: body }, pane: void 0 };
+          const beside2 = Math.floor(columns * 0.45);
+          if (columns >= SIDE_PANE_COLUMNS && (mode() === "text" || caps?.images === "kitty" && drawnAsCells(columns - beside2, body))) {
+            return { map: { columns: columns - beside2, rows: body }, pane: { columns: beside2, rows: body, side: true } };
+          }
+          const below2 = Math.floor(body / 2);
+          return { map: { columns, rows: body - below2 }, pane: { columns, rows: below2, side: false } };
+        });
+        const panned = signal(false);
+        const scrolled = signal(0);
         let textScroll = { top: 0, left: 0 };
-        const textView = (width, height) => {
+        const textView = () => {
+          scrolled();
           const l3 = textLayout();
-          const view = follow(l3, { ...textScroll, width, height }, selectedIn(l3));
+          const { columns: width, rows: height } = areas().map;
+          const view = follow(l3, { ...textScroll, width, height }, panned() ? void 0 : selectedIn(l3));
           textScroll = { top: view.top, left: view.left };
           return view;
         };
         let pxScroll;
-        const pxView = (columns, rows) => {
+        const pxView = () => {
+          scrolled();
           const l3 = pxLayout();
+          const { columns, rows } = areas().map;
           const width = columns * cell.w / scale();
           const height = rows * cell.h / scale();
-          const view = pxScroll ? followBox(l3, { ...pxScroll, width, height }, selectedIn(l3)) : initialView(l3, width, height);
+          const target = panned() ? void 0 : selectedIn(l3);
+          const view = pxScroll ? followBox(l3, { ...pxScroll, width, height }, target) : initialView(l3, width, height);
           pxScroll = view;
           return view;
         };
-        const reveal = (id) => {
+        const pan = (x2, y2) => {
+          if (mode() === "image") {
+            const view = pxView();
+            pxScroll = { ...view, left: view.left + x2 * view.width, top: view.top + y2 * view.height };
+          } else {
+            const view = textView();
+            textScroll = { left: view.left + Math.round(x2 * view.width), top: view.top + Math.round(y2 * view.height) };
+          }
+          panned.set(true);
+          scrolled.set(scrolled() + 1);
+        };
+        const centre = () => {
+          if (mode() === "image") {
+            const view = pxView();
+            pxScroll = initialView(pxLayout(), view.width, view.height, selectedIn(pxLayout()));
+          } else {
+            const { width, height } = textView();
+            const p = selectedIn(textLayout());
+            textScroll = { left: Math.round(p.x + p.w / 2 - width / 2), top: Math.round(p.y - height / 2) };
+          }
+          panned.set(false);
+          scrolled.set(scrolled() + 1);
+        };
+        const paneTop = signal(0);
+        const lastChild = /* @__PURE__ */ new Map();
+        const select = (id, top = 0) => {
+          for (let at2 = id, p = parents().get(at2); p; at2 = p.id, p = parents().get(at2)) lastChild.set(p.id, at2);
+          selectedId.set(id);
+          paneTop.set(top);
+          panned.set(false);
+        };
+        const fold = (next) => {
+          collapsed.set(next);
+          panned.set(false);
+        };
+        const reveal = (id, top = 0) => {
           const next = new Set(collapsed());
           for (let p = parents().get(id); p; p = parents().get(p.id)) next.delete(p.id);
-          collapsed.set(next);
-          selectedId.set(id);
+          fold(next);
+          select(id, top);
+        };
+        const origins = [];
+        const leap = (id) => {
+          const from = selected().node.id;
+          if (from !== id) origins.push({ id: from, top: paneTop() });
+          status.set("");
+          reveal(id);
+        };
+        const retreat = () => {
+          let origin = origins.pop();
+          while (origin && (origin.id === selected().node.id || !parents().has(origin.id))) origin = origins.pop();
+          status.set(origin ? "" : "\u6CA1\u6709\u66F4\u65E9\u7684\u8DF3\u8F6C");
+          if (origin) reveal(origin.id, origin.top);
+        };
+        const branch = (dir) => {
+          let id = selected().node.id;
+          for (let p = parents().get(id); p && p !== tree(); p = parents().get(id)) id = p.id;
+          const next = tree().children[tree().children.findIndex((b) => b.id === id) + dir];
+          if (next) leap(next.id);
+          else status.set(dir > 0 ? "\u5DF2\u662F\u6700\u540E\u4E00\u4E2A\u4E3B\u5206\u652F" : "\u524D\u9762\u6CA1\u6709\u4E3B\u5206\u652F");
+        };
+        const typed = signal(void 0);
+        const tags = computed(() => {
+          if (typed() === void 0) return void 0;
+          const { id } = selected().node;
+          return mode() === "image" ? pictureTags(pxLayout(), pxView(), cell.h / scale(), id) : textTags(textLayout(), textView(), id);
+        });
+        const openTags = computed(() => {
+          const all = tags();
+          return all && new Map([...all].filter(([, tag]) => tag.startsWith(typed() ?? "")));
+        });
+        const onTagKey = (key, soFar) => {
+          if (key.kind === "repeat") return true;
+          const letter = /^[a-z]$/i.test(key.text ?? "") && !/^(ctrl|alt|super)\+/.test(key.id) ? key.text.toLowerCase() : "";
+          if (letter) {
+            const next = soFar + letter;
+            const left = [...openTags()].filter(([, tag]) => tag.startsWith(next));
+            if (left[0]?.[1] === next) {
+              typed.set(void 0);
+              leap(left[0][0]);
+            } else if (left.length) typed.set(next);
+            else status.set(`\u6CA1\u6709\u6807\u7B7E ${next}`);
+            return true;
+          }
+          typed.set(key.id === "backspace" && soFar ? soFar.slice(0, -1) : void 0);
+          return key.id === "backspace" || key.id === "escape" || key.id === "ctrl+g";
+        };
+        const book = computed(() => passages(doc().source, doc()));
+        const place = computed(() => {
+          const { id } = selected().node;
+          return book().findIndex((p) => p.node.id === id);
+        });
+        const paneRows = computed(() => {
+          const { pane } = areas();
+          return pane ? passageRows(book()[place()], Math.max(1, pane.columns - (pane.side ? 3 : 2)), theme) : [];
+        });
+        const paneHeight = () => Math.max(1, (areas().pane?.rows ?? 0) - 1);
+        const paneOffset = () => Math.max(0, Math.min(paneTop(), paneRows().length - paneHeight()));
+        const scrollPane = (dir) => {
+          const from = paneOffset();
+          paneTop.set(from + dir * Math.max(1, paneHeight() - 1));
+          paneTop.set(paneOffset());
+          return paneOffset() !== from;
+        };
+        const read = (dir) => {
+          status.set("");
+          if (!reading()) {
+            reading.set(true);
+            return;
+          }
+          if (scrollPane(dir)) return;
+          let i = place() + dir;
+          while (book()[i]?.text === "") i += dir;
+          const next = book()[i];
+          if (next) reveal(next.node.id, dir > 0 ? 0 : Infinity);
+          else status.set(dir > 0 ? "\u5DF2\u8BFB\u5230\u672B\u5C3E" : "\u5DF2\u5728\u5F00\u5934");
         };
         const jump = (step) => {
           const ids = matches();
@@ -21707,14 +22116,14 @@ async function showMindmap(ctx, file, register) {
           }
           const cur = ids.indexOf(selectedId());
           const next = ids[(cur + step + ids.length) % ids.length];
-          reveal(next);
+          leap(next);
           status.set(`\u5339\u914D ${ids.indexOf(next) + 1}/${ids.length}`);
         };
         const toggle = (id) => {
           const next = new Set(collapsed());
           if (next.has(id)) next.delete(id);
           else next.add(id);
-          collapsed.set(next);
+          fold(next);
         };
         let revision = 0;
         const reload = async () => {
@@ -21722,7 +22131,8 @@ async function showMindmap(ctx, file, register) {
           try {
             const bytes = await boundedRead(file, TEXT_LIMIT);
             if (closed || mine !== revision) return;
-            const next = parseMarkdown(bytes.toString("utf8"));
+            const text2 = bytes.toString("utf8");
+            const next = parseMarkdown(text2);
             const ids = allIds(next.root);
             const folded = initialFolded(next.root, next.options);
             const keep = /* @__PURE__ */ new Set();
@@ -21732,9 +22142,10 @@ async function showMindmap(ctx, file, register) {
             if (next.options.layout !== doc().options.layout) {
               override.set(void 0);
               pxScroll = void 0;
+              panned.set(false);
             }
             collapsed.set(keep);
-            doc.set(next);
+            doc.set({ ...next, source: text2 });
             status.set(isEmpty2(next) ? EMPTY_NOTE : `\u5DF2\u540C\u6B65 ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`);
           } catch (error) {
             if (closed || mine !== revision) return;
@@ -21749,13 +22160,13 @@ async function showMindmap(ctx, file, register) {
         const held = [];
         effect(() => {
           if (mode() !== "image") return;
-          const { columns, rows } = ui.size();
-          const mapRows = Math.max(1, rows - 3);
-          const view = pxView(columns, mapRows);
-          const w = columns * cell.w;
-          const h2 = mapRows * cell.h;
+          const view = pxView();
+          const w = areas().map.columns * cell.w;
+          const h2 = areas().map.rows * cell.h;
           const palette = style() === "classic" ? palettes.classic : palettes.cards;
-          const svg = mindmapSvg(pxLayout(), view, { w, h: h2 }, selectedIn(pxLayout()).node.id, matchSet(), palette, style());
+          const labels = openTags();
+          const jumps = labels && { labels, row: cell.h / scale() };
+          const svg = mindmapSvg(pxLayout(), view, { w, h: h2 }, selectedIn(pxLayout()).node.id, matchSet(), palette, style(), void 0, jumps);
           if (svg === lastSvg) return;
           lastSvg = svg;
           if (w * h2 > MAX_RASTER_PIXELS) {
@@ -21764,7 +22175,7 @@ async function showMindmap(ctx, file, register) {
             return;
           }
           const mine = ++generation;
-          rasterizeSvg(new TextEncoder().encode(svg), w, h2, 1, { widthPx: cell.w, heightPx: cell.h }).then(
+          rasterizeSvg2(new TextEncoder().encode(svg), w, h2, 1, { widthPx: cell.w, heightPx: cell.h }).then(
             (png) => {
               if (closed || mine !== generation) return;
               const png32 = new DataView(png.buffer, png.byteOffset, png.byteLength);
@@ -21782,6 +22193,26 @@ async function showMindmap(ctx, file, register) {
             }
           );
         });
+        let exporting = false;
+        const exportMap = async () => {
+          if (exporting) return;
+          if (isEmpty2(doc())) {
+            status.set(EMPTY_NOTE);
+            return;
+          }
+          exporting = true;
+          status.set("\u6B63\u5728\u5BFC\u51FA PNG\u2026");
+          try {
+            const palette = style() === "classic" ? palettes.classic : palettes.cards;
+            const out = await exportPng(file, pxLayout(), palette, style(), pageColour(theme));
+            const small = out.scale < 1 ? `\uFF08\u5730\u56FE\u8FC7\u5927\uFF0C\u5DF2\u7F29\u81F3 ${Math.round(out.scale * 100)}%\uFF0C\u6298\u53E0\u90E8\u5206\u5206\u652F\u53EF\u66F4\u6E05\u6670\uFF09` : "";
+            if (!closed) status.set(`\u5DF2\u5BFC\u51FA ${path4.basename(out.file)}${small}`);
+          } catch (error) {
+            if (!closed) status.set(`\u5BFC\u51FA\u5931\u8D25\uFF1A${error instanceof Error ? error.message : String(error)}`);
+          } finally {
+            exporting = false;
+          }
+        };
         const close = () => {
           if (closed) return;
           closed = true;
@@ -21806,13 +22237,63 @@ async function showMindmap(ctx, file, register) {
             status.set("\u7F29\u653E\u53EA\u4F5C\u7528\u4E8E\u56FE\u89C6\u56FE");
             return;
           }
-          const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom() * factor));
+          if (overview() && factor < 1) {
+            status.set("\u5DF2\u662F\u6574\u5F20\u56FE");
+            return;
+          }
+          const now = scale() * LINE_PX / cell.h;
+          const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, now * factor));
+          const view = pxView();
+          const box = selectedIn(pxLayout());
+          const x2 = panned() ? view.left + view.width / 2 : box.x + box.width / 2;
+          const y2 = panned() ? view.top + view.height / 2 : box.mid;
+          const shrink = now / next;
+          pxScroll = { ...view, left: x2 - (x2 - view.left) * shrink, top: y2 - (y2 - view.top) * shrink };
           zoom.set(next);
-          status.set(`\u7F29\u653E ${Math.round(next * 100)}%`);
+          overview.set(false);
+          status.set(`\u7F29\u653E ${percent()}`);
+        };
+        const toggleOverview = () => {
+          if (mode() !== "image") {
+            status.set("\u5168\u56FE\u53EA\u4F5C\u7528\u4E8E\u56FE\u89C6\u56FE");
+            return;
+          }
+          overview.set(!overview());
+          centre();
+          status.set(`${overview() ? "\u6574\u5F20\u56FE" : "\u7F29\u653E"} ${percent()}`);
+        };
+        const insertReference = () => {
+          const reference2 = referenceTo(file, ctx.cwd, book()[place()].line + 1);
+          if (!ctx.ui.supportsEditor) status.set("\u8FD9\u4E2A\u4F1A\u8BDD\u6CA1\u6709\u8F93\u5165\u6846");
+          else if (!reference2) status.set("\u6587\u4EF6\u540D\u542B\u63A7\u5236\u5B57\u7B26\uFF0C\u4E0D\u80FD\u653E\u8FDB\u8F93\u5165\u6846");
+          else {
+            ctx.ui.pasteToEditor(`${reference2} `);
+            status.set(`\u5DF2\u653E\u8FDB\u8F93\u5165\u6846\uFF1A${reference2}\uFF08\u672A\u53D1\u9001\uFF09`);
+          }
+        };
+        const helpTop = signal(void 0);
+        const helpRows = (width) => MAP_HELP.split("\n").flatMap((line) => wrap2(` ${line}`, width));
+        const helpHeight = () => Math.max(1, ui.size().rows - 3);
+        const scrollHelp = (by) => {
+          const last = Math.max(0, helpRows(ui.size().columns).length - helpHeight());
+          helpTop.set(Math.max(0, Math.min((helpTop() ?? 0) + by, last)));
         };
         const onKey = (key) => {
           if (key.kind === "release") return false;
+          const id = motionId(key.id);
+          const is = (binding) => pressed(binding, id, key.text ?? "");
+          if (helpTop() !== void 0) {
+            if (is(MAP.help) || is(MAP.back)) helpTop.set(void 0);
+            else if (is(MAP.up)) scrollHelp(-1);
+            else if (is(MAP.down)) scrollHelp(1);
+            else if (is(MAP.pageUp) || is(MAP.readBack)) scrollHelp(-helpHeight());
+            else if (is(MAP.pageDown) || is(MAP.read)) scrollHelp(helpHeight());
+            else return false;
+            return true;
+          }
           if (search().typing) return onSearchKey(key);
+          const soFar = typed();
+          if (soFar !== void 0 && onTagKey(key, soFar)) return true;
           const l3 = nav();
           const cur = selectedIn(l3);
           const balanced = mode() === "image" && style() === "balanced";
@@ -21822,7 +22303,7 @@ async function showMindmap(ctx, file, register) {
             for (let i = side.indexOf(cur) + dir; i >= 0 && i < side.length; i += dir) {
               const b = side[i];
               if (b.depth === cur.depth) {
-                selectedId.set(b.node.id);
+                select(b.node.id);
                 break;
               }
             }
@@ -21830,7 +22311,7 @@ async function showMindmap(ctx, file, register) {
           const horizontal = (dir) => {
             const bothWays = balanced && cur === l3.root;
             if (!bothWays && dir !== (onLeft(cur) ? -1 : 1)) {
-              if (cur.parent) selectedId.set(cur.parent.node.id);
+              if (cur.parent) select(cur.parent.node.id);
               return;
             }
             if (collapsed().has(cur.node.id)) {
@@ -21839,104 +22320,105 @@ async function showMindmap(ctx, file, register) {
             }
             const ahead = bothWays ? cur.children.filter((b) => onLeft(b) === dir < 0) : cur.children;
             if (!ahead.length) return;
+            const last = ahead.find((b) => b.node.id === lastChild.get(cur.node.id));
             const near = ahead.reduce((a, b) => Math.abs(b.mid - cur.mid) < Math.abs(a.mid - cur.mid) ? b : a);
-            selectedId.set(near.node.id);
+            select((last ?? near).node.id);
           };
-          const pageRows = Math.max(1, ui.size().rows - 4);
-          const page = mode() === "image" ? pageRows * cell.h / scale() : pageRows;
-          switch (key.text && /^[nN+=-]$/.test(key.text) ? key.text : motionId(key.id)) {
-            case "up":
-            case "k":
-              vertical(-1);
-              return true;
-            case "down":
-            case "j":
-              vertical(1);
-              return true;
-            case "pageUp":
-              selectedId.set((side.findLast((b) => b.mid <= cur.mid - page) ?? side[0]).node.id);
-              return true;
-            case "pageDown":
-              selectedId.set((side.find((b) => b.mid >= cur.mid + page) ?? side[side.length - 1]).node.id);
-              return true;
-            case "left":
-            case "h":
-              horizontal(-1);
-              return true;
-            case "right":
-            case "l":
-              horizontal(1);
-              return true;
-            case "space":
-            case "enter":
-              if (cur.node.children.length > 0) toggle(cur.node.id);
-              return true;
-            case "home":
-            case "g":
-              selectedId.set("root");
-              return true;
-            case "end":
-              selectedId.set(l3.order[l3.order.length - 1].node.id);
-              return true;
-            case "0":
-              collapsed.set(/* @__PURE__ */ new Set());
-              return true;
-            case "+":
-            case "=":
-              setZoom(ZOOM_STEP);
-              return true;
-            case "-":
-              setZoom(1 / ZOOM_STEP);
-              return true;
-            case "/":
-              search.set({ typing: true, query: "" });
+          const arrow = (key2) => {
+            const dir = key2 === "up" || key2 === "left" ? -1 : 1;
+            if (mode() !== "image" || style() !== "fishbone") {
+              if (key2 === "up" || key2 === "down") vertical(dir);
+              else horizontal(dir);
+              return;
+            }
+            const box = selectedIn(pxLayout());
+            const next = fishboneStep(pxLayout(), box, key2);
+            const outwards = box.parent ? box.mid < 0 ? "up" : "down" : "left";
+            if (next) select(next.node.id);
+            else if (key2 === outwards && collapsed().has(box.node.id)) toggle(box.node.id);
+          };
+          const move = (go) => {
+            const stranded = !panned() ? void 0 : mode() === "image" ? strandedPick(pxLayout(), pxView(), selectedIn(pxLayout())) : strandedPlace(textLayout(), textView(), selectedIn(textLayout()));
+            if (stranded) select(stranded.node.id);
+            else go();
+          };
+          const page = (dir) => {
+            if (reading()) scrollPane(dir);
+            else pan(0, dir * 0.9);
+          };
+          if (is(MAP.up)) move(() => arrow("up"));
+          else if (is(MAP.down)) move(() => arrow("down"));
+          else if (is(MAP.left)) move(() => arrow("left"));
+          else if (is(MAP.right)) move(() => arrow("right"));
+          else if (is(MAP.read)) read(1);
+          else if (is(MAP.readBack)) read(-1);
+          else if (is(MAP.pane)) reading.set(!reading());
+          else if (is(MAP.pageUp)) page(-1);
+          else if (is(MAP.pageDown)) page(1);
+          else if (is(MAP.branchPrevious)) branch(-1);
+          else if (is(MAP.branchNext)) branch(1);
+          else if (is(MAP.home)) leap("root");
+          else if (is(MAP.end)) leap(l3.order[l3.order.length - 1].node.id);
+          else if (is(MAP.tags)) {
+            typed.set("");
+            status.set("");
+            if (!tags().size) {
+              typed.set(void 0);
+              status.set("\u753B\u9762\u5185\u6CA1\u6709\u5176\u4ED6\u8282\u70B9");
+            }
+          } else if (is(MAP.retreat)) retreat();
+          else if (is(MAP.panUp)) pan(0, -PAN_STEP);
+          else if (is(MAP.panDown)) pan(0, PAN_STEP);
+          else if (is(MAP.panLeft)) pan(-PAN_STEP, 0);
+          else if (is(MAP.panRight)) pan(PAN_STEP, 0);
+          else if (is(MAP.centre)) centre();
+          else if (is(MAP.zoomIn)) setZoom(ZOOM_STEP);
+          else if (is(MAP.zoomOut)) setZoom(1 / ZOOM_STEP);
+          else if (is(MAP.overview)) toggleOverview();
+          else if (is(MAP.fold)) {
+            if (cur.node.children.length > 0) toggle(cur.node.id);
+          } else if (is(MAP.only)) {
+            if (cur.parent) fold(onlyBranch(cur.node.id, parents()));
+            else status.set("\u5148\u9009\u4E2D\u4E00\u4E2A\u5206\u652F");
+          } else if (is(MAP.levels)) fold(collapseFromDepth(tree(), Number(key.text)));
+          else if (is(MAP.expandAll)) fold(/* @__PURE__ */ new Set());
+          else if (is(MAP.search)) {
+            search.set({ typing: true, query: "" });
+            status.set("");
+          } else if (is(MAP.searchAgain)) {
+            search.set({ typing: true, query: search().query });
+            status.set("");
+          } else if (is(MAP.clear)) search.set({ typing: false, query: "" });
+          else if (is(MAP.next)) jump(1);
+          else if (is(MAP.previous)) jump(-1);
+          else if (is(MAP.reference)) insertReference();
+          else if (is(MAP.export)) void exportMap();
+          else if (is(MAP.reload)) void reload();
+          else if (is(MAP.layout)) {
+            if (mode() === "text") status.set("\u5E03\u5C40\u53EA\u4F5C\u7528\u4E8E\u56FE\u89C6\u56FE");
+            else {
+              pxScroll = void 0;
+              panned.set(false);
+              override.set(MAP_STYLES[(MAP_STYLES.indexOf(style()) + 1) % MAP_STYLES.length]);
               status.set("");
-              return true;
-            // C-s / C-r reopen the last query, so C-s C-s repeats a search as in Emacs.
-            case "ctrl+s":
-            case "ctrl+r":
-              search.set({ typing: true, query: search().query });
-              status.set("");
-              return true;
-            case "ctrl+g":
+            }
+          } else if (is(MAP.mode)) {
+            if (!canDraw) status.set("\u7EC8\u7AEF\u4E0D\u652F\u6301\u56FE\u7247\u534F\u8BAE\uFF08tmux \u9700 allow-passthrough on\uFF09\uFF0C\u53EA\u80FD\u7528\u6587\u5B57\u89C6\u56FE");
+            else {
+              lastSvg = "";
+              raster.set(void 0);
+              panned.set(false);
+              mode.set(mode() === "image" ? "text" : "image");
+            }
+          } else if (is(MAP.help)) helpTop.set(0);
+          else if (is(MAP.back)) {
+            if (reading()) reading.set(false);
+            else if (search().query) {
               search.set({ typing: false, query: "" });
-              return true;
-            case "n":
-              jump(1);
-              return true;
-            case "N":
-              jump(-1);
-              return true;
-            case "r":
-              void reload();
-              return true;
-            case "m":
-              if (mode() === "text") status.set("\u5E03\u5C40\u53EA\u4F5C\u7528\u4E8E\u56FE\u89C6\u56FE");
-              else {
-                pxScroll = void 0;
-                override.set(MAP_STYLES[(MAP_STYLES.indexOf(style()) + 1) % MAP_STYLES.length]);
-                status.set("");
-              }
-              return true;
-            case "v":
-              if (!canDraw) status.set("\u7EC8\u7AEF\u4E0D\u652F\u6301\u56FE\u7247\u534F\u8BAE\uFF08tmux \u9700 allow-passthrough on\uFF09\uFF0C\u53EA\u80FD\u7528\u6587\u5B57\u89C6\u56FE");
-              else {
-                lastSvg = "";
-                raster.set(void 0);
-                mode.set(mode() === "image" ? "text" : "image");
-              }
-              return true;
-            case "q":
-            case "escape":
-              close();
-              return true;
-            default:
-              if (/^[1-9]$/.test(key.id)) {
-                collapsed.set(collapseFromDepth(tree(), Number(key.id)));
-                return true;
-              }
-              return false;
-          }
+              status.set("");
+            } else close();
+          } else return false;
+          return true;
         };
         const paint = paintWith(theme);
         const header = (width) => {
@@ -21948,33 +22430,75 @@ async function showMindmap(ctx, file, register) {
         const footer = (width) => {
           const trail = [];
           for (let p = selected().node; p; p = parents().get(p.id)) {
-            trail.unshift(p.kind === "root" && p.runs.length === 0 ? path3.basename(file) : displayText(p));
+            trail.unshift(p.kind === "root" && p.runs.length === 0 ? path4.basename(file) : displayText(p));
           }
           const s = search();
-          const last = s.typing ? `/${s.query}\u258F  (enter \u8DF3\u8F6C \xB7 C-s/C-r \u4E0B/\u4E0A\u4E00\u4E2A \xB7 esc \u53D6\u6D88)` : s.query ? `\u641C\u7D22\u201C${s.query}\u201D\uFF1A${matches().length} \u4E2A\u5339\u914D \xB7 ${HINTS}` : HINTS;
+          const hints = helpTop() !== void 0 ? HELP_HINTS : reading() ? PANE_HINTS : MAP_HINTS;
+          const letters = typed();
+          const last = s.typing ? `/${s.query}\u258F  (enter \u8DF3\u8F6C \xB7 C-s/C-r \u4E0B/\u4E0A\u4E00\u4E2A \xB7 esc \u53D6\u6D88)` : letters !== void 0 ? `\u8DF3\u8F6C\u5230\uFF1A${letters}\u258F  (\u8F93\u5165\u8282\u70B9\u4E0A\u7684\u5B57\u6BCD \xB7 Backspace \u9000\u4E00\u4F4D \xB7 Esc \u53D6\u6D88)` : s.query ? `\u641C\u7D22\u201C${s.query}\u201D\uFF1A${matches().length} \u4E2A\u5339\u914D \xB7 ${hints}` : hints;
           return [
             padTo(theme.fg("accent", truncate2(` ${trail.join(" \u203A ")}`, width)), width),
             padTo(theme.fg("muted", truncate2(` ${last}`, width)), width)
           ];
         };
         const mapText = jsx("canvas", {
-          paint: (width) => {
-            const view = textView(width, Math.max(1, ui.size().rows - 3));
-            return renderViewport(textLayout(), view, selectedIn(textLayout()).node.id, matchSet(), paint);
-          }
+          paint: () => renderViewport(textLayout(), textView(), selectedIn(textLayout()).node.id, matchSet(), paint, openTags())
         });
         const mapImage = jsx("image", {
           blob: () => raster()?.blob,
           w: () => raster()?.w,
           h: () => raster()?.h,
+          max: () => ({ w: `${areas().map.columns}ch`, h: `${areas().map.rows}lines` }),
           alt: "[\u601D\u7EF4\u5BFC\u56FE]"
         });
+        const mapFill = jsx("canvas", {
+          paint: () => {
+            const { columns, rows } = areas().map;
+            const { w = 1, h: h2 = 1 } = raster() ?? {};
+            const drawn = Math.ceil(h2 * Math.min(1, columns * cell.w / w, rows * cell.h / h2) / cell.h);
+            return new Array(Math.max(0, rows - drawn)).fill("");
+          }
+        });
+        const paneView = jsx("canvas", {
+          paint: () => {
+            const { pane } = areas();
+            if (!pane || pane.rows === 0) return [];
+            const edge = pane.side ? theme.fg("border", "\u2502") : "";
+            const width = pane.columns - (pane.side ? 1 : 0);
+            const { node, line } = book()[place()];
+            const rows = paneRows();
+            const top = paneOffset();
+            const left = rows.length - top - paneHeight();
+            const where = ` \xB7 \u7B2C ${line + 1} \u884C \xB7 ${place() + 1}/${book().length}${left > 0 ? ` \xB7 \u8FD8\u6709 ${left} \u884C` : ""} `;
+            const name = node.kind === "root" && node.runs.length === 0 ? path4.basename(file) : displayText(node);
+            const title = truncate2(` ${truncate2(name, Math.max(1, width - visibleWidth2(where) - 1))}${where}`, width);
+            const text2 = rows.length ? rows.slice(top, top + paneHeight()) : [theme.fg("muted", "\uFF08\u8FD9\u4E2A\u8282\u70B9\u6CA1\u6709\u81EA\u5DF1\u7684\u6B63\u6587\uFF09")];
+            return Array.from(
+              { length: pane.rows },
+              (_2, i) => edge + (i === 0 ? theme.style("strong inverse", padTo(title, width)) : padTo(truncate2(` ${text2[i - 1] ?? ""}`, width), width))
+            );
+          }
+        });
+        const helpView = jsx("canvas", {
+          paint: (width) => {
+            const rows = helpRows(width);
+            const top = Math.min(helpTop() ?? 0, Math.max(0, rows.length - helpHeight()));
+            return Array.from({ length: helpHeight() }, (_2, i) => rows[top + i] ?? "");
+          }
+        });
         const showImage = computed(() => mode() === "image" && raster() !== void 0);
+        const beside = computed(() => areas().pane?.side);
+        const showHelp = computed(() => helpTop() !== void 0);
+        const map = () => showImage() ? [mapImage, mapFill] : mapText;
         return jsx("col", {
           onKey,
           children: [
             jsx("canvas", { paint: (width) => [header(width)] }),
-            () => showImage() ? mapImage : mapText,
+            () => {
+              if (showHelp()) return helpView;
+              if (!beside()) return [jsx("col", { children: map }), paneView];
+              return jsx("row", { children: [jsx("col", { basis: () => areas().map.columns, children: map }), paneView] });
+            },
             jsx("canvas", { paint: footer })
           ]
         });
@@ -22012,10 +22536,10 @@ function piView(pi) {
   let closeQuick;
   let activeViewer;
   let closeMindmap;
-  async function openMindmap(ctx, path4) {
+  async function openMindmap(ctx, path5) {
     if (closeMindmap) return;
     try {
-      await showMindmap(ctx, path4, (close) => {
+      await showMindmap(ctx, path5, (close) => {
         closeMindmap = close;
       });
     } catch (error) {
@@ -22023,13 +22547,13 @@ function piView(pi) {
     }
   }
   const completions = (args) => args.startsWith("--") ? ["--help", "--diagnostics"].filter((value) => value.startsWith(args)).map((value) => ({ value, label: value })) : completePath(args, cwd);
-  const recordOpen = (path4) => {
+  const recordOpen = (path5) => {
     try {
-      pi.appendEntry("pi-view-open", { path: path4 });
+      pi.appendEntry("pi-view-open", { path: path5 });
     } catch {
     }
   };
-  async function showPreview(ctx, { path: path4, line }, initial) {
+  async function showPreview(ctx, { path: path5, line }, initial) {
     if (closePreview && !closePreview()) {
       ctx.ui.notify("Exit the foreground program before opening another preview", "warning");
       return;
@@ -22050,7 +22574,7 @@ function piView(pi) {
           done();
           return true;
         };
-        viewer = new PreviewViewer(tui, theme, localClose, path4, {
+        viewer = new PreviewViewer(tui, theme, localClose, path5, {
           initial,
           line,
           cwd: ctx.cwd,
